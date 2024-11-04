@@ -1,0 +1,27 @@
+<script>
+    let message = $state('');
+    
+    const sendMessage = () => {
+        console.log(message);
+        message = '';
+    }
+
+    window.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            sendMessage();
+        }
+    });
+</script>
+
+<div class="flex flex-row justify-center items-center mb-8 gap-4 bg-slate-100 rounded-lg">
+    <input 
+        bind:value={message}
+        type='text' 
+        class="flex flex-col w-1/3 px-8 py-2 bg-white rounded-full"
+        placeholder="Ask me anything"
+    />
+    <button onclick={sendMessage} class=" bg-blue-500 hover:bg-blue-600 active:bg-blue-700 rounded-full px-2 py-1 text-white text-xl" aria-label='send'><i class="scale-90 fa-solid fa-paper-plane translate-y-0.5 -translate-x-0.5"></i></button>
+</div>
+
+<style>
+</style>
