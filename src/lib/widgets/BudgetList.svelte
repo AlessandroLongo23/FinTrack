@@ -1,12 +1,14 @@
 <script>
     import Budget from '$lib/components/Budget.svelte'
-    import { accounts, accountIndex } from '$lib/stores.svelte.js'
+    import { accounts, accountIndex, editing } from '$lib/stores.svelte.js'
 
     let props = $props();
 </script>
 
-<div class="{props.width} {props.height} p-2">
-    <div class="flex flex-col gap-8 bg-neutral-800/60 p-8 rounded-xl w-full h-full overflow-scroll scroll-hidden animate-appear">
+<div class="flex flex-col {props.width} {props.height} p-2 transition-all duration-500 ease-in-out">
+    <p class="text-white text-lg transition-all duration-500 ease-in-out {$editing ? 'mb-2' : '-mb-6 opacity-0'}">Budgets</p>
+
+    <div class="flex flex-col gap-4 rounded-xl w-full h-full overflow-scroll scroll-hidden animate-appear">
         {#each $accounts[$accountIndex].budgets as budget}
             <Budget name={budget.name} amount={budget.amount} start={budget.start} end={budget.end}/>
         {/each}

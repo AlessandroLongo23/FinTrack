@@ -1,21 +1,25 @@
 <script>
+    import Pie from '$lib/components/Pie.svelte'
+
     import { page } from '$app/stores';
     import { onMount, onDestroy } from 'svelte';
     import { categories, colors } from '$lib/data.svelte.js'
     import { groupTransactionsByCategory } from '$lib/utils.svelte.js'
-    import { accounts, accountIndex } from '$lib/stores.svelte.js'
+    import { accounts, accountIndex, editing } from '$lib/stores.svelte.js'
 
     const props = $props();
     
     let isOpened = $derived($page.url.pathname == props.page);
-    let view = $state('expense');
     let isLoaded = $state(false);
+    
+    let data = $derived(groupTransactionsByCategory($accounts[$accountIndex].transactions));
+    
+    let views = ['income', 'expense'];
+    let viewIndex = $state(1);
 
-    let pieData = $derived(groupTransactionsByCategory($accounts[$accountIndex].transactions));
-    let incomeData = $derived(pieData.filter(v => categories.find(c => c.name == v.name).type === 'income'))
-    let expenseData = $derived(pieData.filter(v => categories.find(c => c.name == v.name).type === 'expense'))
+    let pieData = $derived(views.map(view => data.filter(transaction => categories.find(c => c.name == transaction.name).type === view)));
 
-    let currentData = $derived(view == 'income' ? incomeData : expenseData);
+    let currentData = $derived(pieData[viewIndex]);
     let update, renderChart, arcs, pie, arc;
     
     $effect(() => {
@@ -130,13 +134,21 @@
 
         isLoaded = true;
     });
+
+    const switchView = (event) => {
+        if (event.deltaY != 0)
+            viewIndex = 1 - viewIndex;
+    }
 </script>
 
-<div class="{props.width} {props.height} p-2">
-    <div class="flex flex-row items-center overflow-hidden bg-neutral-800/60 p-12 rounded-xl w-full h-full transition duration-200 {isOpened ? 'scale-100' : 'scale-75'} {props.pieSide === 'left' ? 'justify-start' : 'justify-end'} animate-appear">
+<div class="flex flex-col {props.width} {props.height} p-2 transition-all duration-500 ease-in-out">
+    <p class="text-white text-lg transition-all duration-500 {$editing ? 'mb-2' : '-mb-6 opacity-0'}">Pie graph</p>
+
+    <div onmousewheel={e => switchView(e)} class="flex flex-row items-center overflow-hidden bg-neutral-900/75 p-12 rounded-xl w-full h-full transition duration-200 {isOpened ? 'scale-100' : 'scale-75'} {props.pieSide === 'left' ? 'justify-start' : 'justify-end'} animate-appear">
         <div class="flex flex-row justify-evenly items-center w-full transition-all duration-500 ease-in-out">
             {#if props.pieSide === 'left'}
-                <svg class="min-w-60" id="pie-chart"></svg>
+                <!-- <Pie height='h-40'/> -->
+                <svg class="h-40" id="pie-chart"></svg>
             {/if}
             
             <div class="flex flex-col gap-4 justify-center {props.pieSide == 'right' ? 'items-start' : 'items-end'} min-w-48">
@@ -144,13 +156,13 @@
                     {#each currentData.sort((a, b) => b.total - a.total) as data, i}
                         <div class="flex flex-row gap-4 items-center">
                             {#if props.pieSide === 'left'}
-                                <p class="text-2xl text-white">{data.name}</p>
+                                <p class="text-xl text-white">{data.name}</p>
                             {/if}
 
                             <div class="size-4 rounded bg-{categories.find(c => c.name == currentData[i].name).color}-500"></div>
 
                             {#if props.pieSide === 'right'}
-                                <p class="text-2xl text-white">{data.name}</p>
+                                <p class="text-xl text-white">{data.name}</p>
                             {/if}
                         </div>
                     {/each}
@@ -158,13 +170,14 @@
             </div>
 
             {#if props.pieSide === 'right'}
-                <svg class="h-60" id="pie-chart"></svg>
+                <!-- <Pie height='h-40'/> -->
+                <svg class="h-40" id="pie-chart"></svg>
             {/if}
         </div>
 
         <div class="absolute bottom-4 left-1/2 -translate-x-1/2 flex flex-row gap-3 items-center">
-            <button onclick={() => view = 'expense'} aria-label='expense' class="size-2 {view == 'expense' ? 'bg-white' : 'bg-white/25'} rounded-full transition-all duration-200 ease-in-out"></button>
-            <button onclick={() => view = 'income'} aria-label='income' class="size-2 {view == 'income' ? 'bg-white' : 'bg-white/25'} rounded-full transition-all duration-200 ease-in-out"></button>
+            <button onclick={() => viewIndex = 1} aria-label='expense' class="size-2 {viewIndex == 1 ? 'bg-white' : 'bg-white/25'} rounded-full transition-all duration-200 ease-in-out"></button>
+            <button onclick={() => viewIndex = 0} aria-label='income' class="size-2 {viewIndex == 0 ? 'bg-white' : 'bg-white/25'} rounded-full transition-all duration-200 ease-in-out"></button>
         </div>
     </div>
 </div>

@@ -1,7 +1,7 @@
 <script>
     import TransactionItem from '$lib/components/TransactionItem.svelte'
     import { categories, monthNames, weekDays } from '$lib/data.svelte.js'
-    import { accounts, accountIndex } from '$lib/stores.svelte.js'
+    import { accounts, accountIndex, editing } from '$lib/stores.svelte.js'
     import { divideByDate } from '$lib/utils.svelte.js'
     import { onMount } from 'svelte';
 
@@ -83,8 +83,10 @@
     }
 </script>
 
-<div class="{props.width} {props.height} p-2">
-    <div class="flex flex-col gap-8 bg-neutral-800/60 p-8 rounded-xl w-full h-full overflow-scroll scroll-hidden animate-appear">
+<div class="flex flex-col {props.width} {props.height} p-2 transition-all duration-500 ease-in-out">
+    <p class="text-white text-lg transition-all duration-500 ease-in-out {$editing ? 'mb-2' : '-mb-6 opacity-0'}">Transaction list</p>
+
+    <div class="flex flex-col gap-8 rounded-xl w-full h-full bg-neutral-900/75 px-4 py-8 overflow-scroll scroll-hidden animate-appear">
         {#if hasLoaded}
             <div class="flex flex-col gap-2 w-full items-center">
                 <p class="w-full text-center text-white">{yearName}</p>
@@ -101,28 +103,33 @@
                 </div>
             </div>
 
-            {#if transactions[yearName][monthName]}
-                {#each Object.keys(transactions[yearName][monthName]).sort((a, b) => b - a) as day}
-                    {@const weekDay = weekDays[transactions[yearName][monthName][day][0].date.getDay()].abbr}
-                    {@const dateString = `${weekDay} ${day}${day == 1 ? 'st' : day == 2 ? 'nd' : day == 3 ? 'rd' : 'th'}`}
-                    {@const dayTotal = transactions[yearName][monthName][day].reduce((total, t) => {
-                        let type = categories.find(c => c.name == t.category).type
-                        total += type == 'income' ? t.amount : -t.amount
-                        return total
-                    }, 0)}
+            <div class="flex flex-col gap-8">
+                {#if transactions[yearName][monthName]}
+                    {#each Object.keys(transactions[yearName][monthName]).sort((a, b) => b - a) as day}
+                        {@const weekDay = weekDays[transactions[yearName][monthName][day][0].date.getDay()].abbr}
+                        {@const dateString = `${weekDay} ${day}${day == 1 ? 'st' : day == 2 ? 'nd' : day == 3 ? 'rd' : 'th'}`}
+                        {@const dayTotal = transactions[yearName][monthName][day].reduce((total, t) => {
+                            let type = categories.find(c => c.name == t.category).type
+                            total += type == 'income' ? t.amount : -t.amount
+                            return total
+                        }, 0)}
 
-                    <div class="flex flex-col items-start gap-4">
-                        <div class="flex flex-row justify-between items-center w-full px-2">
-                            <p class="text-lg text-white">{dateString}</p>
-                            <p class="text-sm {dayTotal < 0 ? 'text-red-300' : dayTotal == 0 ? 'text-white' : 'text-green-300'}">{dayTotal > 0 ? '+' : ''}{dayTotal} DKK</p>
+                        <div class="flex flex-col items-start gap-2">
+                            <div class="flex flex-row justify-between items-center w-full px-2">
+                                <p class="text-lg text-white">{dateString}</p>
+                                {#if transactions[yearName][monthName][day].length > 1}
+                                    <!-- <p class="text-sm text-white">{dayTotal > 0 ? '+' : ''}{dayTotal} DKK</p> -->
+                                    <p class="text-xs {dayTotal < 0 ? 'text-red-300' : dayTotal == 0 ? 'text-white' : 'text-green-300'}">{dayTotal > 0 ? '+' : ''}{dayTotal} DKK</p>
+                                {/if}
+                            </div>
+                            
+                            {#each transactions[yearName][monthName][day] as transaction}
+                                <TransactionItem transaction={transaction}/>
+                            {/each}
                         </div>
-                        
-                        {#each transactions[yearName][monthName][day] as transaction}
-                            <TransactionItem transaction={transaction}/>
-                        {/each}
-                    </div>
-                {/each}
-            {/if}
+                    {/each}
+                {/if}
+            </div>
         {/if}
     </div>
 </div>

@@ -1,5 +1,6 @@
 <script>
 	import ProgressBar from '$lib/components/ProgressBar.svelte'
+	import Pie from '$lib/components/Pie.svelte'
 	import { categories } from '$lib/data.svelte.js'
 	import { accounts, accountIndex } from '$lib/stores.svelte.js'
 
@@ -13,9 +14,15 @@
 
 		return total
     }, 0))
+
+	let active = $state(false);
+
+	const toggleBudget = () => {
+		active = !active;
+	}
 </script>
 
-<div class="flex flex-col justify-between gap-4 items-center bg-neutral-900/60 p-8 rounded-xl w-full">
+<button onclick={toggleBudget} class="flex flex-col justify-between gap-4 items-center bg-neutral-900/75 hover:bg-neutral-900 cursor-pointer p-8 rounded-xl w-full transition-all duration-200 ease-in-out">
 	<div class="flex flex-row justify-between items-center w-full">
 		<p class="text-xl text-white">{props.name}</p>
 
@@ -30,4 +37,8 @@
 	</div>
 
 	<ProgressBar spent={spent} max={props.amount} start={props.start} end={props.end}/>
-</div>
+
+	{#if active}
+		<Pie spent={spent} max={props.amount} start={props.start} end={props.end}/>
+	{/if}
+</button>
