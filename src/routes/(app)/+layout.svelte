@@ -1,11 +1,13 @@
 <script>
-    import TopBar from '$lib/components/TopBar.svelte'
+    import LeftBar from '$lib/layout/LeftBar.svelte'
 
 	let { children } = $props();
 </script>
 
-<TopBar/>
-{@render children()}
+<div class="flex flex-row">
+    <LeftBar/>
+    {@render children()}
+</div>
 
 <style>
 </style>

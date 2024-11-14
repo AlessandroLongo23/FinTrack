@@ -9,12 +9,16 @@
 
 <div class='flex flex-row h-screen '>
     <div class='flex flex-col transition-all duration-500 { page == 'login' ? 'w-3/5' : 'w-1/2' } h-screen bg-slate-100'>
-        <div class="flex flex-col align-start gap-4 m-auto">
-            <h1 class='text-6xl font-bold'>Your Financial Advisor</h1>
+        <div class="flex flex-col align-start gap-4 m-auto w-3/4">
+            <h1 class='text-6xl font-bold'>FinTrack</h1>
             
             <h3 class='text-3xl'>
-                Talk with our BOT to get the answers you need
+                Understand and Manage Your Finances with Ease
             </h3>
+
+            <p class='text-xl'>
+                FinTrack helps you take control of your financial health by providing comprehensive tools and resources tailored to your needs. Whether you’re a young professional, freelancer, or nearing retirement, FinTrack has something for everyone.
+            </p>
         </div>
     </div>
 
@@ -44,8 +48,8 @@
                 />
                 
                 <a 
-                    href='\dashboard' 
-                    class='{ username && password ? 'bg-blue-500 hover:bg-blue-600' : 'bg-blue-500/50' } text-white rounded px-4 py-2 mx-auto mt-2 text-xl'
+                    href='\home'
+                    class='{ username && password ? 'bg-blue-500 hover:bg-blue-600 cursor-pointer' : 'bg-blue-500/50 pointer-events-none' } text-white rounded px-4 py-2 mx-auto mt-2 text-xl' 
                 >
                     Login
                 </a>
@@ -78,8 +82,9 @@
                 </div>
                     
                 <a 
-                    href='\dashboard' 
-                    class='{ email && password && terms ? 'bg-blue-500 hover:bg-blue-600' : 'bg-blue-500/50' } text-white rounded px-4 py-2 mx-auto mt-2 text-xl'
+                    href='\home' 
+                    disabled={!username || !password || !email || !terms}
+                    class='{ email && password && terms ? 'bg-blue-500 hover:bg-blue-600 cursor-pointer' : 'bg-blue-500/50 pointer-events-none' } text-white rounded px-4 py-2 mx-auto mt-2 text-xl'
                 >
                     Registration
                 </a>

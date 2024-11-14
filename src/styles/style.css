@@ -1,0 +1,31 @@
+:global(*) {
+    font-family: 'Inter', serif;
+    font-optical-sizing: auto;
+    font-weight: 500;
+    font-style: normal;
+}
+
+@keyframes appear {
+    0% {
+        opacity: 50;
+        transform: scaleX(.8) scaleY(.8);
+    }
+
+    100% {
+        opacity: 100;
+        transform: scaleX(1) scaleY(1);
+    }
+}
+
+.animate-appear {
+    animation: appear 300ms cubic-bezier(0.42, 0, 0.39, 1.56);
+}
+
+.scroll-hidden::-webkit-scrollbar {
+    display: none;
+}
+
+.scroll-hidden {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}

@@ -7,7 +7,21 @@ export default {
 	content: ['./src/**/*.{html,js,svelte,ts}'],
 
 	theme: {
-		extend: {}
+		extend: {
+			keyframes: {
+				appear: {
+				  	"0%": {
+						opacity: "0.8",
+					},
+				  	"100%": {
+						opacity: "1",
+					},
+				},
+				animation: {
+					appear: "appear 0.5s ease-in-out",
+				},
+			},
+		},
 	},
 
 	plugins: [typography, forms, containerQueries, aspectRatio]

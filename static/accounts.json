@@ -1,0 +1,122 @@
+[
+    {
+        "name": "Danske Bank",
+        "type": "bank",
+        "color": "purple",
+        "transactions": [
+            {
+                "date": "2024-10-01T00:00:00.000Z",
+                "category": "Grocery",
+                "amount": 500,
+                "description": "Netto"
+            },
+            {
+                "date": "2024-10-01T00:00:00.000Z",
+                "category": "Rent",
+                "amount": 3500,
+                "description": "Rent"
+            },
+            {
+                "date": "2024-10-02T00:00:00.000Z",
+                "category": "Grocery",
+                "amount": 500,
+                "description": "Netto"
+            },
+            {
+                "date": "2024-10-02T00:00:00.000Z",
+                "category": "Transportation",
+                "amount": 200,
+                "description": "Bus"
+            },
+            {
+                "date": "2024-10-02T00:00:00.000Z",
+                "category": "Grocery",
+                "amount": 500,
+                "description": "Fotex"
+            },
+            {
+                "date": "2024-10-03T00:00:00.000Z",
+                "category": "Grocery",
+                "amount": 500,
+                "description": "Netto"
+            },
+            {   
+                "date": "2024-10-03T00:00:00.000Z",
+                "category": "Savings",
+                "amount": 150,
+                "description": "Uncle Bob"
+            },
+            {
+                "date": "2024-10-05T00:00:00.000Z",
+                "category": "Entertainment",
+                "amount": 120,
+                "description": "Cinema"
+            },
+            {
+                "date": "2024-10-28T00:00:00.000Z",
+                "category": "Work",
+                "amount": 8000,
+                "description": "Paycheck"
+            },
+            {
+                "date": "2024-09-28T00:00:00.000Z",
+                "category": "Work",
+                "amount": 8000,
+                "description": "Paycheck"
+            },
+            {
+                "date": "2024-09-27T00:00:00.000Z",
+                "category": "Transportation",
+                "amount": 200,
+                "description": "Bus"
+            }
+        ],
+        "budgets": [
+            {
+                "name": "October 2024",
+                "start": "2024-10-01T00:00:00.000Z",
+                "end": "2024-10-31T00:00:00.000Z",
+                "amount": 6000
+            },
+            {
+                "name": "September 2024",
+                "start": "2024-09-01T00:00:00.000Z",
+                "end": "2024-09-30T00:00:00.000Z",
+                "amount": 7200
+            },
+            {
+                "name": "August 2024",                
+                "start": "2024-08-01T00:00:00.000Z",
+                "end": "2024-08-31T00:00:00.000Z",
+                "amount": 6400
+            }
+        ]
+    },
+    {
+        "name": "Nordea",
+        "type": "bank",
+        "color": "green",
+        "transactions": [
+            {
+                "date": "2024-10-01T00:00:00.000Z",
+                "category": "Grocery",
+                "amount": 500,
+                "description": "Netto"
+            },
+            {
+                "date": "2024-10-01T00:00:00.000Z",
+                "category": "Rent",
+                "amount": 3500,
+                "description": "Rent"
+            }
+        ],
+        "budgets": [
+            {
+                "name": "October 2024",
+                "start": "2024-10-01T00:00:00.000Z",
+                "end": "2024-10-30T00:00:00.000Z",
+                "amount": 8000
+            }
+        ]
+    }
+]
