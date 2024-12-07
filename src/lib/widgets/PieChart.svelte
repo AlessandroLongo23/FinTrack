@@ -154,15 +154,15 @@
             <div class="flex flex-col gap-4 justify-center {props.pieSide == 'right' ? 'items-start' : 'items-end'} min-w-48">
                 {#if currentData}
                     {#each currentData.sort((a, b) => b.total - a.total) as data, i}
-                        <div class="flex flex-row gap-4 items-center">
+                        <div class="flex flex-row gap-2 items-center">
                             {#if props.pieSide === 'left'}
-                                <p class="text-xl text-white">{data.name}</p>
+                                <p class="text-sm text-white">{data.name}</p>
                             {/if}
 
-                            <div class="size-4 rounded bg-{categories.find(c => c.name == currentData[i].name).color}-500"></div>
+                            <div class="size-3 rounded-full bg-{categories.find(c => c.name == currentData[i].name).color}-500"></div>
 
                             {#if props.pieSide === 'right'}
-                                <p class="text-xl text-white">{data.name}</p>
+                                <p class="text-sm text-white">{data.name}</p>
                             {/if}
                         </div>
                     {/each}

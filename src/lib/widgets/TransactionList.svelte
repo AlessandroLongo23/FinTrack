@@ -116,10 +116,10 @@
 
                         <div class="flex flex-col items-start gap-2">
                             <div class="flex flex-row justify-between items-center w-full px-2">
-                                <p class="text-lg text-white">{dateString}</p>
+                                <p class="text-sm text-white">{dateString}</p>
                                 {#if transactions[yearName][monthName][day].length > 1}
-                                    <!-- <p class="text-sm text-white">{dayTotal > 0 ? '+' : ''}{dayTotal} DKK</p> -->
-                                    <p class="text-xs {dayTotal < 0 ? 'text-red-300' : dayTotal == 0 ? 'text-white' : 'text-green-300'}">{dayTotal > 0 ? '+' : ''}{dayTotal} DKK</p>
+                                    <!-- <p class="text-white">{dayTotal > 0 ? '+' : ''}{dayTotal} DKK</p> -->
+                                    <p class="text-sm {dayTotal < 0 ? 'text-red-300' : dayTotal == 0 ? 'text-white' : 'text-green-300'}">{dayTotal > 0 ? '+' : ''}{dayTotal} DKK</p>
                                 {/if}
                             </div>
                             

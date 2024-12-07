@@ -4,10 +4,7 @@
 	let { children } = $props();
 </script>
 
-<div class="flex flex-row">
+<div class="min-h-screen text-zinc-100 flex flex-row dark:bg-zinc-950 dark:text-zinc-100">
     <LeftBar/>
     {@render children()}
 </div>
-
-<style>
-</style>
