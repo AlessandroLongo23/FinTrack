@@ -142,9 +142,12 @@
 </script>
 
 <div class="flex flex-col {props.width} {props.height} p-2 transition-all duration-500 ease-in-out">
-    <p class="text-white text-lg transition-all duration-500 {$editing ? 'mb-2' : '-mb-6 opacity-0'}">Pie graph</p>
+    <p class="text-zinc-50 text-lg transition-all duration-500 {$editing ? 'mb-2' : '-mb-6 opacity-0'}">Pie graph</p>
 
-    <div onmousewheel={e => switchView(e)} class="flex flex-row items-center overflow-hidden bg-neutral-900/75 p-12 rounded-xl w-full h-full transition duration-200 {isOpened ? 'scale-100' : 'scale-75'} {props.pieSide === 'left' ? 'justify-start' : 'justify-end'} animate-appear">
+    <div onmousewheel={e => switchView(e)} class="
+        flex flex-row items-center overflow-hidden p-12 rounded-lg w-full h-full transition duration-200 {isOpened ? 'scale-100' : 'scale-75'} {props.pieSide === 'left' ? 'justify-start' : 'justify-end'} animate-appear
+        bg-zinc-100 border-zinc-200 dark:bg-zinc-925 border dark:border-zinc-900 shadow-md shadow-zinc-200 dark:shadow-black
+    ">
         <div class="flex flex-row justify-evenly items-center w-full transition-all duration-500 ease-in-out">
             {#if props.pieSide === 'left'}
                 <!-- <Pie height='h-40'/> -->
@@ -154,15 +157,15 @@
             <div class="flex flex-col gap-4 justify-center {props.pieSide == 'right' ? 'items-start' : 'items-end'} min-w-48">
                 {#if currentData}
                     {#each currentData.sort((a, b) => b.total - a.total) as data, i}
-                        <div class="flex flex-row gap-2 items-center">
+                        <div class="flex flex-row gap-2 items-center dark:text-zinc-50 text-zinc-950">
                             {#if props.pieSide === 'left'}
-                                <p class="text-sm text-white">{data.name}</p>
+                                <p class="text-sm">{data.name}</p>
                             {/if}
 
                             <div class="size-3 rounded-full bg-{categories.find(c => c.name == currentData[i].name).color}-500"></div>
 
                             {#if props.pieSide === 'right'}
-                                <p class="text-sm text-white">{data.name}</p>
+                                <p class="text-sm">{data.name}</p>
                             {/if}
                         </div>
                     {/each}
@@ -176,13 +179,13 @@
         </div>
 
         <div class="absolute bottom-4 left-1/2 -translate-x-1/2 flex flex-row gap-3 items-center">
-            <button onclick={() => viewIndex = 1} aria-label='expense' class="size-2 {viewIndex == 1 ? 'bg-white' : 'bg-white/25'} rounded-full transition-all duration-200 ease-in-out"></button>
-            <button onclick={() => viewIndex = 0} aria-label='income' class="size-2 {viewIndex == 0 ? 'bg-white' : 'bg-white/25'} rounded-full transition-all duration-200 ease-in-out"></button>
+            <button onclick={() => viewIndex = 1} aria-label='expense' class="size-2 {viewIndex == 1 ? 'dark:bg-zinc-50 bg-zinc-400' : 'dark:bg-white/25 bg-zinc-950'} rounded-full transition-all duration-200 ease-in-out"></button>
+            <button onclick={() => viewIndex = 0} aria-label='income' class="size-2 {viewIndex == 0 ? 'dark:bg-zinc-50 bg-zinc-400' : 'dark:bg-white/25 bg-zinc-950'} rounded-full transition-all duration-200 ease-in-out"></button>
         </div>
     </div>
 </div>
 
-<style>
+<!-- <style>
     .pie {
         display: flex;
         justify-content: center;
@@ -196,6 +199,6 @@
         width: 70%;
         aspect-ratio: 1/1;
         border-radius: 50%;
-        background-color: theme('colors.neutral.800');
+        background-color: theme('colors.zinc.800');
     }
-</style>
+</style> -->

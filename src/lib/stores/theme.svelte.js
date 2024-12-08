@@ -1,22 +1,20 @@
 import { writable } from 'svelte/store';
 
 function createThemeStore() {
-    const { subscribe, set } = writable('system');
+    const { subscribe, set } = writable('dark');
 
     return {
         subscribe,
         setTheme: (theme) => {
-            if (theme === 'system') {
-                const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-                document.documentElement.classList.toggle('dark', systemTheme === 'dark');
-            } else {
-                document.documentElement.classList.toggle('dark', theme === 'dark');
-            }
+            document.documentElement.classList.add('disable-transitions');
+            
+            document.documentElement.classList.toggle('dark', theme === 'dark');
+            localStorage.setItem('theme', theme);
             set(theme);
-        },
-        applyTheme: () => {
-            const theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
-            set(theme);
+            
+            setTimeout(() => {
+                document.documentElement.classList.remove('disable-transitions');
+            }, 100);
         }
     };
 }

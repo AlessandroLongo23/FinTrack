@@ -23,5 +23,5 @@
         class="flex flex-col w-1/3 px-8 py-2 bg-white rounded-full"
         placeholder="Ask me anything"
     />
-    <button onclick={sendMessage} class=" bg-blue-500 hover:bg-blue-600 active:bg-blue-700 rounded-full px-2 py-1 text-white text-xl" aria-label='send'><i class="scale-90 fa-solid fa-paper-plane -translate-x-0.5"></i></button>
+    <button onclick={sendMessage} class=" bg-indigo-500 hover:bg-indigo-600 active:bg-indigo-700 rounded-full px-2 py-1 text-zinc-50 text-xl" aria-label='send'><i class="scale-90 fa-solid fa-paper-plane -translate-x-0.5"></i></button>
 </div>

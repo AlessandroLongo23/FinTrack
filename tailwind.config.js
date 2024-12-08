@@ -47,6 +47,10 @@ const config = {
 				card: {
 					DEFAULT: "hsl(var(--card) / <alpha-value>)",
 					foreground: "hsl(var(--card-foreground) / <alpha-value>)"
+				},
+				zinc: {
+					850: 'rgb(32 32 35)',
+					925: 'rgb(17 17 19)'
 				}
 			},
 			borderRadius: {

@@ -7,19 +7,10 @@
     let barColor = $derived(percentage >= 90 ? 'bg-red-500/70' : percentage >= 70 ? 'bg-yellow-500/70' : 'bg-green-500/75');
 </script>
 
-<div class="flex flex-row items-center gap-8 w-full">
-    <p class="text-white text-center">
-        {monthNames[props.start.getMonth()].abbr} {props.start.getDate()}
-    </p>
-    
-    <div class="relative w-full h-6 bg-neutral-600/20 rounded-full overflow-hidden">
-        <div class="h-full {barColor} transition-all duration-300 ease-in-out rounded-full" style="width: {percentage}%;"></div>
-        <div class="absolute inset-0 flex items-center justify-center">
-            <p class="text-sm text-white font-medium">{percentage.toFixed(0)}%</p>
-        </div>
+<div class="flex items-center gap-2">
+    <span class="text-xs text-zinc-500">{monthNames[props.start.getMonth()].abbr} {props.start.getDate()}</span>
+    <div class="relative flex-1 h-2 overflow-hidden rounded-full bg-zinc-300 dark:bg-zinc-800">
+        <div class='absolute inset-0 transition-all duration-300 ease-in-out' class:bg-green-500={props.spent <= props.max} class:bg-red-500={props.spent > props.max} style="right: {100 - (props.spent / props.max * 100)}%"></div>
     </div>
-    
-    <p class="text-white text-center">
-        {monthNames[props.end.getMonth()].abbr} {props.end.getDate()}
-    </p>
+    <span class="text-xs text-zinc-500">{monthNames[props.end.getMonth()].abbr} {props.end.getDate()}</span>
 </div>

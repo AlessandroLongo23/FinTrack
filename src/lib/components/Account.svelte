@@ -1,22 +1,36 @@
 <script>
     import { accountIndex } from '$lib/stores.svelte.js'
+    import { PlusIcon } from 'lucide-svelte'
 
-    let props = $props();
+    let {
+        type = '',
+        name = '',
+        color = 'zinc',
+        transactions = [],
+        index = 0
+    } = $props();
 
-    let balance = props.transactions.reduce((total, t) => {
+    let balance = transactions.reduce((total, t) => {
         return total + parseFloat(t.amount)
     }, 0);
 
     const switchAccount = () => {
-        $accountIndex = props.index;
+        $accountIndex = index;
     }
 </script>
 
-<button onclick={switchAccount} class="rounded-xl bg-zinc-900 p-6 text-left transition-all duration-200 hover:ring-2 hover:ring-opacity-50 focus:outline-none focus:ring-2 focus:ring-opacity-50 {$accountIndex == props.index ? `ring-2 ring-opacity-50 ${props.color.replace('bg-', 'ring-')}` : ''}">
+<button onclick={switchAccount} class="
+    m-1 rounded-lg p-6 text-left transition-all duration-200 animate-appear shadow-md shadow-zinc-200 dark:shadow-black
+    hover:ring-2 hover:ring-opacity-50 focus:outline-hidden focus:ring-2 focus:ring-opacity-50
+    bg-zinc-100 border-zinc-200 dark:bg-zinc-925 border dark:border-zinc-900 ring-zinc-300 dark:ring-zinc-700
+">
     <div class="flex items-center gap-3">
-        <div class="size-4 rounded-full bg-{props.color}-500"></div>
-        <p class="font-medium">{props.name}</p>
+        <div class="size-4 rounded-full bg-{color}-500"></div>
+        <p class="font-medium dark:text-zinc-50 text-zinc-900">{name}</p>
     </div>
 
-    <p class="mt-2 text-2xl font-bold">{balance.toFixed(2)} DKK</p>
+    <p class="mt-2 text-2xl font-bold dark:text-zinc-50 text-zinc-900">{balance.toFixed(2)} DKK</p>
 </button>
+
+<style>
+</style>

@@ -4,7 +4,7 @@ export const twVariables = [
     'bg-yellow-500',
     'bg-teal-500',
     'bg-orange-500',
-    'bg-blue-500',
+    'bg-indigo-500',
     'bg-purple-500',
 
     'bg-red-900',
@@ -12,7 +12,7 @@ export const twVariables = [
     'bg-yellow-900',
     'bg-teal-900',
     'bg-orange-900',
-    'bg-blue-900',
+    'bg-indigo-900',
     'bg-purple-900',
 ]
 
@@ -22,7 +22,7 @@ export const colors = {
     yellow: 'eab308',
     teal: '14b8a6',
     orange: 'f97316',
-    blue: '3b82f6',
+    indigo: '3b82f6',
     purple: 'a855f7',
 };
 

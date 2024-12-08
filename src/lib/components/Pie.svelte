@@ -120,24 +120,6 @@
     });
 </script>
 
-<div class="pie">
+<div class="pie flex justify-center items-center aspect-square">
     <svg class="{props.height}"></svg>
 </div>
-
-<style>
-    .pie {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        aspect-ratio: 1/1;
-    }
-
-    .pie::after {
-        content: '';
-        position: relative;
-        width: 70%;
-        aspect-ratio: 1/1;
-        border-radius: 50%;
-        background-color: theme('colors.neutral.800');
-    }
-</style>
