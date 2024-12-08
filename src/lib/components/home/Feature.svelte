@@ -10,7 +10,7 @@
         class="overflow-hidden rounded-lg object-cover object-center"
         style={'aspect-ratio: 3/4;'}
         height="400"
-        src="/placeholder-{$themeStore}.svg"
+        src="./placeholder-{$themeStore}.svg"
         width="300"
     />
     <h3 class="text-xl font-bold">{feature.title}</h3>
