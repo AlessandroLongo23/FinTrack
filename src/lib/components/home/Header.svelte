@@ -1,5 +1,5 @@
 <script>
-    import ThemeToggle from '$lib/components/themeToggle.svelte';
+    import ThemeToggle from '$lib/components/ThemeToggle.svelte';
     import LoginModal from '$lib/components/home/LoginModal.svelte';
     import RegisterModal from '$lib/components/home/RegisterModal.svelte';
 
