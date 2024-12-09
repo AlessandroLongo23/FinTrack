@@ -4,7 +4,6 @@
 	import Hero from '$lib/components/home/Hero.svelte';
 	import Features from '$lib/components/home/Features.svelte';
 	import Budgeting from '$lib/components/home/Budgeting.svelte';
-	import Investing from '$lib/components/home/Investing.svelte';
 	import Reviews from '$lib/components/home/Reviews.svelte';
 	
 	import Footer from '$lib/components/home/Footer.svelte';
@@ -17,7 +16,6 @@
 		<Hero />
 		<Features />
 		<Budgeting />
-		<Investing />
 		<Reviews />
 	</main>
   
