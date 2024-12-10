@@ -1,73 +1,77 @@
 :global(*) {
-	font-family: "Inter", serif;
-	font-optical-sizing: auto;
-	font-weight: 500;
-	font-style: normal;
+  font-family: "Inter", serif;
+  font-optical-sizing: auto;
+  font-weight: 500;
+  font-style: normal;
 }
 
 @keyframes appear {
-	0% {
-		opacity: 50;
-		transform: scaleX(0.8) scaleY(0.8);
-	}
+  0% {
+    opacity: 50;
+    transform: scaleX(0.8) scaleY(0.8);
+  }
 
-	100% {
-		opacity: 100;
-		transform: scaleX(1) scaleY(1);
-	}
+  100% {
+    opacity: 100;
+    transform: scaleX(1) scaleY(1);
+  }
 }
 
 .animate-appear {
-	animation: appear 300ms cubic-bezier(0.42, 0, 0.39, 1.56);
+  animation: appear 300ms cubic-bezier(0.42, 0, 0.39, 1.56);
 }
 
 .transition-animate-appear {
-	transition: animate-appear;
+  transition: animate-appear;
 }
 
 .scroll-hidden::-webkit-scrollbar {
-	display: none;
+  display: none;
 }
 
 .scroll-hidden {
-	-ms-overflow-style: none;
-	scrollbar-width: none;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.h-2\/12 {
+  height: 16.666667%;
 }
 
 .h-5\/12 {
-	height: 41.666667%;
+  height: 41.666667%;
 }
 
 .h-7\/12 {
-	height: 58.333333%;
+  height: 58.333333%;
 }
 
 .w-5\/12 {
-	width: 41.666667%;
+  width: 41.666667%;
 }
 
 .w-7\/12 {
-	width: 58.333333%;
+  width: 58.333333%;
 }
 
 :root {
-	--primary-500: #3b82f6;
-	--primary-600: #2563eb;
-	--primary-700: #1d4ed8;
+  --primary-500: #3b82f6;
+  --primary-600: #2563eb;
+  --primary-700: #1d4ed8;
 }
 
 .fixed {
-	position: fixed;
+  position: fixed;
 }
 
 .z-50 {
-	z-index: 50;
+  z-index: 50;
 }
 
 button {
-	cursor: pointer;
+  cursor: pointer;
 }
 
 .disable-transitions *:not(.theme-toggle-icon) {
-	transition: none !important;
+  transition: none !important;
 }

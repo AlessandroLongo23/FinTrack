@@ -1,5 +1,6 @@
 <script>
     import { accountIndex } from '$lib/stores.svelte.js'
+    import { categories } from '$lib/stores/categories.svelte.js'
     import { PlusIcon } from 'lucide-svelte'
 
     let {
@@ -11,7 +12,8 @@
     } = $props();
 
     let balance = transactions.reduce((total, t) => {
-        return total + parseFloat(t.amount)
+        const type = categories.find(c => c.name === t.category).type;
+        return total + (type === 'income' ? parseFloat(t.amount) : -parseFloat(t.amount))
     }, 0);
 
     const switchAccount = () => {

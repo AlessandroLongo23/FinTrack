@@ -1,5 +1,5 @@
 <script>
-	import { categories } from '$lib/data.svelte.js'
+	import { categories } from '$lib/stores/categories.svelte.js'
 	let props = $props();
 
 	let type = $derived(categories.find(c => c.name == props.transaction.category).type);
@@ -11,5 +11,5 @@
 		<div class="size-3 rounded-full bg-{color}-500"></div>
 		<p class="font-medium dark:text-zinc-50 text-zinc-950">{props.transaction.description}</p>
 	</div>
-	<p class="{ type == 'income' ? 'text-green-400' : 'text-red-400'}">{type == 'income' ? '+' : '-'}{props.transaction.amount} DKK</p>
+	<p class="{ type == 'income' ? 'dark:text-green-400 text-green-600' : 'dark:text-red-400 text-red-600'}">{type == 'income' ? '+' : '-'}{props.transaction.amount} DKK</p>
 </div>

@@ -1,7 +1,8 @@
 <script>
     import TransactionItem from '$lib/components/TransactionItem.svelte'
     import { ChevronLeft, ChevronRight } from 'lucide-svelte'
-    import { categories, monthNames, weekDays } from '$lib/data.svelte.js'
+    import { monthNames, weekDays } from '$lib/data.svelte.js'
+    import { categories } from '$lib/stores/categories.svelte.js'
     import { accounts, accountIndex, editing } from '$lib/stores.svelte.js'
     import { divideByDate } from '$lib/utils.svelte.js'
     import { onMount } from 'svelte';
@@ -9,9 +10,6 @@
     const props = $props();
 
     const transactions = $derived(divideByDate($accounts[$accountIndex].transactions))
-
-    // let yearIndex = $state(Object.keys(transactions).length - 1);
-    // let monthIndex = $state(Object.keys(transactions[Object.keys(transactions)[Object.keys(transactions).length - 1]]).length - 1);
 
     let yearIndex = $state();
     let monthIndex = $state();

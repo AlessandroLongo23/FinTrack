@@ -1,7 +1,7 @@
 <script>
 	import ProgressBar from '$lib/components/ProgressBar.svelte'
 	import Pie from '$lib/components/Pie.svelte'
-	import { categories } from '$lib/data.svelte.js'
+	import { categories } from '$lib/stores/categories.svelte.js'
 	import { accounts, accountIndex } from '$lib/stores.svelte.js'
 
     let props = $props();

@@ -35,6 +35,10 @@ Svelte Runes
   ```typescript
   let doubled = $derived(count * 2);
   ```
+- `$derived.by`: Compute derived values using a function value
+  ```typescript
+  let doubled = $derived.by(count, (count) => count * 2);
+  ```
 - `$effect`: Manage side effects and lifecycle
   ```typescript
   $effect(() => {

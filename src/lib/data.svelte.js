@@ -26,39 +26,6 @@ export const colors = {
     purple: 'a855f7',
 };
 
-export const categories = [
-    {
-        name: 'Rent',
-        type: 'expense',
-        color: 'red',
-    },
-    {
-        name: 'Grocery',
-        type: 'expense',
-        color: 'green',
-    },
-    {
-        name: 'Entertainment',
-        type: 'expense',
-        color: 'yellow',
-    },
-    {
-        name: 'Transportation',
-        type: 'expense',
-        color: 'teal',
-    },
-    {
-        name: 'Savings',
-        type: 'income',
-        color: 'orange',
-    },
-    {
-        name: 'Work',
-        type: 'income',
-        color: 'purple',
-    }
-]
-
 export const monthNames = [
     {
         abbr: 'Jan',

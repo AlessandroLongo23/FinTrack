@@ -3,7 +3,7 @@
     import { editing } from '$lib/stores.svelte.js'
     import NavigationButton from '$lib/components/NavigationButton.svelte'
     import ThemeToggle from '$lib/components/ThemeToggle.svelte'
-    import { LayoutDashboard, Wallet, Book, TrendingUpDown, Newspaper, Settings } from 'lucide-svelte'
+    import * as ls from 'lucide-svelte'
 
     // const toggleEditing = () => {
     //     $editing = !$editing;
@@ -22,11 +22,17 @@
         </div>
         
         <div class="space-y-2">
-            <NavigationButton href='/dashboard' text='Dashboard' pageicon={LayoutDashboard} active={$page.url.pathname.endsWith('/dashboard')}/>
-            <NavigationButton href='/wallet' text='Wallet' pageicon={Wallet} active={$page.url.pathname.endsWith('/wallet')}/>
-            <NavigationButton href='/invest' text='Invest' pageicon={TrendingUpDown} active={$page.url.pathname.endsWith('/invest')}/>
-            <NavigationButton href='/resources' text='Resources' pageicon={Book} active={$page.url.pathname.endsWith('/resources')}/>
-            <NavigationButton href='/newsfeed' text='News Feed' pageicon={Newspaper} active={$page.url.pathname.endsWith('/newsfeed')}/>
+            <h2 class="text-zinc-900 dark:text-zinc-50 text-sm font-medium ms-2 pt-4">Finances</h2>
+            <NavigationButton href='/dashboard' text='Dashboard' pageicon={ls.LayoutDashboard} active={$page.url.pathname.endsWith('/dashboard')}/>
+            <NavigationButton href='/wallet' text='Wallet' pageicon={ls.Wallet} active={$page.url.pathname.endsWith('/wallet')}/>
+            <NavigationButton href='/subscriptions' text='Subscriptions' pageicon={ls.CalendarSync} active={$page.url.pathname.endsWith('/subscriptions')}/>
+            
+            <hr class="border-zinc-400 dark:border-zinc-700 my-2">
+
+            <h2 class="text-zinc-900 dark:text-zinc-50 text-sm font-medium ms-2 pt-4">Trading</h2>
+            <NavigationButton href='/invest' text='Invest' pageicon={ls.TrendingUpDown} active={$page.url.pathname.endsWith('/invest')}/>
+            <NavigationButton href='/resources' text='Resources' pageicon={ls.Book} active={$page.url.pathname.endsWith('/resources')}/>
+            <NavigationButton href='/newsfeed' text='Newsfeed' pageicon={ls.Newspaper} active={$page.url.pathname.endsWith('/newsfeed')}/>
         </div>
     </div>
 
@@ -36,7 +42,7 @@
             <p class=" text-lg">{$editing ? 'Done' : 'Edit'}</p>
         </button> -->
         
-        <NavigationButton href='/settings' text='Settings' pageicon={Settings} active={$page.url.pathname.endsWith('/settings')}/>
+        <NavigationButton href='/settings' text='Settings' pageicon={ls.Settings} active={$page.url.pathname.endsWith('/settings')}/>
     </div>
 </div>
 
