@@ -4,7 +4,7 @@
     let { children } = $props();
 
     onMount(() => {
-        const storedTheme = localStorage.getItem('theme') || 'system';
+        const storedTheme = localStorage.getItem('theme') || 'dark';
         themeStore.setTheme(storedTheme);
 
         return themeStore.subscribe(theme => {

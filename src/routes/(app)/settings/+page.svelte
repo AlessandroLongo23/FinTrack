@@ -44,7 +44,7 @@
 			<input
 			id="username"
 			bind:value={username}
-			class="w-full px-3 py-2 dark:bg-zinc-900 bg-zinc-200 dark:text-zinc-50 text-zinc-900 rounded-lg focus:outline-none focus:ring-1 focus:ring-indigo-500"
+			class="w-full px-3 py-2 dark:bg-zinc-900 bg-zinc-200 dark:text-zinc-50 text-zinc-900 rounded-lg focus:outline-hidden focus:ring-1 focus:ring-indigo-500"
 			placeholder="Enter your username"
 			/>
 		</div>
@@ -54,7 +54,7 @@
 			id="email"
 			type="email"
 			bind:value={email}
-			class="w-full px-3 py-2 dark:bg-zinc-900 bg-zinc-200 dark:text-zinc-50 text-zinc-900 rounded-lg focus:outline-none focus:ring-1 focus:ring-indigo-500"
+			class="w-full px-3 py-2 dark:bg-zinc-900 bg-zinc-200 dark:text-zinc-50 text-zinc-900 rounded-lg focus:outline-hidden focus:ring-1 focus:ring-indigo-500"
 			placeholder="Enter your email"
 			/>
 		</div>
@@ -64,7 +64,7 @@
 			id="current-password"
 			type="password"
 			bind:value={currentPassword}
-			class="w-full px-3 py-2 dark:bg-zinc-900 bg-zinc-200 dark:text-zinc-50 text-zinc-900 rounded-lg focus:outline-none focus:ring-1 focus:ring-indigo-500"
+			class="w-full px-3 py-2 dark:bg-zinc-900 bg-zinc-200 dark:text-zinc-50 text-zinc-900 rounded-lg focus:outline-hidden focus:ring-1 focus:ring-indigo-500"
 			placeholder="Enter current password"
 			/>
 		</div>
@@ -74,13 +74,13 @@
 			id="new-password"
 			type="password"
 			bind:value={newPassword}
-			class="w-full px-3 py-2 dark:bg-zinc-900 bg-zinc-200 dark:text-zinc-50 text-zinc-900 rounded-lg focus:outline-none focus:ring-1 focus:ring-indigo-500"
+			class="w-full px-3 py-2 dark:bg-zinc-900 bg-zinc-200 dark:text-zinc-50 text-zinc-900 rounded-lg focus:outline-hidden focus:ring-1 focus:ring-indigo-500"
 			placeholder="Enter new password"
 			/>
 		</div>
 		<button
 			onclick={handleSaveChanges}
-			class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-zinc-800"
+			class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 focus:outline-hidden focus:ring-1 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-zinc-800"
 		>
 			Save Changes
 		</button>

@@ -133,10 +133,8 @@
                     // Update all subsequent periods with the new running balance
                     const keys = Object.keys(data);
                     const currentIndex = keys.indexOf(key);
-                    for (let i = currentIndex + 1; i < keys.length; i++) {
-                        console.log(keys)
+                    for (let i = currentIndex + 1; i < keys.length; i++)
                         data[keys[i]].balance = runningBalance;
-                    }
                 }
             }
         }
@@ -288,7 +286,6 @@
                         peer-checked:bg-zinc-950 dark:peer-checked:bg-zinc-50
                         peer-checked:text-zinc-50 dark:peer-checked:text-zinc-950
                         hover:text-zinc-950 dark:hover:text-zinc-50
-                        transition-colors
                     ">
                         Daily
                     </span>
@@ -307,7 +304,6 @@
                         peer-checked:bg-zinc-950 dark:peer-checked:bg-zinc-50
                         peer-checked:text-zinc-50 dark:peer-checked:text-zinc-950
                         hover:text-zinc-950 dark:hover:text-zinc-50
-                        transition-colors
                     ">
                         Weekly
                     </span>
@@ -326,7 +322,6 @@
                         peer-checked:bg-zinc-950 dark:peer-checked:bg-zinc-50
                         peer-checked:text-zinc-50 dark:peer-checked:text-zinc-950
                         hover:text-zinc-950 dark:hover:text-zinc-50
-                        transition-colors
                     ">
                         Monthly
                     </span>

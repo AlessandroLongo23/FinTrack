@@ -42,7 +42,7 @@
     }
 </script>
 
-<header class="px-4 lg:px-6 h-14 flex items-center bg-white dark:bg-zinc-900 dark:text-zinc-50">
+<header class="px-4 lg:px-6 h-14 flex items-center bg-white dark:bg-zinc-950 dark:text-zinc-50">
     <div class="flex gap-8 items-center">
         <a href="/" class="flex text-3xl font-bold items-center gap-0">
             <span class="m-0 text-zinc-900 dark:text-zinc-50">Fin</span>

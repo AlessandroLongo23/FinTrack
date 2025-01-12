@@ -13,7 +13,7 @@
 
 {#if isOpen}
 	<div
-		class="fixed inset-0 bg-background/80 backdrop-blur-sm z-50"
+		class="fixed inset-0 bg-background/80 backdrop-blur-xs z-50"
 		onclick={handleBackdropClick}
 		role="presentation"
 		transition:fade|local={{ duration: isInstantTransition ? 0 : 100 }}
