@@ -1,6 +1,5 @@
 import { fontFamily } from "tailwindcss/defaultTheme";
 
-/** @type {import('tailwindcss').Config} */
 const config = {
 	darkMode: 'class',
 	content: ["./src/**/*.{html,js,svelte,ts}"],
@@ -63,6 +62,16 @@ const config = {
 			}
 		}
 	},
+	plugins: [
+		function({ addUtilities }) {
+			addUtilities({
+				'.interact-none': {
+					'pointer-events': 'none',
+					'user-select': 'none'
+				}
+			})
+		},
+	]
 };
 
 export default config;

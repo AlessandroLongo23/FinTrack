@@ -1,0 +1,1 @@
+export const widgetStyle = $state('bg-zinc-50 dark:bg-zinc-850 shadow-zinc-black/20 shadow-lg');

@@ -8,7 +8,7 @@
 			<div class="flex flex-col justify-center space-y-12">
 				<div class="space-y-4">
 					<h1 class="text-3xl font-bold tracking-tighter sm:text-5xl xl:text-6xl/none">
-						Learn Investing Risk-Free with Fin<span class="text-indigo-500">T</span>
+						Learn Investing Risk-Free with Fin<span class="text-indigo-500">Track</span>
 					</h1>
 					<p class="max-w-[600px] text-zinc-500 md:text-xl dark:text-zinc-400">
 						Start your investment journey with $100,000 in virtual money. Practice trading stocks, learn market strategies, and gain confidence before investing real money.
@@ -26,7 +26,7 @@
 			</div>
 			<div class="flex items-center justify-center">
 				<img
-					alt="FinT Investment Platform Screenshot"
+					alt="FinTrack Investment Platform Screenshot"
 					class="aspect-4/3 overflow-hidden rounded-lg object-cover object-center"
 					height="400"
 					src="/preview {$themeStore}.png"

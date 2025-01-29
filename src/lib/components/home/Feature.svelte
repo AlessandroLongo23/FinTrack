@@ -6,7 +6,7 @@
 
 <div class="flex flex-col items-center space-y-2 border-zinc-800 p-4 rounded-lg">
     <img
-        alt={`FinT App Screenshot ${index + 1}`}
+        alt={`FinTrack App Screenshot ${index + 1}`}
         class="overflow-hidden rounded-lg object-cover object-center"
         style={'aspect-ratio: 3/4;'}
         height="400"

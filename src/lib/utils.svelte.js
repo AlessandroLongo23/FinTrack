@@ -4,19 +4,48 @@ export const capitalize = (str) => {
 
 export const groupTransactionsByCategory = (transactions) => {
     const groupedByCategory = transactions.reduce((acc, transaction) => {
-        let { category, amount } = transaction;
-        
-        if (acc[category])
-            acc[category] += parseFloat(amount);
-        else
-            acc[category] = parseFloat(amount);
+        let category_name = transaction['category name'];
+        let subcategory_name = transaction['subcategory name'];
+        let amount = parseFloat(transaction['amount']);
+        let color = transaction['color'];
+        let income = transaction['income'];
+
+        if (!acc[category_name]) {
+            acc[category_name] = {
+                total: 0,
+                color: color,
+                subcategories: {},
+                income: income
+            };
+        }
+
+        acc[category_name].total += amount;
+
+        if (subcategory_name) {
+            if (!acc[category_name].subcategories[subcategory_name]) {
+                acc[category_name].subcategories[subcategory_name] = {
+                    amount: 0,
+                    color: color,
+                    income: income
+                };
+            }
+            acc[category_name].subcategories[subcategory_name].amount += amount;
+        }
         
         return acc;
     }, {});
     
-    return Object.entries(groupedByCategory).map(([category, total]) => ({
-        name: category,
-        total: total
+    return Object.entries(groupedByCategory).map(([name, data]) => ({
+        name,
+        total: data.total,
+        color: data.color,
+        income: data.income,
+        subcategories: Object.entries(data.subcategories).map(([subName, subData]) => ({
+            name: subName,
+            amount: subData.amount,
+            color: subData.color,
+            income: subData.income
+        }))
     }));
 }
 
@@ -24,9 +53,10 @@ export const divideByDate = (transactions) => {
     const results = {};
 
     for (const transaction of transactions) {
-        const year = transaction.date.getFullYear();
-        const month = transaction.date.getMonth();
-        const day = transaction.date.getDate();
+        transaction.date = new Date(transaction.date);
+        let year = transaction.date.getFullYear();
+        let month = transaction.date.getMonth();
+        let day = transaction.date.getDate();
 
         if (!results[year]) results[year] = {};
         if (!results[year][month]) results[year][month] = {};

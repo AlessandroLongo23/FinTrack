@@ -5,7 +5,7 @@ export const reviews = writable([
 		name: "Alex Johnson",
 		role: "New Investor",
 		rating: 5,
-		content: "FinT's practice investing feature helped me learn the stock market without risking real money. Now I invest with confidence!"
+		content: "FinTrack's practice investing feature helped me learn the stock market without risking real money. Now I invest with confidence!"
 	},
 	{
 		name: "Sarah Lee", 
@@ -17,6 +17,6 @@ export const reviews = writable([
 		name: "Michael Chen",
 		role: "Recent Graduate", 
 		rating: 5,
-		content: "Thanks to FinT's risk-free investment simulator, I understand market dynamics and am ready to start real investing!"
+		content: "Thanks to FinTrack's risk-free investment simulator, I understand market dynamics and am ready to start real investing!"
 	}
 ]);

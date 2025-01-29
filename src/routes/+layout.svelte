@@ -1,7 +1,9 @@
 <script>
-	import '../app.css';
 	import '../styles/style.css';
+	import '../app.css';
+
 	import ThemeProvider from '$lib/components/ThemeProvider.svelte';
+	
 	let { children } = $props();
 </script>
 
