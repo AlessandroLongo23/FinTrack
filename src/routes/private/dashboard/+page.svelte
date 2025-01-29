@@ -58,11 +58,3 @@
         </div>
     </div>
 </div>
-
-<button class="absolute bottom-4 right-4" onclick={saveTransactionsToDatabase}>
-    Save Transactions
-</button>
-
-<button class="absolute bottom-4 right-64" onclick={saveAccountsToDatabase}>
-    Save Accounts
-</button>

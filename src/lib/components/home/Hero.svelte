@@ -8,16 +8,16 @@
 			<div class="flex flex-col justify-center space-y-12">
 				<div class="space-y-4">
 					<h1 class="text-3xl font-bold tracking-tighter sm:text-5xl xl:text-6xl/none">
-						Learn Investing Risk-Free with Fin<span class="text-indigo-500">Track</span>
+						Track Your Expenses with Fin<span class="text-indigo-500">Track</span>
 					</h1>
 					<p class="max-w-[600px] text-zinc-500 md:text-xl dark:text-zinc-400">
-						Start your investment journey with $100,000 in virtual money. Practice trading stocks, learn market strategies, and gain confidence before investing real money.
+						Take control of your finances with our intuitive expense tracking platform. Monitor your spending, create budgets, and achieve your financial goals with ease.
 					</p>
 				</div>
 
 				<div class="flex flex-col gap-2 min-[400px]:flex-row">
 					<button class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-zinc-900 text-zinc-50 hover:bg-zinc-800 h-10 px-4 py-2">
-						Start Trading
+						Start Tracking
 					</button>
 					<button class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input hover:bg-zinc-100 hover:text-zinc-900 h-10 px-4 py-2">
 						View Demo
@@ -26,7 +26,7 @@
 			</div>
 			<div class="flex items-center justify-center">
 				<img
-					alt="FinTrack Investment Platform Screenshot"
+					alt="FinTrack Expense Tracking Dashboard"
 					class="aspect-4/3 overflow-hidden rounded-lg object-cover object-center"
 					height="400"
 					src="/preview {$themeStore}.png"

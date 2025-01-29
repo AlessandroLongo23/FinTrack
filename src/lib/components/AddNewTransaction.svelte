@@ -1,13 +1,18 @@
 <script>
+    import { fly, fade, blur } from 'svelte/transition';
     import { supabase } from '$lib/supabase.js';
     import { Plus, X } from 'lucide-svelte';
-    import { fly, fade, blur } from 'svelte/transition';
+    import { onMount } from 'svelte';
 
-    let isOpen = $state(false);
-    let amount = $state('');
-    let description = $state('');
+    let { user } = $props();
+
     let date = $state(new Date().toISOString().split('T')[0]);
+    let isLoading = $state(true);
+    let description = $state('');
     let isIncome = $state(false);
+    let isOpen = $state(false);
+    let accounts = $state([]);
+    let amount = $state('');
 
     const toggleModal = () => {
         isOpen = !isOpen;
@@ -53,6 +58,19 @@
 
         amount = value;
     }
+
+    onMount(async () => {
+        const { data, error } = await supabase
+            .from('accounts')
+            .select('*')
+            .eq('user_id', user.id);
+
+        if (error)
+            console.error('Error fetching accounts:', error);
+
+        accounts = data;
+        isLoading = false;
+    });
 </script>
 
 <button onclick={toggleModal} class="flex flex-row items-center gap-4 bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 rounded-md transition-colors duration-200">
@@ -78,6 +96,15 @@
             </div>
 
             <form onsubmit={handleSubmit} class="p-6 space-y-6">
+                <div class="space-y-2">
+                    <label for="account" class="text-sm font-medium">Account</label>
+                    <select id="account" class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input">
+                        {#each accounts as account}
+                            <option value={account.id}>{account.name}</option>
+                        {/each}
+                    </select>
+                </div>
+
                 <div class="space-y-2">
                     <label for="amount" class="text-sm font-medium">Amount</label>
                     <input 

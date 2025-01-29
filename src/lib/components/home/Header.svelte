@@ -51,9 +51,9 @@
     </div>
 
     <nav class="ml-auto flex gap-8 items-center">
-        <div class="flex gap-4">
+        <div class="flex gap-8">
             <a class="text-sm font-medium hover:underline underline-offset-4" href="#features">Features</a>
-            <a class="text-sm font-medium hover:underline underline-offset-4" href="#budgeting">Budgeting & Investing</a>
+            <a class="text-sm font-medium hover:underline underline-offset-4" href="#budgeting">Expense Tracking</a>
             <a class="text-sm font-medium hover:underline underline-offset-4" href="#reviews">Reviews</a>
         </div>
 

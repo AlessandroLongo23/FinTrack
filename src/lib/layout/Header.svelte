@@ -5,6 +5,8 @@
     import AddNewTransaction from "$lib/components/AddNewTransaction.svelte";
     import ThemeToggle from "$lib/components/ThemeToggle.svelte";
 
+    let { user } = $props();
+
     let now = $state(new Date());
     let title = $derived($page.url.pathname.split('/').pop().charAt(0).toUpperCase() + $page.url.pathname.split('/').pop().slice(1));
     
@@ -22,6 +24,6 @@
     <div class="flex flex-row items-center gap-4">
         <h2 class="text-zinc-900 dark:text-zinc-50 text-lg font-medium">{now.getHours()}:{now.getMinutes().toString().padStart(2, '0')} {now.getHours() < 12 ? 'AM' : 'PM'} - {now.toLocaleDateString('en-DK', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' })}</h2>
         <ThemeToggle />
-        <AddNewTransaction />
+        <AddNewTransaction user={user} />
     </div>
 </div>
