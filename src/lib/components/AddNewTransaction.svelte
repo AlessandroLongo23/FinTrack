@@ -1,12 +1,9 @@
 <script>
-    import { activeAccount, fetchAccounts } from '$lib/stores/accounts.svelte.js';
-    import { fetchTransactions } from '$lib/stores/transactions.svelte.js';
+    import { transactions, loadTransactions, addTransaction } from '$lib/stores/transactions.svelte.js';
+    import { accounts, activeAccount } from '$lib/stores/accounts.svelte.js';
     import { fly, fade, blur } from 'svelte/transition';
-    import { supabase } from '$lib/supabase.js';
     import { Plus, X } from 'lucide-svelte';
     import { onMount } from 'svelte';
-
-    let { user } = $props();
 
     let date = $state(new Date().toISOString().split('T')[0]);
     let categories = $state([]);
@@ -15,7 +12,6 @@
     let isIncome = $state(false);
     let isOpen = $state(false);
     let accountId = $state('');
-    let accounts = $state([]);
     let amount = $state('');
     let title = $state('');
 
@@ -24,24 +20,7 @@
     }
 
     const handleSubmit = async () => {
-        const { data, error } = await supabase
-            .from('transactions')
-            .insert({
-                account_id: accountId,
-                income: isIncome,
-                amount: amount,
-                title: title,
-                date: date,
-                category_name: categoryName,
-                subcategory_name: subCategoryName,
-            })
-            .select();
-
-        if (error) {
-            console.error('Error adding transaction:', error);
-        } else {
-            console.log('Transaction added:', data);
-        }
+        await addTransaction(transaction);
 
         isOpen = false;
         amount = '';
@@ -68,14 +47,12 @@
     }
 
     onMount(async () => {
-        accounts = await fetchAccounts(user.id);
-
         if ($activeAccount) {
-            let transactions = await fetchTransactions($activeAccount.id);
+            await loadTransactions($activeAccount.id);
 
             const categoryMap = new Map();
             
-            transactions.forEach(transaction => {
+            $transactions.forEach(transaction => {
                 if (!categoryMap.has(transaction.category_name)) {
                     categoryMap.set(transaction.category_name, new Set());
                 }
@@ -118,7 +95,7 @@
                 <div class="space-y-2">
                     <label for="account" class="text-sm font-medium">Account</label>
                     <select id="account" bind:value={accountId} class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input">
-                        {#each accounts as account}
+                        {#each $accounts as account}
                             <option value={account.id}>{account.name}</option>
                         {/each}
                     </select>

@@ -4,7 +4,7 @@ import { writable } from 'svelte/store';
 export const accounts = writable([]);
 export const activeAccount = writable(null);
 
-export const fetchAccounts = async (user_id) => {
+export const loadAccounts = async (user_id) => {
     const { data, error } = await supabase
         .from('accounts')
         .select('*')
@@ -13,33 +13,24 @@ export const fetchAccounts = async (user_id) => {
     if (error)
         console.error('Error fetching accounts:', error);
 
-    return data;
+    accounts.set(data);
 }
 
 export const initializeAccounts = async (user) => {
     try {
-        const { data: accountsData, error } = await supabase
-            .from('accounts')
-            .select('*')
-            .eq('user_id', user.id);
+        await loadAccounts(user.id);
 
-        if (error) {
-            console.error(error);
-            return;
-        }
+        let accountsList;
+        accounts.subscribe(value => {
+            accountsList = value;
+        });
 
-        accounts.set(accountsData);
-        
-        if (accountsData && accountsData.length > 0) {
-            setActiveAccount(accountsData[0]);
+        if (accountsList?.length > 0) {
+            activeAccount.set(accountsList[0]); 
         }
     } catch (error) {
         console.error(error);
     }
-}
-
-export const setActiveAccount = (account) => {
-    activeAccount.set(account);
 }
 
 export const addAccount = async (account, user) => {
@@ -63,7 +54,7 @@ export const addAccount = async (account, user) => {
             const newAccounts = [...currentAccounts, data[0]];
 
             if (newAccounts.length === 1) {
-                setActiveAccount(data[0]);
+                activeAccount.set(data[0]);
             }
             return newAccounts;
         });
@@ -123,12 +114,12 @@ export const deleteAccount = async (account) => {
             if (remainingAccounts.length > 0) {
                 activeAccount.update(current => {
                     if (current && current.id === account.id) {
-                        setActiveAccount(remainingAccounts[0]);
+                        activeAccount.set(remainingAccounts[0]);
                     }
                     return current;
                 });
             } else {
-                setActiveAccount(null);
+                activeAccount.set(null);
             }
             return remainingAccounts;
         });

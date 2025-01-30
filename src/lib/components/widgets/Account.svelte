@@ -1,13 +1,15 @@
 <script>
     import { Landmark, TabletSmartphone, EllipsisVertical } from 'lucide-svelte';
     import { widgetStyle, colors } from '$lib/stores/appearance.svelte.js';
+    import { loadTransactions } from '$lib/stores/transactions.svelte.js';
+    import { activeAccount } from '$lib/stores/accounts.svelte.js';
+    import { loadBudgets } from '$lib/stores/budgets.svelte.js';
     import { fade, scale } from 'svelte/transition';
     import { supabase } from '$lib/supabase.js';
     import { quintOut } from 'svelte/easing';
     import { onMount } from 'svelte';
 
     import Modal from '$lib/components/Modal.svelte';
-    import { activeAccount, setActiveAccount } from '$lib/stores/accounts.svelte.js';
 
     let { account } = $props();
 
@@ -17,7 +19,7 @@
     let isActive = $derived($activeAccount?.id === account.id);
 
     onMount(async () => {
-        const { data, error } = await supabase
+        let { data: accountTransactions, error } = await supabase
             .from('transactions')
             .select('*')
             .eq('account_id', account.id);
@@ -27,14 +29,16 @@
             return;
         }
 
-        balance = data.reduce((total, t) => {
+        balance = accountTransactions.reduce((total, t) => {
             return total + parseFloat(t.amount);
         }, 0);
     });
 
-    const switchAccount = (e) => {
+    const switchAccount = async (e) => {
         e.stopPropagation();
-        setActiveAccount(account);
+        activeAccount.set(account);
+        await loadTransactions(account.id);
+        await loadBudgets(account.id);
     }
 
     const formatBalance = (balance) => {

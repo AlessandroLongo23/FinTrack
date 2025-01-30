@@ -1,5 +1,6 @@
 <script>
-    import { fetchTransactions } from '$lib/stores/transactions.svelte.js';
+    import { loadTransactions } from '$lib/stores/transactions.svelte.js';
+    import { transactions } from '$lib/stores/transactions.svelte.js';
     import { activeAccount } from '$lib/stores/accounts.svelte.js';
     import { widgetStyle } from '$lib/stores/appearance.svelte.js';
     import { monthNames, weekDays } from '$lib/data.svelte.js';
@@ -9,60 +10,52 @@
     
     import TransactionItem from '$lib/components/widgets/TransactionItem.svelte';
     
-    let transactions = $state([]);
-
     let yearIndex = $state(0);
     let monthIndex = $state(0);
-    let years = $state([]);
+    // let years = $state([]);
     let isLoaded = $state(false);
 
-    let yearName = $derived(isLoaded ? years[yearIndex] : '');
-    let monthName = $derived(isLoaded ? Object.keys(transactions[yearName])[monthIndex] : '');
-    let isFirstYear = $derived(isLoaded ? yearIndex === 0 : false);
-    let isFirstMonth = $derived(isLoaded ? monthIndex === 0 : false);
-    let isLastYear = $derived(isLoaded ? yearIndex === years.length - 1 : false);
-    let isLastMonth = $derived(isLoaded ? monthIndex === Object.keys(transactions[yearName]).length - 1 : false);
+    let yearName = $state('');
+    let monthName = $state('');
+
+    let isFirstYear = $state(false);
+    let isFirstMonth = $state(false);
+    let isLastYear = $state(false);
+    let isLastMonth = $state(false);
 
     let isTherePrevMonth = $state(false);
     let isThereNextMonth = $state(false);
     let hasTransactions = $state(false);
-    
-    onMount(async() => {
-        if ($activeAccount) {
-            let transactionsData = await fetchTransactions($activeAccount.id);
+
+    let processedTransactions = $state([]);
+
+    onMount(() => {
+        processedTransactions = divideByDate($transactions);
+        years = Object.keys(processedTransactions);
             
-            transactions = divideByDate(transactionsData);
-            years = Object.keys(transactions);
-            
-            hasTransactions = years.length > 0;
-            
-            if (hasTransactions) {
-                yearIndex = years.length - 1;
-                monthIndex = Object.keys(transactions[years[yearIndex]]).length - 1;
-            }
-            
-            isLoaded = true;
+        hasTransactions = years.length > 0;
+        
+        if (hasTransactions) {
+            yearIndex = years.length - 1;
+            yearName = years[yearIndex];
+
+            monthIndex = Object.keys(processedTransactions[years[yearIndex]]).length - 1;
+            monthName = Object.keys(processedTransactions[yearName])[monthIndex];
+        
+            isFirstYear = yearIndex === 0;
+            isLastYear = yearIndex === years.length - 1;
+            isFirstMonth = monthIndex === 0;
+            isLastMonth = monthIndex === Object.keys(processedTransactions[yearName]).length - 1;
         }
+        
+        isLoaded = true;
+    })  
+
+    $effect(() => {
+        processedTransactions = divideByDate($transactions);
     })
 
-    $effect(async () => {
-        if ($activeAccount) {
-            let transactionsData = await fetchTransactions($activeAccount.id);
-
-            transactions = divideByDate(transactionsData);
-
-            years = Object.keys(transactions);
-            
-            hasTransactions = years.length > 0;
-            
-            if (hasTransactions) {
-                yearIndex = years.length - 1;
-                monthIndex = Object.keys(transactions[years[yearIndex]]).length - 1;
-            }
-            
-            isLoaded = true;
-        }
-    });
+    let years = $derived(Object.keys(processedTransactions));
 
     $effect(() => {
         isTherePrevMonth = !(isFirstYear && isFirstMonth);
@@ -75,10 +68,20 @@
 
         if (isFirstMonth) {
             yearIndex--;
-            monthIndex = Object.keys(transactions[years[yearIndex]]).length - 1;
+            yearName = years[yearIndex];
+
+            monthIndex = Object.keys(processedTransactions[years[yearIndex]]).length - 1;
+            monthName = Object.keys(processedTransactions[yearName])[monthIndex];   
         } else {
             monthIndex--;
+            monthName = Object.keys(processedTransactions[yearName])[monthIndex];
         }
+
+        isFirstMonth = monthIndex === 0;
+        isLastMonth = monthIndex === Object.keys(processedTransactions[yearName]).length - 1;
+
+        isFirstYear = yearIndex === 0;
+        isLastYear = yearIndex === years.length - 1;
     }
 
     const nextMonth = () => {
@@ -87,10 +90,20 @@
 
         if (isLastMonth) {
             yearIndex++;
+            yearName = years[yearIndex];
+
             monthIndex = 0;
+            monthName = Object.keys(processedTransactions[yearName])[monthIndex];
         } else {
             monthIndex++;
+            monthName = Object.keys(processedTransactions[yearName])[monthIndex];
         }
+
+        isFirstMonth = monthIndex === 0;
+        isLastMonth = monthIndex === Object.keys(processedTransactions[yearName]).length - 1;
+
+        isFirstYear = yearIndex === 0;
+        isLastYear = yearIndex === years.length - 1;
     }
 </script>
 
@@ -117,11 +130,11 @@
                 </div>
 
                 <div class="flex flex-col gap-4">
-                    {#if transactions[yearName][monthName]}
-                        {#each Object.keys(transactions[yearName][monthName]).sort((a, b) => b - a) as day}
-                            {@const weekDay = weekDays[transactions[yearName][monthName][day][0].date.getDay()].abbr}
+                    {#if processedTransactions[yearName][monthName]}
+                        {#each Object.keys(processedTransactions[yearName][monthName]).sort((a, b) => b - a) as day}
+                            {@const weekDay = weekDays[processedTransactions[yearName][monthName][day][0].date.getDay()].abbr}
                             {@const dateString = `${weekDay} ${day}${day == 1 ? 'st' : day == 2 ? 'nd' : day == 3 ? 'rd' : 'th'}`}
-                            {@const dayTotal = transactions[yearName][monthName][day].reduce((total, t) => {
+                            {@const dayTotal = processedTransactions[yearName][monthName][day].reduce((total, t) => {
                                 total += t.amount;
                                 return total
                             }, 0)}
@@ -133,7 +146,7 @@
                                 </div>
                                 
                                 <div class="flex flex-col items-start w-full">
-                                    {#each transactions[yearName][monthName][day] as transaction}
+                                    {#each processedTransactions[yearName][monthName][day] as transaction}
                                         <TransactionItem transaction={transaction}/>
                                     {/each}
                                 </div>

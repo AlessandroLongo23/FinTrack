@@ -39,6 +39,7 @@
 
     const handleProceed = async () => {
         await addBudget(newBudget, $activeAccount.id);
+
         closeModal();
     }
 </script>

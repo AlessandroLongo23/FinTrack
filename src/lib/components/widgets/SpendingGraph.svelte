@@ -1,30 +1,20 @@
 <script>
     import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance.svelte.js';
-    import { fetchTransactions } from '$lib/stores/transactions.svelte.js';
-    import { activeAccount } from '$lib/stores/accounts.svelte.js';
+    import { transactions } from '$lib/stores/transactions.svelte.js';
     import { monthNames } from '$lib/data.svelte.js';
-    import { supabase } from '$lib/supabase.js';
     import { Chart } from 'chart.js/auto';
     import { onMount } from 'svelte';
 
-    const { user } = $props();
-    
-    let gridColor = $state('#e4e4e7');
-    let transactions = $state([]);
-    let isLoaded = $state(false);
     let canvas;
     let chart;
 
-    $effect(() => {
-        if (typeof document !== 'undefined') {
-            gridColor = document.documentElement.classList.contains('dark') ? '#27272a' : '#e4e4e7';
-        }
+    onMount(() => {
+        renderChart();
     });
 
-    $effect(async () => {
-        if ($activeAccount) {
-            transactions = await fetchTransactions($activeAccount.id);
-            isLoaded = true;
+    $effect(() => {
+        if ($transactions) {
+            renderChart();
         }
     });
 
@@ -44,8 +34,7 @@
             };
         }
 
-        // Calculate totals from transactions
-        transactions.forEach(transaction => {
+        $transactions.forEach(transaction => {
             const date = new Date(transaction.date);
             const monthKey = date.getMonth();
             const yearKey = date.getFullYear();
@@ -177,42 +166,6 @@
             }
         });
     };
-
-    onMount(async() => {
-        const { data: accountsData, error: accountError } = await supabase
-            .from('accounts')
-            .select('*')
-            .eq('user_id', user.id);
-
-        if (accountError) throw accountError;
-
-        let account = accountsData[0];
-
-        const { data: transactionsData, error: transactionError } = await supabase
-            .from('transactions')
-            .select('*')
-            .eq('account_id', account.id);
-
-        if (transactionError) throw transactionError;
-
-        transactions = transactionsData;
-
-        renderChart();
-        isLoaded = true;
-    });
-
-
-    $effect(() => {
-        if (isLoaded) {
-            renderChart();
-        }
-    });
-
-    $effect(() => {
-        if (isLoaded && gridColor) {
-            renderChart();
-        }
-    });
 </script>
 
 <div class="flex flex-col h-full p-2 transition-all duration-500 ease-in-out gap-2">

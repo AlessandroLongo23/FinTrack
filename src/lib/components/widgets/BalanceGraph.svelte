@@ -1,21 +1,22 @@
 <script>
     import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance.svelte.js';
-    import { fetchTransactions } from '$lib/stores/transactions.svelte.js';
-    import { activeAccount } from '$lib/stores/accounts.svelte.js';
+    import { transactions } from '$lib/stores/transactions.svelte.js';
     import { monthNames } from '$lib/data.svelte.js';
     import { Chart } from 'chart.js/auto';
-    import { onMount } from 'svelte';
 
     let selectedInterval = $state('Monthly');
-    let gridColor = $state('#e4e4e7');
-    let transactions = $state([]);
-    let isLoaded = $state(false);
     let canvas;
     let chart;
 
     $effect(() => {
-        if (typeof document !== 'undefined') {
-            gridColor = document.documentElement.classList.contains('dark') ? '#27272a' : '#e4e4e7';
+        if ($transactions) {
+            renderChart();
+        }
+    });
+
+    $effect(() => {
+        if (selectedInterval) {
+            renderChart();
         }
     });
 
@@ -67,7 +68,7 @@
             startDate = new Date(today.getFullYear(), today.getMonth() - (periods - 1), 1);
         }
 
-        const pastTransactions = transactions.filter(t => new Date(t.date) < startDate);
+        const pastTransactions = $transactions.filter(t => new Date(t.date) < startDate);
 
         pastTransactions.forEach(transaction => {
             initialBalance += Number(transaction.amount);
@@ -93,7 +94,7 @@
             };
         }
 
-        const periodTransactions = transactions
+        const periodTransactions = $transactions
             .filter(t => {
                 const transactionDate = new Date(t.date);
                 return transactionDate >= startDate && transactionDate <= today;
@@ -208,31 +209,6 @@
             }
         });
     };
-
-    $effect(async () => {
-        if ($activeAccount) {
-            transactions = await fetchTransactions($activeAccount.id);
-            renderChart();
-        }
-    });
-
-    $effect(() => {
-        if (isLoaded) {
-            renderChart();
-        }
-    });
-
-    $effect(() => {
-        if (isLoaded && gridColor) {
-            renderChart();
-        }
-    });
-
-    $effect(() => {
-        if (isLoaded && selectedInterval) {
-            renderChart();
-        }
-    });
 </script>
 
 <div class="flex flex-col h-full p-2 transition-all duration-500 ease-in-out gap-2">

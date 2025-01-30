@@ -1,13 +1,11 @@
 <script>
     import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance.svelte.js';
-    import { fetchTransactions } from '$lib/stores/transactions.svelte.js';
     import { groupTransactionsByCategory } from '$lib/utils.svelte.js';
-    import { activeAccount } from '$lib/stores/accounts.svelte.js';
+    import { transactions } from '$lib/stores/transactions.svelte.js';
     import { themeStore } from '$lib/stores/theme.svelte.js';
     import { Chart } from 'chart.js/auto';
-    import { onMount } from 'svelte';
 
-    const { pieSide, user } = $props();
+    const { pieSide } = $props();
 
     let canvas = $state(null);
     let chart;
@@ -22,22 +20,9 @@
 
     let currentData = $derived(pieData[viewIndex]);
 
-    onMount(async() => {
-        if ($activeAccount) {
-            let transactions = await fetchTransactions($activeAccount.id);
-            data = groupTransactionsByCategory(transactions);
-
-            renderChart();
-        }
-    });
-
-    $effect(async () => {
-        if ($activeAccount) {
-            let transactions = await fetchTransactions($activeAccount.id);
-            data = groupTransactionsByCategory(transactions);
-
-            renderChart();
-        }
+    $effect(() => {
+        data = groupTransactionsByCategory($transactions);
+        renderChart();
     });
 
     const renderChart = () => {
@@ -88,12 +73,6 @@
             }
         });
     };
-
-    $effect(() => {
-        if ($themeStore) {
-            renderChart();
-        }
-    });
 
     const switchView = (event) => {
         if (event.deltaY != 0 && !event.target.closest('.scroll-container')) {
