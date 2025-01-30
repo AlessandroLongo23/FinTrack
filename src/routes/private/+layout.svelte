@@ -1,6 +1,6 @@
 <script>
-    import LeftBar from '$lib/layout/LeftBar.svelte';
-    import Header from '$lib/layout/Header.svelte';
+    import LeftBar from '$lib/components/layout/LeftBar.svelte';
+    import Header from '$lib/components/layout/Header.svelte';
 
 	let { children, data } = $props();
 </script>

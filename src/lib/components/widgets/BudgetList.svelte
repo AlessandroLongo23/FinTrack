@@ -1,18 +1,28 @@
 <script>
-    import { budgets } from '$lib/stores/budgets.svelte.js';
-    import { editing } from '$lib/stores.svelte.js';
+    import { widgetTitleStyle } from '$lib/stores/appearance.svelte.js';
+    import { activeAccount } from '$lib/stores/accounts.svelte.js';
+    import { fetchBudgets } from '$lib/stores/budgets.svelte.js';
 
+    import NewBudget from '$lib/components/widgets/NewBudget.svelte';
     import Budget from '$lib/components/widgets/Budget.svelte';
 
-    let { width, height } = $props();
+    let budgets = $state([]);
+
+    $effect(async () => {
+        if ($activeAccount) {
+            budgets = await fetchBudgets($activeAccount.id);
+        }
+    });
 </script>
 
-<div class="flex flex-col {width} {height} p-2 transition-all duration-500 ease-in-out">
-    <p class="text-zinc-50 text-lg transition-all duration-500 ease-in-out {$editing ? 'mb-2' : '-mb-6 opacity-0'}">Budgets</p>
+<div class="flex flex-col p-2 transition-all duration-500 ease-in-out">
+    <p class="{widgetTitleStyle}">Budgets</p>
 
-    <div class="flex flex-col gap-4 rounded-lg w-full h-full overflow-scroll scroll-hidden">
+    <div class="flex flex-col gap-4 rounded-lg overflow-scroll scroll-hidden">
         {#each budgets as budget}
-            <Budget name={budget.name} amount={budget.amount} start={budget.start} end={budget.end}/>
+            <Budget budget={budget}/>
         {/each}
+
+        <NewBudget />
     </div>
 </div>

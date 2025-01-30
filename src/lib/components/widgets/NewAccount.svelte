@@ -1,4 +1,5 @@
 <script>
+    import { widgetStyle, colors } from '$lib/stores/appearance.svelte.js';
     import { addAccount } from '$lib/stores/accounts.svelte.js';
     import { fade, scale } from 'svelte/transition';
     import { ListPlus } from 'lucide-svelte';
@@ -10,25 +11,6 @@
 
     let isModalOpen = $state(false);
     let showColorPicker = $state(false);
-
-    const colors = [
-        { hex: '#ef4444', name: 'Red' },
-        { hex: '#f97316', name: 'Orange' },
-        { hex: '#f59e0b', name: 'Amber' },
-        { hex: '#eab308', name: 'Yellow' },
-        { hex: '#84cc16', name: 'Lime' },
-        { hex: '#22c55e', name: 'Green' },
-        { hex: '#10b981', name: 'Emerald' },
-        { hex: '#14b8a6', name: 'Teal' },
-        { hex: '#06b6d4', name: 'Cyan' },
-        { hex: '#0ea5e9', name: 'Sky' },
-        { hex: '#3b82f6', name: 'Blue' },
-        { hex: '#6366f1', name: 'Indigo' },
-        { hex: '#8b5cf6', name: 'Violet' },
-        { hex: '#a855f7', name: 'Purple' },
-        { hex: '#d946ef', name: 'Fuchsia' },
-        { hex: '#ec4899', name: 'Pink' }
-    ];
 
     let newAccount = $state({
         name: '',
@@ -62,13 +44,13 @@
 
 <button 
     onclick={openModal}
-    class="m-1 rounded-lg flex flex-row items-center justify-center gap-4 p-6 text-left transition-all duration-200 animate-appear
-    bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-900 dark:hover:bg-zinc-800
-    border border-zinc-200 dark:border-zinc-800
-    shadow-sm shadow-zinc-200 dark:shadow-zinc-950"
+    class="
+        m-1 rounded-lg flex flex-row items-center justify-center gap-4 p-6 text-left transition-all duration-200 animate-appear 
+        hover:bg-zinc-200 dark:hover:bg-zinc-800 {widgetStyle}
+    "
 >
     <ListPlus size={20} class="text-zinc-900 dark:text-zinc-100"/>
-    <p class="font-medium me-4 text-zinc-900 dark:text-zinc-100">Add new Account</p>
+    <p class="text-sm font-medium me-4 text-zinc-900 dark:text-zinc-100">Add New Account</p>
 </button>
 
 <Modal isOpen={isModalOpen} onClose={closeModal}>
@@ -78,11 +60,11 @@
         </div>
 
         <div class="flex flex-col gap-2">
-            <label for="name" class="text-zinc-900 dark:text-zinc-50">Name</label>
+            <label for="name" class="text-sm text-zinc-900 dark:text-zinc-100">Name</label>
             <input 
                 type="text" 
                 bind:value={newAccount.name} 
-                class="border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 p-2 rounded 
+                class="text-sm border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 p-2 rounded 
                 text-zinc-900 dark:text-zinc-50 placeholder:text-zinc-500 dark:placeholder:text-zinc-400
                 focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400" 
                 placeholder="Insert Account Name"
@@ -91,23 +73,24 @@
         
         <div class="flex flex-row gap-2">
             <div class="flex flex-col gap-2 flex-1">
-                <label for="type" class="text-zinc-900 dark:text-zinc-50">Type</label>
-                <input 
-                    type="text" 
-                    bind:value={newAccount.type} 
-                    class="border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 p-2 rounded 
-                    text-zinc-900 dark:text-zinc-50 placeholder:text-zinc-500 dark:placeholder:text-zinc-400
-                    focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400" 
-                    placeholder="Insert Account Type"
-                />
+                <label for="type" class="text-sm text-zinc-900 dark:text-zinc-100">Type</label>
+                <select
+                    bind:value={newAccount.type}
+                    class="text-sm border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 p-2 rounded 
+                    text-zinc-900 dark:text-zinc-50
+                    focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400"
+                >
+                    <option value="Bank">Bank</option>
+                    <option value="Mobile">Mobile</option>
+                </select>
             </div>
             
-            <div class="flex flex-col gap-2 relative">
+            <div class="flex flex-col items-center gap-2 relative px-4">
                 <label for="color" class="text-zinc-900 dark:text-zinc-50">Color</label>
                 <button 
                     aria-label="colorpicker"
                     onclick={toggleColorPicker}
-                    class="size-10 rounded-lg cursor-pointer ring-2 ring-zinc-300 dark:ring-zinc-700"
+                    class="size-8 rounded-lg cursor-pointer ring-2 ring-zinc-300 dark:ring-zinc-700"
                     style="background-color: {newAccount.color}"
                 ></button>
                 
@@ -148,7 +131,7 @@
             transition-colors focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400
             disabled:pointer-events-none disabled:opacity-50"
         >
-            Proceed
+            Add Account
         </button>
     </div>
 </Modal>

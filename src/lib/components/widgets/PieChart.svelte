@@ -1,45 +1,44 @@
 <script>
+    import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance.svelte.js';
+    import { fetchTransactions } from '$lib/stores/transactions.svelte.js';
     import { groupTransactionsByCategory } from '$lib/utils.svelte.js';
-    import { widgetStyle } from '$lib/stores/appearance.svelte.js';
+    import { activeAccount } from '$lib/stores/accounts.svelte.js';
     import { themeStore } from '$lib/stores/theme.svelte.js';
-    import { editing } from '$lib/stores.svelte.js';
-    import { supabase } from '$lib/supabase.js';
     import { Chart } from 'chart.js/auto';
     import { onMount } from 'svelte';
 
-    const { width, height, pieSide, user } = $props();
+    const { pieSide, user } = $props();
 
     let canvas = $state(null);
     let chart;
 
-    let data = $state([]);
-
-    onMount(async() => {
-        const { data: accountsData, error: accountError } = await supabase
-            .from('accounts')
-            .select('*')
-            .eq('user_id', user.id);
-
-        if (accountError) throw accountError;
-
-        let account = accountsData[0];
-
-        const { data: transactionsData, error: transactionError } = await supabase
-            .from('transactions')
-            .select('*')
-            .eq('account_id', account.id);
-            
-        data = groupTransactionsByCategory(transactionsData);
-
-            renderChart();
-    });
-
     let views = ['income', 'expense'];
     let viewIndex = $state(1);
+    let data = $state([]);
 
-    let pieData = $derived(views.map(view => data.filter(transaction => transaction.income && view === 'income' || !transaction.income && view === 'expense')));
+    let pieData = $derived.by(() => {
+        return views.map(view => data.filter(transaction => transaction.income && view === 'income' || !transaction.income && view === 'expense'));
+    });
 
     let currentData = $derived(pieData[viewIndex]);
+
+    onMount(async() => {
+        if ($activeAccount) {
+            let transactions = await fetchTransactions($activeAccount.id);
+            data = groupTransactionsByCategory(transactions);
+
+            renderChart();
+        }
+    });
+
+    $effect(async () => {
+        if ($activeAccount) {
+            let transactions = await fetchTransactions($activeAccount.id);
+            data = groupTransactionsByCategory(transactions);
+
+            renderChart();
+        }
+    });
 
     const renderChart = () => {
         const ctx = canvas.getContext('2d');
@@ -103,11 +102,11 @@
     }
 </script>
 
-<div class="flex flex-col {width} {height} p-2 transition-all duration-500 ease-in-out">
-    <p class="text-zinc-50 text-lg transition-all duration-500 {$editing ? 'mb-2' : '-mb-6 opacity-0'}">Pie graph</p>
+<div class="flex flex-col h-full p-2 transition-all duration-500 ease-in-out">
+    <p class="{widgetTitleStyle}">Pie Chart</p>
 
     <div onmousewheel={e => switchView(e)} class="relative flex flex-row items-center overflow-hidden p-12 rounded-lg w-full h-full transition duration-200 {pieSide === 'left' ? 'justify-start' : 'justify-end'} animate-appear {widgetStyle}">
-        <div class="flex flex-row justify-center items-center w-full h-full gap-8 transition-all duration-500 ease-in-out">
+        <div class="flex flex-row justify-evenly items-center w-full h-full transition-all duration-500 ease-in-out">
             {#if pieSide === 'left'}
                 <div class="w-48 h-48">
                     <canvas bind:this={canvas}></canvas>

@@ -4,11 +4,11 @@ export const capitalize = (str) => {
 
 export const groupTransactionsByCategory = (transactions) => {
     const groupedByCategory = transactions.reduce((acc, transaction) => {
-        let category_name = transaction['category name'];
-        let subcategory_name = transaction['subcategory name'];
-        let amount = parseFloat(transaction['amount']);
-        let color = transaction['color'];
-        let income = transaction['income'];
+        let category_name = transaction.category_name;
+        let subcategory_name = transaction.subcategory_name;
+        let amount = parseFloat(transaction.amount);
+        let color = transaction.color;
+        let income = transaction.income;
 
         if (!acc[category_name]) {
             acc[category_name] = {

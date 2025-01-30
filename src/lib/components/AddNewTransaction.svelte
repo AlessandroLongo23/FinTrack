@@ -1,4 +1,6 @@
 <script>
+    import { activeAccount, fetchAccounts } from '$lib/stores/accounts.svelte.js';
+    import { fetchTransactions } from '$lib/stores/transactions.svelte.js';
     import { fly, fade, blur } from 'svelte/transition';
     import { supabase } from '$lib/supabase.js';
     import { Plus, X } from 'lucide-svelte';
@@ -7,12 +9,15 @@
     let { user } = $props();
 
     let date = $state(new Date().toISOString().split('T')[0]);
-    let isLoading = $state(true);
-    let description = $state('');
+    let categories = $state([]);
+    let categoryName = $state('');
+    let subCategoryName = $state('');
     let isIncome = $state(false);
     let isOpen = $state(false);
+    let accountId = $state('');
     let accounts = $state([]);
     let amount = $state('');
+    let title = $state('');
 
     const toggleModal = () => {
         isOpen = !isOpen;
@@ -22,10 +27,13 @@
         const { data, error } = await supabase
             .from('transactions')
             .insert({
+                account_id: accountId,
+                income: isIncome,
                 amount: amount,
-                description: description,
+                title: title,
                 date: date,
-                income: isIncome
+                category_name: categoryName,
+                subcategory_name: subCategoryName,
             })
             .select();
 
@@ -37,7 +45,7 @@
 
         isOpen = false;
         amount = '';
-        description = '';
+        title = '';
         date = new Date().toISOString().split('T')[0];
         isIncome = false;
     }
@@ -60,16 +68,27 @@
     }
 
     onMount(async () => {
-        const { data, error } = await supabase
-            .from('accounts')
-            .select('*')
-            .eq('user_id', user.id);
+        accounts = await fetchAccounts(user.id);
 
-        if (error)
-            console.error('Error fetching accounts:', error);
+        if ($activeAccount) {
+            let transactions = await fetchTransactions($activeAccount.id);
 
-        accounts = data;
-        isLoading = false;
+            const categoryMap = new Map();
+            
+            transactions.forEach(transaction => {
+                if (!categoryMap.has(transaction.category_name)) {
+                    categoryMap.set(transaction.category_name, new Set());
+                }
+                if (transaction.subcategory_name) {
+                    categoryMap.get(transaction.category_name).add(transaction.subcategory_name);
+                }
+            });
+
+            categories = Array.from(categoryMap).map(([name, subcategories]) => ({
+                name,
+                subcategories: Array.from(subcategories)
+            }));
+        }
     });
 </script>
 
@@ -98,7 +117,7 @@
             <form onsubmit={handleSubmit} class="p-6 space-y-6">
                 <div class="space-y-2">
                     <label for="account" class="text-sm font-medium">Account</label>
-                    <select id="account" class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input">
+                    <select id="account" bind:value={accountId} class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input">
                         {#each accounts as account}
                             <option value={account.id}>{account.name}</option>
                         {/each}
@@ -107,26 +126,28 @@
 
                 <div class="space-y-2">
                     <label for="amount" class="text-sm font-medium">Amount</label>
-                    <input 
-                        type="text"
-                        inputmode="decimal"
-                        id="amount" 
-                        placeholder="0.00" 
-                        bind:value={amount}
-                        oninput={formatAmount}
-                        pattern="^\d*\.?\d{0,2}$"
-                        required
-                        class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
-                    />
+                    <div class="flex flex-row items-center gap-2">
+                        <input 
+                            type="text"
+                            inputmode="decimal"
+                            id="amount" 
+                            placeholder="0.00" 
+                            bind:value={amount}
+                            oninput={formatAmount}
+                            required
+                            class="w-full px-3 py-2 text-right bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
+                        />
+                        <p class="ms-2 font-medium">€</p>
+                    </div>
                 </div>
 
                 <div class="space-y-2">
-                    <label for="description" class="text-sm font-medium">Description</label>
+                    <label for="title" class="text-sm font-medium">Title</label>
                     <input 
                         type="text" 
-                        id="description" 
-                        placeholder="Enter description" 
-                        bind:value={description}
+                        id="title" 
+                        placeholder="Enter title" 
+                        bind:value={title}
                         required
                         class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
                     />
@@ -145,7 +166,7 @@
 
                 <div class="flex flex-row items-center gap-4">
                     <label for="type" class="text-sm font-medium">Type</label>
-                    <div class="inline-flex p-1 bg-muted rounded-lg">
+                    <div class="flex flex-row items-center gap-1 p-1 bg-muted rounded-lg">
                         <button 
                             type="button"
                             onclick={() => isIncome = false}
@@ -161,6 +182,28 @@
                             Income
                         </button>
                     </div>
+                </div>
+
+                <div class="flex flex-row items-center gap-4">
+                    <div class="space-y-2">
+                        <label for="category" class="text-sm font-medium">Category</label>
+                        <select name="category" id="category" bind:value={categoryName} class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input">
+                            {#each categories as category}
+                                <option value={category.id}>{category.name}</option>
+                            {/each}
+                        </select>
+                    </div>
+
+                    {#if categories.find(category => category.name === categoryName)}
+                        <div class="space-y-2">
+                            <label for="subcategory" class="text-sm font-medium">Subcategory</label>
+                            <select name="subcategory" id="subcategory" bind:value={subCategoryName} class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input">
+                                {#each categories.find(category => category.name === categoryName)?.subcategories as subcategory}
+                                    <option value={subcategory}>{subcategory}</option>
+                                {/each}
+                            </select>
+                        </div>
+                    {/if}
                 </div>
 
                 <div class="pt-4 border-t">

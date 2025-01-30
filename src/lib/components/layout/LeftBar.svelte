@@ -1,18 +1,19 @@
 <script>
     import { LayoutDashboard, Wallet, CalendarSync, TrendingUpDown, Book, Newspaper, Settings } from 'lucide-svelte';
-    import NavigationButton from '$lib/components/NavigationButton.svelte';
     import { widgetStyle } from '$lib/stores/appearance.svelte.js';
-    import { editing } from '$lib/stores.svelte.js';
+    // import { editing } from '$lib/stores.svelte.js';
     import { page } from '$app/stores';
+
+    import NavigationButton from '$lib/components/NavigationButton.svelte';
 
     // const toggleEditing = () => {
     //     $editing = !$editing;
     // }
 </script>
 
-<div class="fixed top-0 left-0 h-screen min-w-60 flex flex-col justify-between p-4 {widgetStyle}">
+<div class="fixed top-0 left-0 h-screen w-52 flex flex-col justify-between p-4 {widgetStyle}">
     <div>
-        <div class="flex flex-row gap-4 justify-between items-center mt-4 mb-8 mx-4">
+        <div class="flex flex-row gap-4 justify-center items-center mt-4 mb-8 mx-4">
             <h1 class="text-3xl font-bold flex flex-row gap-0">
                 <span class="m-0 text-zinc-900 dark:text-zinc-50 ">Fin</span>
                 <span class="m-0 text-indigo-500">Track</span>
@@ -20,14 +21,14 @@
         </div>
         
         <div class="space-y-2">
-            <h2 class="text-zinc-500 text-sm font-medium ms-2 pt-4">Finances</h2>
+            <h2 class="text-zinc-500 text-xs font-medium ms-2 pt-4">Finances</h2>
             <NavigationButton href='/private/dashboard' text='Dashboard' pageicon={LayoutDashboard} active={$page.url.pathname.endsWith('/dashboard')}/>
             <NavigationButton href='/private/wallet' text='Wallet' pageicon={Wallet} active={$page.url.pathname.endsWith('/wallet')}/>
             <NavigationButton href='/private/subscriptions' text='Subscriptions' pageicon={CalendarSync} active={$page.url.pathname.endsWith('/subscriptions')}/>
             
-            <hr class="border-zinc-400 dark:border-zinc-700 my-2">
+            <hr class="border-zinc-500/25 my-2">
 
-            <h2 class="text-zinc-500 text-sm font-medium ms-2 pt-4">Trading</h2>
+            <h2 class="text-zinc-500 text-xs font-medium ms-2 pt-4">Trading</h2>
             <NavigationButton href='/private/invest' text='Invest' pageicon={TrendingUpDown} active={$page.url.pathname.endsWith('/invest')}/>
             <NavigationButton href='/private/resources' text='Resources' pageicon={Book} active={$page.url.pathname.endsWith('/resources')}/>
             <NavigationButton href='/private/newsfeed' text='Newsfeed' pageicon={Newspaper} active={$page.url.pathname.endsWith('/newsfeed')}/>
@@ -40,8 +41,8 @@
             <p class=" text-lg">{$editing ? 'Done' : 'Edit'}</p>
         </button> -->
         
-        <NavigationButton href='/settings' text='Settings' pageicon={Settings} active={$page.url.pathname.endsWith('/settings')}/>
+        <NavigationButton href='/private/settings' text='Settings' pageicon={Settings} active={$page.url.pathname.endsWith('/settings')}/>
     </div>
 </div>
 
-<div class="invisible min-w-60"></div>
+<div class="invisible min-w-52"></div>

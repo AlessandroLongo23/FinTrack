@@ -1,12 +1,11 @@
 <script>
-    import { widgetStyle } from '$lib/stores/appearance.svelte.js';
+    import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance.svelte.js';
+    import { fetchTransactions } from '$lib/stores/transactions.svelte.js';
+    import { activeAccount } from '$lib/stores/accounts.svelte.js';
     import { monthNames } from '$lib/data.svelte.js';
-    import { supabase } from '$lib/supabase.js';
     import { Chart } from 'chart.js/auto';
     import { onMount } from 'svelte';
 
-    const { width, height, user } = $props();
-    
     let selectedInterval = $state('Monthly');
     let gridColor = $state('#e4e4e7');
     let transactions = $state([]);
@@ -92,7 +91,6 @@
                 balance: runningBalance,
                 date: date
             };
-
         }
 
         const periodTransactions = transactions
@@ -211,29 +209,12 @@
         });
     };
 
-    onMount(async() => {
-        const { data: accountsData, error: accountError } = await supabase
-            .from('accounts')
-            .select('*')
-            .eq('user_id', user.id);
-
-        if (accountError) throw accountError;
-
-        let account = accountsData[0];
-
-        const { data: transactionsData, error: transactionError } = await supabase
-            .from('transactions')
-            .select('*')
-            .eq('account_id', account.id);
-
-        if (transactionError) throw transactionError;
-
-        transactions = transactionsData;
-
-        renderChart();
-        isLoaded = true;
+    $effect(async () => {
+        if ($activeAccount) {
+            transactions = await fetchTransactions($activeAccount.id);
+            renderChart();
+        }
     });
-
 
     $effect(() => {
         if (isLoaded) {
@@ -254,74 +235,68 @@
     });
 </script>
 
-<div class="flex flex-col {width} {height} p-2 transition-all duration-500 ease-in-out">
-    <!-- <div class="flex justify-between items-center mb-2">
-        <p class="dark:text-zinc-50 text-zinc-950 text-lg transition-all duration-500 {$editing ? 'opacity-100' : 'opacity-0'}">Balance over time</p>
-    </div> -->
+<div class="flex flex-col h-full p-2 transition-all duration-500 ease-in-out gap-2">
+    <div class="flex flex-row justify-between items-center w-full mb-2">
+        <p class="{widgetTitleStyle}">Balance Graph</p>
 
-    <div class="flex flex-col items-end rounded-lg w-full h-full p-4 animate-appear {widgetStyle}">
-        <div class="flex flex-row justify-between items-center w-full mb-2">
-            <h2 class="text-zinc-950 dark:text-zinc-50 text-sm font-medium ms-4">Current balance: {balanceData[balanceData.length - 1].balance.toLocaleString()} €</h2>
+        <div class="flex items-center gap-2 p-1">
+            <label class="relative">
+                <input
+                    type="radio"
+                    bind:group={selectedInterval}
+                    value="Daily"
+                    class="peer sr-only"
+                />  
+                <span class="
+                    px-3 py-1.5 text-sm rounded-md cursor-pointer select-none
+                    text-zinc-600 dark:text-zinc-400
+                    peer-checked:bg-zinc-950 dark:peer-checked:bg-zinc-50
+                    peer-checked:text-zinc-50 dark:peer-checked:text-zinc-950
+                    hover:text-zinc-950 dark:hover:text-zinc-50
+                ">
+                    Daily
+                </span>
+            </label>
 
-            <div class="flex items-center gap-2 p-1">
-                <label class="relative">
-                    <input
-                        type="radio"
-                        bind:group={selectedInterval}
-                        value="Daily"
-                        class="peer sr-only"
-                    />  
-                    <span class="
-                        px-3 py-1.5 text-sm rounded-md cursor-pointer select-none
-                        text-zinc-600 dark:text-zinc-400
-                        peer-checked:bg-zinc-950 dark:peer-checked:bg-zinc-50
-                        peer-checked:text-zinc-50 dark:peer-checked:text-zinc-950
-                        hover:text-zinc-950 dark:hover:text-zinc-50
-                    ">
-                        Daily
-                    </span>
-                </label>
+            <label class="relative">
+                <input
+                    type="radio"
+                    bind:group={selectedInterval}
+                    value="Weekly"
+                    class="peer sr-only"
+                />
+                <span class="
+                    px-3 py-1.5 text-sm rounded-md cursor-pointer select-none
+                    text-zinc-600 dark:text-zinc-400
+                    peer-checked:bg-zinc-950 dark:peer-checked:bg-zinc-50
+                    peer-checked:text-zinc-50 dark:peer-checked:text-zinc-950
+                    hover:text-zinc-950 dark:hover:text-zinc-50
+                ">
+                    Weekly
+                </span>
+            </label>
 
-                <label class="relative">
-                    <input
-                        type="radio"
-                        bind:group={selectedInterval}
-                        value="Weekly"
-                        class="peer sr-only"
-                    />
-                    <span class="
-                        px-3 py-1.5 text-sm rounded-md cursor-pointer select-none
-                        text-zinc-600 dark:text-zinc-400
-                        peer-checked:bg-zinc-950 dark:peer-checked:bg-zinc-50
-                        peer-checked:text-zinc-50 dark:peer-checked:text-zinc-950
-                        hover:text-zinc-950 dark:hover:text-zinc-50
-                    ">
-                        Weekly
-                    </span>
-                </label>
-
-                <label class="relative">
-                    <input
-                        type="radio"
-                        bind:group={selectedInterval}
-                        value="Monthly"
-                        class="peer sr-only"
-                    />
-                    <span class="
-                        px-3 py-1.5 text-sm rounded-md cursor-pointer select-none
-                        text-zinc-600 dark:text-zinc-400
-                        peer-checked:bg-zinc-950 dark:peer-checked:bg-zinc-50
-                        peer-checked:text-zinc-50 dark:peer-checked:text-zinc-950
-                        hover:text-zinc-950 dark:hover:text-zinc-50
-                    ">
-                        Monthly
-                    </span>
-                </label>
-            </div>
+            <label class="relative">
+                <input
+                    type="radio"
+                    bind:group={selectedInterval}
+                    value="Monthly"
+                    class="peer sr-only"
+                />
+                <span class="
+                    px-3 py-1.5 text-sm rounded-md cursor-pointer select-none
+                    text-zinc-600 dark:text-zinc-400
+                    peer-checked:bg-zinc-950 dark:peer-checked:bg-zinc-50
+                    peer-checked:text-zinc-50 dark:peer-checked:text-zinc-950
+                    hover:text-zinc-950 dark:hover:text-zinc-50
+                ">
+                    Monthly
+                </span>
+            </label>
         </div>
+    </div>
 
-        <div class="w-full h-[calc(100%-2rem)]">
-            <canvas bind:this={canvas} class="w-full h-full"></canvas>
-        </div>
+    <div class="flex flex-col h-full items-end rounded-lg p-4 animate-appear {widgetStyle}">
+        <canvas bind:this={canvas}></canvas>
     </div>
 </div> 

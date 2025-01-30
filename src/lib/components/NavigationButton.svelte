@@ -8,7 +8,7 @@
     hover:bg-zinc-200 hover:text-zinc-950 dark:hover:bg-zinc-900 dark:hover:text-zinc-50
 "> -->
 <a href={props.href} class="
-    flex items-center gap-3 px-4 py-2 transition-all duration-200 relative
+    flex items-center gap-3 px-4 py-2 transition-all duration-200 relative text-sm
     {props.active ? 'text-zinc-950 dark:text-zinc-50' : 'text-zinc-500 dark:text-zinc-500'}
     before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:w-0.5 before:h-0 before:bg-zinc-500 before:transition-all before:duration-100
     hover:before:h-full

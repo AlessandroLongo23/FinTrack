@@ -1,29 +1,210 @@
 <script>
-    import { transactions } from '$lib/stores/transactions.svelte.js';
-    import { widgetStyle } from '$lib/stores/appearance.svelte.js';
-    import { accountIndex } from '$lib/stores/accounts.svelte.js';
+    import { Landmark, TabletSmartphone, EllipsisVertical } from 'lucide-svelte';
+    import { widgetStyle, colors } from '$lib/stores/appearance.svelte.js';
+    import { fade, scale } from 'svelte/transition';
+    import { supabase } from '$lib/supabase.js';
+    import { quintOut } from 'svelte/easing';
+    import { onMount } from 'svelte';
+
+    import Modal from '$lib/components/Modal.svelte';
+    import { activeAccount, setActiveAccount } from '$lib/stores/accounts.svelte.js';
 
     let { account } = $props();
 
-    let balance = $transactions.reduce((total, t) => {
-        return total + parseFloat(t.amount);
-    }, 0);
+    let balance = $state(0);
+    let isModalOpen = $state(false);
+    let showColorPicker = $state(false);
+    let isActive = $derived($activeAccount?.id === account.id);
 
-    const switchAccount = () => {
-        // TODO: switch account
+    onMount(async () => {
+        const { data, error } = await supabase
+            .from('transactions')
+            .select('*')
+            .eq('account_id', account.id);
+
+        if (error) {
+            console.error(error);
+            return;
+        }
+
+        balance = data.reduce((total, t) => {
+            return total + parseFloat(t.amount);
+        }, 0);
+    });
+
+    const switchAccount = (e) => {
+        e.stopPropagation();
+        setActiveAccount(account);
+    }
+
+    const formatBalance = (balance) => {
+        return balance.toLocaleString('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+    }
+
+    const openEditModal = (e) => {
+        e.stopPropagation();
+        isModalOpen = true;
+    }
+
+    const closeModal = () => {
+        isModalOpen = false;
+        showColorPicker = false;
+    }
+
+    const toggleColorPicker = () => {
+        showColorPicker = !showColorPicker;
+    }
+
+    const selectColor = (color) => {
+        account.color = color.hex;
+        showColorPicker = false;
+    }
+
+    const handleSave = async () => {
+        const { error } = await supabase
+            .from('accounts')
+            .update({
+                name: account.name,
+                type: account.type,
+                color: account.color
+            })
+            .eq('id', account.id);
+
+        if (error) {
+            console.error(error);
+            return;
+        }
+
+        closeModal();
     }
 </script>
 
-<button onclick={switchAccount} class="
-    flex flex-col items-start gap-2 p-6 m-[0.125rem] rounded-lg transition-all duration-200 animate-appear {widgetStyle}
-    ring-2 ring-opacity-0 hover:ring-opacity-50 focus:ring-opacity-100 ring-zinc-500
-">
-    <div class="flex items-center gap-4">
-        <div class="size-3 rounded-full" style="background-color: {account.color}"></div>
-        <p class="text-lg font-medium dark:text-zinc-50 text-zinc-900">{account.name}</p>
+<button 
+    onclick={switchAccount}
+    onkeydown={(e) => e.key === 'Enter' && switchAccount(e)}
+    type="button"
+    class="
+        flex flex-col items-start gap-2 p-6 m-1 rounded-lg transition-all duration-200 animate-appear {widgetStyle}
+        ring-2 ring-opacity-0 hover:ring-opacity-50 focus:ring-opacity-100 ring-zinc-500 cursor-pointer
+        {isActive ? 'bg-zinc-100 dark:bg-zinc-900' : ''}
+        text-left
+    "
+>
+    <div class="flex items-center justify-between w-full">
+        <div class="flex flex-row items-center gap-2">
+            <div class="size-3 rounded-full" style="background-color: {account.color}"></div>
+            <p class="text-lg font-medium dark:text-zinc-50 text-zinc-900">{account.name}</p>
+        </div>
+
+        <div 
+            role="button"
+            tabindex="0"
+            onclick={openEditModal}
+            onkeydown={(e) => e.key === 'Enter' && openEditModal(e)}
+            class="rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+        >
+            <EllipsisVertical class="size-6 text-zinc-900 dark:text-zinc-100 p-1"/>
+        </div>
     </div>
     
-    <p class="text-zinc-500 rounded-full bg-zinc-100 dark:bg-zinc-800 px-3 py-1 text-xs">{account.type}</p>
+    <div class="flex flex-row items-center gap-2 rounded-full px-3 py-1" style="
+        border: {account.color} 1px solid;
+        background-color: {account.color}10;
+    ">
+        {#if account.type === 'Bank'}
+            <Landmark class="size-3" style="color: {account.color}"/>
+        {/if}
+        {#if account.type === 'Mobile'}
+            <TabletSmartphone class="size-3" style="color: {account.color}"/>
+        {/if}
+        <p class="text-xs" style="color: {account.color}">{account.type}</p>
+    </div>
 
-    <p class="mt-2 text-2xl font-bold dark:text-zinc-50 text-zinc-900">{balance.toFixed(2)} €</p>
+    <p class="mt-2 text-2xl font-bold dark:text-zinc-50 text-zinc-900">{formatBalance(balance)} €</p>
 </button>
+
+<Modal isOpen={isModalOpen} onClose={closeModal}>
+    <div class="grid gap-6 p-6 bg-zinc-50 dark:bg-zinc-900">
+        <div class="flex flex-col space-y-2 text-center">
+            <h3 class="text-2xl font-semibold text-zinc-900 dark:text-zinc-50">Edit Account</h3>
+        </div>
+
+        <div class="flex flex-col gap-2">
+            <label for="name" class="text-sm text-zinc-900 dark:text-zinc-100">Name</label>
+            <input 
+                type="text" 
+                bind:value={account.name}
+                class="text-sm border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 p-2 rounded 
+                text-zinc-900 dark:text-zinc-50 placeholder:text-zinc-500 dark:placeholder:text-zinc-400
+                focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400" 
+                placeholder="Insert Account Name"
+            />
+        </div>
+        
+        <div class="flex flex-row gap-2">
+            <div class="flex flex-col gap-2 flex-1">
+                <label for="type" class="text-sm text-zinc-900 dark:text-zinc-100">Type</label>
+                <select
+                    bind:value={account.type}
+                    class="text-sm border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 p-2 rounded 
+                    text-zinc-900 dark:text-zinc-50
+                    focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400"
+                >
+                    <option value="Bank">Bank</option>
+                    <option value="Mobile">Mobile</option>
+                </select>
+            </div>
+            
+            <div class="flex flex-col items-center gap-2 relative px-4">
+                <label for="color" class="text-zinc-900 dark:text-zinc-50">Color</label>
+                <button 
+                    aria-label="colorpicker"
+                    onclick={toggleColorPicker}
+                    class="size-8 rounded-lg cursor-pointer ring-2 ring-zinc-300 dark:ring-zinc-700"
+                    style="background-color: {account.color}"
+                ></button>
+                
+                {#if showColorPicker}
+                    <div 
+                        class="absolute top-full right-0 mt-2 p-2 bg-zinc-50 dark:bg-zinc-800 rounded-lg shadow-lg shadow-zinc-200 dark:shadow-zinc-950 z-50 border border-zinc-200 dark:border-zinc-700"
+                        transition:fade={{ duration: 200 }}
+                    >
+                        <div class="grid grid-cols-4 gap-2 w-40">
+                            {#each colors as color, i}
+                                <button
+                                    onclick={() => selectColor(color)}
+                                    class="group relative size-8 rounded-lg cursor-pointer hover:scale-110 transition-transform ring-2 ring-zinc-300 dark:ring-zinc-700"
+                                    style="background-color: {color.hex}"
+                                    transition:scale={{
+                                        duration: 200,
+                                        delay: i * 20,
+                                        easing: quintOut
+                                    }}
+                                >
+                                    <span class="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-1 bg-zinc-900 dark:bg-zinc-800 text-zinc-50 text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap shadow-lg shadow-zinc-950">
+                                        {color.name}
+                                    </span>
+                                </button>
+                            {/each}
+                        </div>
+                    </div>
+                {/if}
+            </div>
+        </div>
+
+        <button
+            onclick={handleSave}
+            disabled={!account.name || !account.type || !account.color}
+            class="inline-flex w-full items-center justify-center rounded-lg h-10 px-4 py-2 text-sm font-medium 
+            bg-zinc-900 dark:bg-zinc-50 text-zinc-50 dark:text-zinc-900
+            hover:bg-zinc-800 dark:hover:bg-zinc-200
+            transition-colors focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400
+            disabled:pointer-events-none disabled:opacity-50"
+        >
+            Save Changes
+        </button>
+    </div>
+</Modal>
