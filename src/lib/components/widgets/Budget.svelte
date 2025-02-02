@@ -72,7 +72,7 @@
 <button onclick={toggleBudget} class="rounded-lg p-6 cursor-pointer animate-appear {widgetStyle}">
 	<div class="flex items-center justify-between mb-2">
 		<div class="flex items-center gap-2">
-			<div class={`h-2 w-2 rounded-full ${spent <= updatedBudget.amount ? 'bg-green-500' : 'bg-red-500'}`}></div>
+			<div class={'h-2 w-2 rounded-full'} style="background-color: {updatedBudget.hexColor}"></div>
 			<h3 class="font-medium text-zinc-900 dark:text-zinc-50">{updatedBudget.name}</h3>
 			<div 
 				role="button"
@@ -172,7 +172,7 @@
                 <button 
                     aria-label="colorpicker"
                     onclick={toggleColorPicker}
-                    class="size-8 rounded-lg cursor-pointer ring-2 ring-zinc-300 dark:ring-zinc-700"
+                    class="size-8 rounded-lg cursor-pointer"
                     style="background-color: {updatedBudget.hexColor}"
                 ></button>
                 
@@ -185,7 +185,7 @@
                             {#each colors as color, i}
                                 <button
                                     onclick={() => selectColor(color.hex)}
-                                    class="group relative size-8 rounded-lg cursor-pointer hover:scale-110 transition-transform ring-2 ring-zinc-300 dark:ring-zinc-700"
+                                    class="group relative size-8 rounded-lg cursor-pointer hover:scale-110 transition-transform"
                                     style="background-color: {color.hex}"
                                     transition:scale={{
                                         duration: 200,

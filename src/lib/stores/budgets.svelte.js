@@ -1,3 +1,4 @@
+import { notificationPopup } from '$lib/stores/notificationPopup';
 import { supabase } from '$lib/supabase.js';
 import { writable } from 'svelte/store';
 
@@ -9,8 +10,10 @@ export const loadBudgets = async (accountId) => {
         .select('*')
         .eq('account_id', accountId);
 
-    if (error) 
+    if (error) {
         console.error('Error fetching budgets:', error);
+        notificationPopup.error('Error fetching budgets!');
+    }
 
     budgets.set(data);
 }
@@ -31,6 +34,7 @@ export const addBudget = async (budget, accountId) => {
 
         if (error) {
             console.error(error);
+            notificationPopup.error('Error adding budget!');
             return;
         }
 
@@ -38,9 +42,13 @@ export const addBudget = async (budget, accountId) => {
             const newBudgets = [...currentBudgets, data[0]];
             return newBudgets;
         });
+
+        notificationPopup.success('Budget added successfully!');
     } catch (error) {
         console.error(error);
+        notificationPopup.error('Error adding budget!');
     }
+
 }
 
 export const deleteBudget = async (budget) => {
@@ -52,6 +60,7 @@ export const deleteBudget = async (budget) => {
 
         if (error) {
             console.error(error);
+            notificationPopup.error('Error deleting budget!');
             return;
         }
 
@@ -59,8 +68,11 @@ export const deleteBudget = async (budget) => {
             const newBudgets = currentBudgets.filter(b => b.id !== budget.id);
             return newBudgets;
         });
+
+        notificationPopup.success('Budget deleted successfully!');
     } catch (error) {
         console.error(error);
+        notificationPopup.error('Error deleting budget!');
     }
 }
 
@@ -77,14 +89,19 @@ export const updateBudget = async (budget) => {
 			})
 			.eq('id', budget.id);
 
-		if (error)
+		if (error) {
 			console.error(error);
+            notificationPopup.error('Error updating budget!');
+        }
 
         budgets.update(currentBudgets => {
             const newBudgets = currentBudgets.map(b => b.id === budget.id ? budget : b);
             return newBudgets;
         });
+
+        notificationPopup.success('Budget updated successfully!');
     } catch (error) {
         console.error(error);
+        notificationPopup.error('Error updating budget!');
     }
 }

@@ -1,3 +1,4 @@
+import { notificationPopup } from '$lib/stores/notificationPopup.js';
 import { supabase } from '$lib/supabase.js';
 import { writable } from 'svelte/store';
 
@@ -12,6 +13,7 @@ const updateAccountBalance = async (accountId) => {
 
         if (fetchError) {
             console.error('Error fetching transactions for balance update:', fetchError);
+            notificationPopup.error('Error fetching transactions for balance update!');
             return;
         }
 
@@ -26,9 +28,13 @@ const updateAccountBalance = async (accountId) => {
 
         if (updateError) {
             console.error('Error updating account balance:', updateError);
+            notificationPopup.error('Error updating account balance!');
         }
+
+        notificationPopup.success('Account balance updated successfully!');
     } catch (error) {
         console.error('Error in updateAccountBalance:', error);
+        notificationPopup.error('Error in updateAccountBalance!');
     }
 };
 
@@ -38,8 +44,10 @@ export const loadTransactions = async (accountId) => {
         .select('*')
         .eq('account_id', accountId);
 
-    if (error)
+    if (error) {
         console.error('Error fetching transactions:', error);
+        notificationPopup.error('Error fetching transactions!');
+    }
 
     transactions.set(data);
 }
@@ -62,8 +70,8 @@ export const addTransaction = async (transaction) => {
 
         if (error) {
             console.error('Error adding transaction:', error);
+            notificationPopup.error('Error adding transaction!');
         } else {
-            console.log('Transaction added:', data);
             await updateAccountBalance(transaction.account_id);
         }
 
@@ -71,10 +79,14 @@ export const addTransaction = async (transaction) => {
             const newTransactions = [...currentTransactions, transaction];
             return newTransactions;
         });
+
+        notificationPopup.success('Transaction added successfully!');
     } catch (error) {
         console.error('Error adding transaction:', error);
+        notificationPopup.error('Error adding transaction!');
     }
 }
+
 
 export const updateTransaction = async (transaction) => {
     try {
@@ -85,8 +97,8 @@ export const updateTransaction = async (transaction) => {
 
         if (error) {
             console.error('Error updating transaction:', error);
+            notificationPopup.error('Error updating transaction!');
         } else {
-            console.log('Transaction updated:', transaction);
             await updateAccountBalance(transaction.account_id);
         }
 
@@ -94,10 +106,14 @@ export const updateTransaction = async (transaction) => {
             const newTransactions = currentTransactions.map(t => t.id === transaction.id ? transaction : t);
             return newTransactions;
         });
+
+        notificationPopup.success('Transaction updated successfully!');
     } catch (error) {
         console.error('Error updating transaction:', error);
+        notificationPopup.error('Error updating transaction!');
     }
 }
+
 
 export const deleteTransaction = async (transaction) => {
     try {   
@@ -108,8 +124,8 @@ export const deleteTransaction = async (transaction) => {
 
         if (error) {
             console.error('Error deleting transaction:', error);
+            notificationPopup.error('Error deleting transaction!');
         } else {
-            console.log('Transaction deleted:', transaction);
             await updateAccountBalance(transaction.account_id);
         }
 
@@ -117,7 +133,10 @@ export const deleteTransaction = async (transaction) => {
             const newTransactions = currentTransactions.filter(t => t.id !== transaction.id);
             return newTransactions;
         });
+
+        notificationPopup.success('Transaction deleted successfully!');
     } catch (error) {
         console.error('Error deleting transaction:', error);
+        notificationPopup.error('Error deleting transaction!');
     }
 }

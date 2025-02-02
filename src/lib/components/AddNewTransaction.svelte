@@ -1,7 +1,8 @@
 <script>
-    import { transactions, loadTransactions, addTransaction } from '$lib/stores/transactions.svelte.js';
+    import { transactions, addTransaction } from '$lib/stores/transactions.svelte.js';
     import { activeAccount } from '$lib/stores/accounts.svelte.js';
     import { fly, fade, blur } from 'svelte/transition';
+    import { supabase } from '$lib/supabase.js';
     import { Plus, X } from 'lucide-svelte';
     import { onMount } from 'svelte';
 
@@ -9,6 +10,7 @@
     let isOpen = $state(false);
     let suggestions = $state([]);
     let showSuggestions = $state(false);
+    let isLoading = $state(false);
     
     let amount = $state('');
     let title = $state('');
@@ -19,10 +21,10 @@
 
     let transaction = $derived({
         account_id: $activeAccount.id,
-        amount,
-        title,
-        date,
-        is_income: isIncome,
+        amount: amount,
+        title: title,
+        date: date,
+        income: isIncome,
         category_name: category_name,
         subcategory_name: subcategory_name,
         hexColor: isIncome ? '#22c55e' : '#ef4444',
@@ -75,6 +77,7 @@
     }
 
     const handleSubmit = async () => {
+        isLoading = true;
         await addTransaction(transaction);
 
         isOpen = false;
@@ -82,6 +85,7 @@
         title = '';
         date = new Date().toISOString().split('T')[0];
         isIncome = false;
+        isLoading = false;
     }
 
     const formatAmount = (e) => {
@@ -102,27 +106,28 @@
     }
 
     onMount(async () => {
-        if ($activeAccount) {
-            await loadTransactions($activeAccount.id);
+        const { data: transactionsData } = await supabase
+			.from('transactions')
+			.select('category_name, subcategory_name');
 
-            const categoryMap = new Map();
-            
-            $transactions.forEach(transaction => {
-                if (!categoryMap.has(transaction.category_name)) {
-                    categoryMap.set(transaction.category_name, new Set());
-                }
-                if (transaction.subcategory_name) {
-                    categoryMap.get(transaction.category_name).add(transaction.subcategory_name);
-                }
-            });
+		const categoryMap = new Map();
+		
+		transactionsData.forEach(transaction => {
+			if (!categoryMap.has(transaction.category_name)) {
+				categoryMap.set(transaction.category_name, new Set());
+			}
 
-            categories = Array.from(categoryMap)
-                .filter(([name]) => name !== null)
-                .map(([name, subcategories]) => ({
-                    name,
-                    subcategories: Array.from(subcategories)
-                }));
-        }
+			if (transaction.subcategory_name) {
+				categoryMap.get(transaction.category_name).add(transaction.subcategory_name);
+			}
+		});
+
+		categories = Array.from(categoryMap)
+			.filter(([name]) => name !== null)
+			.map(([name, subcategories]) => ({
+				name,
+				subcategories: Array.from(subcategories)
+			}));
     });
 </script>
 
@@ -190,8 +195,8 @@
                     <div class="flex flex-row items-center gap-2">
                         <input 
                             type="text"
-                            inputmode="decimal"
                             id="amount" 
+                            inputmode="decimal"
                             placeholder="0.00" 
                             bind:value={amount}
                             oninput={formatAmount}
@@ -258,12 +263,13 @@
                 <div class="pt-4 border-t">
                     <button 
                         type="submit" 
-                        class="w-full bg-primary text-primary-foreground hover:bg-primary/90 py-2.5 rounded-md font-medium transition-colors"
+                        class="w-full bg-primary text-primary-foreground hover:bg-primary/90 py-2.5 rounded-md font-medium transition-colors {isLoading ? 'opacity-50 cursor-not-allowed' : ''}"
                     >
-                        Add Transaction
+                        {isLoading ? 'Adding...' : 'Add Transaction'}
                     </button>
                 </div>
             </form>
+
         </div>
     </div>
 {/if}

@@ -1,13 +1,11 @@
 <script>
     import { activeAccount, accounts, editAccount } from '$lib/stores/accounts.svelte.js';
     import { Landmark, TabletSmartphone, EllipsisVertical } from 'lucide-svelte';
+    import { switchActiveAccountData } from '$lib/stores/accountData.svelte.js';
     import { widgetStyle, colors } from '$lib/stores/appearance.svelte.js';
-    import { loadTransactions } from '$lib/stores/transactions.svelte.js';
     import { currencySymbols } from '$lib/stores/currency.svelte.js';
-    import { loadBudgets } from '$lib/stores/budgets.svelte.js';
     import { fade, scale } from 'svelte/transition';
     import { quintOut } from 'svelte/easing';
-    import { switchActiveAccountData } from '$lib/stores/accountData.svelte.js';
 
     import Modal from '$lib/components/Modal.svelte';
 

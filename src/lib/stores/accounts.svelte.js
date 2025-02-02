@@ -1,3 +1,4 @@
+import { notificationPopup } from '$lib/stores/notificationPopup';
 import { supabase } from '$lib/supabase.js';
 import { writable } from 'svelte/store';
 
@@ -10,8 +11,10 @@ export const loadAccounts = async (user_id) => {
         .select('*')
         .eq('user_id', user_id);
 
-    if (error)
+    if (error) {
         console.error('Error fetching accounts:', error);
+        notificationPopup.error('Error fetching accounts!');
+    }
 
     accounts.set(data);
 }
@@ -30,6 +33,7 @@ export const initializeAccounts = async (user) => {
         }
     } catch (error) {
         console.error(error);
+        notificationPopup.error('Error initializing accounts!');
     }
 }
 
@@ -47,6 +51,7 @@ export const addAccount = async (account, user) => {
 
         if (error) {
             console.error(error);
+            notificationPopup.error('Error adding account!');
             return;
         }
 
@@ -58,8 +63,11 @@ export const addAccount = async (account, user) => {
             }
             return newAccounts;
         });
+
+        notificationPopup.success('Account added successfully!');
     } catch (error) {
         console.error(error);
+        notificationPopup.error('Error adding account!');
     }
 }
 
@@ -76,6 +84,7 @@ export const editAccount = async (account) => {
 
         if (error) {
             console.error(error);
+            notificationPopup.error('Error editing account!');
             return;
         }
 
@@ -92,8 +101,11 @@ export const editAccount = async (account) => {
             }
             return current;
         });
+
+        notificationPopup.success('Account updated successfully!');
     } catch (error) {
         console.error(error);
+        notificationPopup.error('Error editing account!');
     }
 }
 
@@ -106,6 +118,7 @@ export const deleteAccount = async (account) => {
 
         if (error) {
             console.error(error);
+            notificationPopup.error('Error deleting account!');
             return;
         }
 
@@ -123,7 +136,10 @@ export const deleteAccount = async (account) => {
             }
             return remainingAccounts;
         });
+
+        notificationPopup.success('Account deleted successfully!');
     } catch (error) {
         console.error(error);
+        notificationPopup.error('Error deleting account!');
     }
 }

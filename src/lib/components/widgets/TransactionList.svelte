@@ -10,6 +10,7 @@
     
     let yearIndex = $state(0);
     let monthIndex = $state(0);
+    let years = $derived(Object.keys(processedTransactions));
     let yearName = $state('');
     let monthName = $state('');
     let isFirstYear = $state(false);
@@ -25,7 +26,6 @@
 
     onMount(() => {
         processedTransactions = divideByDate($transactions);
-        years = Object.keys(processedTransactions);
             
         hasTransactions = years.length > 0;
         
@@ -49,9 +49,8 @@
         processedTransactions = divideByDate($transactions);
     })
 
-    let years = $derived(Object.keys(processedTransactions));
-
     $effect(() => {
+        hasTransactions = Object.keys(processedTransactions).length > 0;
         isTherePrevMonth = !(isFirstYear && isFirstMonth);
         isThereNextMonth = !(isLastYear && isLastMonth);
     })
@@ -129,7 +128,7 @@
                             {@const weekDay = weekDays[processedTransactions[yearName][monthName][day][0].date.getDay()].abbr}
                             {@const dateString = `${weekDay} ${day}${day == 1 ? 'st' : day == 2 ? 'nd' : day == 3 ? 'rd' : 'th'}`}
                             {@const dayTotal = processedTransactions[yearName][monthName][day].reduce((total, t) => {
-                                total += parseFloat(t.amount);
+                                total += t.income ? parseFloat(t.amount) : -parseFloat(t.amount);
                                 return total
                             }, 0)}
 

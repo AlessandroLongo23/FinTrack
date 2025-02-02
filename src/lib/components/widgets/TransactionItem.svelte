@@ -1,5 +1,5 @@
 <script>
-	import { deleteTransaction } from '$lib/stores/transactions.svelte.js';
+	import { deleteTransaction, updateTransaction } from '$lib/stores/transactions.svelte.js';
 	import { currencySymbols } from '$lib/stores/currency.svelte.js';
 	import { fly, fade, blur } from 'svelte/transition';
 	import { supabase } from '$lib/supabase.js';
@@ -35,28 +35,6 @@
 		}
 
 		transaction.amount = value;
-	}
-
-	const handleSubmit = async (e) => {
-		e.preventDefault();
-		showModal = false;
-
-		const { error } = await supabase
-			.from('transactions')
-			.update({
-				account_id: transaction.account_id,
-				title: transaction.title,
-				amount: transaction.amount,
-				income: transaction.income,
-				category_name: transaction.category_name,
-				subcategory_name: transaction.subcategory_name,
-				date: transaction.date,
-			})
-			.eq('id', transaction.id);
-
-		if (error) {
-			console.error('Error updating transaction:', error);
-		}
 	}
 
 	onMount(async () => {
@@ -115,8 +93,9 @@
 		>
 			<div class="flex items-center justify-between p-6 border-b">
 				<h2 class="text-lg font-semibold">Edit Transaction</h2>
-				<button onclick={() => { deleteTransaction(transaction); isModalOpen = false }} class="
+				<button onclick={async () => { await deleteTransaction(transaction); toggleModal() }} class="
 					rounded px-2 py-1 flex flex-row items-center gap-2 
+
 					border border-red-600 text-red-600 dark:border-red-400 dark:text-red-400 
 					hover:bg-red-100 dark:hover:bg-red-950 transition-all duration-200 ease-in-out
 				">
@@ -125,7 +104,7 @@
 				</button>
 			</div>
 			
-			<form onsubmit={handleSubmit} class="p-6 space-y-6">
+			<form onsubmit={() => { updateTransaction(transaction); toggleModal() }} class="p-6 space-y-6">
 				<div class="space-y-2">
 					<label class="text-sm font-medium" for="title">Title</label>
 					<input 

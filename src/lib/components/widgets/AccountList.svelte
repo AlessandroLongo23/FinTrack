@@ -1,16 +1,11 @@
 <script>
-    import { accounts, initializeAccounts } from '$lib/stores/accounts.svelte.js';
+    import { accounts } from '$lib/stores/accounts.svelte.js';
     import { widgetTitleStyle } from '$lib/stores/appearance.svelte.js';
-    import { onMount } from 'svelte';
  
     import NewAccount from '$lib/components/widgets/NewAccount.svelte';
     import Account from '$lib/components/widgets/Account.svelte';
     
     let { user } = $props();
-
-    onMount(async () => {
-        await initializeAccounts(user);
-    });
 </script>
 
 <div class="flex flex-col transition-all duration-500 ease-in-out">
