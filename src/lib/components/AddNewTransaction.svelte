@@ -11,6 +11,7 @@
     let suggestions = $state([]);
     let showSuggestions = $state(false);
     let isLoading = $state(false);
+    let isNewCategory = $state(false);
     
     let amount = $state('');
     let title = $state('');
@@ -107,27 +108,28 @@
 
     onMount(async () => {
         const { data: transactionsData } = await supabase
-			.from('transactions')
-			.select('category_name, subcategory_name');
+            .from('transactions')
+            .select('category_name, subcategory_name')
+            .eq('account_id', account.id);
 
-		const categoryMap = new Map();
-		
-		transactionsData.forEach(transaction => {
-			if (!categoryMap.has(transaction.category_name)) {
-				categoryMap.set(transaction.category_name, new Set());
-			}
+        const categoryMap = new Map();
+        
+        transactionsData.forEach(transaction => {
+            if (!categoryMap.has(transaction.category_name)) {
+                categoryMap.set(transaction.category_name, new Set());
+            }
 
-			if (transaction.subcategory_name) {
-				categoryMap.get(transaction.category_name).add(transaction.subcategory_name);
-			}
-		});
+            if (transaction.subcategory_name) {
+                categoryMap.get(transaction.category_name).add(transaction.subcategory_name);
+            }
+        });
 
-		categories = Array.from(categoryMap)
-			.filter(([name]) => name !== null)
-			.map(([name, subcategories]) => ({
-				name,
-				subcategories: Array.from(subcategories)
-			}));
+        categories = Array.from(categoryMap)
+            .filter(([name]) => name !== null)
+            .map(([name, subcategories]) => ({
+                name,
+                subcategories: Array.from(subcategories)
+            }));
     });
 </script>
 
@@ -241,17 +243,47 @@
                 <div class="flex flex-row items-center gap-4 w-full">
                     <div class="space-y-2 w-full">
                         <label for="category" class="text-sm font-medium">Category</label>
-                        <select name="category" id="category" bind:value={category_name} class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input">
-                            {#each categories as category}
-                                <option value={category.name}>{category.name}</option>
-                            {/each}
-                        </select>
+                        <div class="flex flex-row gap-2">
+                            {#if isNewCategory}
+                                <input 
+                                    type="text" 
+                                    id="category"
+                                    placeholder="Enter new category"
+                                    bind:value={category_name}
+                                    class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
+                                />
+                            {:else}
+                                <select 
+                                    name="category" 
+                                    id="category" 
+                                    bind:value={category_name} 
+                                    class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
+                                >
+                                    <option value="">Select category</option>
+                                    {#each categories as category}
+                                        <option value={category.name}>{category.name}</option>
+                                    {/each}
+                                </select>
+                            {/if}
+                            <button 
+                                type="button"
+                                onclick={() => {
+                                    isNewCategory = !isNewCategory;
+                                    category_name = '';
+                                    subcategory_name = '';
+                                }}
+                                class="px-3 py-2 bg-muted hover:bg-muted/80 rounded-md transition-colors"
+                            >
+                                {isNewCategory ? 'Select' : 'New'}
+                            </button>
+                        </div>
                     </div>
 
-                    {#if selectedSubcategories.length > 0}
+                    {#if selectedSubcategories.length > 0 && !isNewCategory}
                         <div class="space-y-2 w-full">
                             <label for="subcategory" class="text-sm font-medium">Subcategory</label>
                             <select name="subcategory" id="subcategory" bind:value={subcategory_name} class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input">
+                                <option value="">Select subcategory</option>
                                 {#each selectedSubcategories as subcategory}
                                     <option value={subcategory}>{subcategory}</option>
                                 {/each}
