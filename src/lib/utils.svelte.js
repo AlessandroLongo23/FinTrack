@@ -7,13 +7,13 @@ export const groupTransactionsByCategory = (transactions) => {
         let category_name = transaction.category_name;
         let subcategory_name = transaction.subcategory_name;
         let amount = parseFloat(transaction.amount);
-        let color = transaction.color;
+        let hexColor = transaction.hexColor;
         let income = transaction.income;
 
         if (!acc[category_name]) {
             acc[category_name] = {
                 total: 0,
-                color: color,
+                hexColor: hexColor,
                 subcategories: {},
                 income: income
             };
@@ -25,7 +25,7 @@ export const groupTransactionsByCategory = (transactions) => {
             if (!acc[category_name].subcategories[subcategory_name]) {
                 acc[category_name].subcategories[subcategory_name] = {
                     amount: 0,
-                    color: color,
+                    hexColor: hexColor,
                     income: income
                 };
             }
@@ -38,12 +38,12 @@ export const groupTransactionsByCategory = (transactions) => {
     return Object.entries(groupedByCategory).map(([name, data]) => ({
         name,
         total: data.total,
-        color: data.color,
+        hexColor: data.hexColor,
         income: data.income,
         subcategories: Object.entries(data.subcategories).map(([subName, subData]) => ({
             name: subName,
             amount: subData.amount,
-            color: subData.color,
+            hexColor: subData.hexColor,
             income: subData.income
         }))
     }));

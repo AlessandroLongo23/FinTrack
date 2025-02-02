@@ -3,6 +3,35 @@ import { writable } from 'svelte/store';
 
 export const transactions = writable([]);
 
+const updateAccountBalance = async (accountId) => {
+    try {
+        const { data: accountTransactions, error: fetchError } = await supabase
+            .from('transactions')
+            .select('amount, income')
+            .eq('account_id', accountId);
+
+        if (fetchError) {
+            console.error('Error fetching transactions for balance update:', fetchError);
+            return;
+        }
+
+        const balance = accountTransactions.reduce((total, transaction) => {
+            return total + (transaction.income ? transaction.amount : -transaction.amount);
+        }, 0);
+
+        const { error: updateError } = await supabase
+            .from('accounts')
+            .update({ balance })
+            .eq('id', accountId);
+
+        if (updateError) {
+            console.error('Error updating account balance:', updateError);
+        }
+    } catch (error) {
+        console.error('Error in updateAccountBalance:', error);
+    }
+};
+
 export const loadTransactions = async (accountId) => {
     const { data, error } = await supabase
         .from('transactions')
@@ -25,8 +54,9 @@ export const addTransaction = async (transaction) => {
                 amount: transaction.amount,
                 title: transaction.title,
                 date: transaction.date,
-                category_name: transaction.categoryName,
-                subcategory_name: transaction.subCategoryName,
+                hexColor: transaction.hexColor,
+                category_name: transaction.category_name,
+                subcategory_name: transaction.subcategory_name,
             })
             .select();
 
@@ -34,6 +64,7 @@ export const addTransaction = async (transaction) => {
             console.error('Error adding transaction:', error);
         } else {
             console.log('Transaction added:', data);
+            await updateAccountBalance(transaction.account_id);
         }
 
         transactions.update(currentTransactions => {
@@ -56,6 +87,7 @@ export const updateTransaction = async (transaction) => {
             console.error('Error updating transaction:', error);
         } else {
             console.log('Transaction updated:', transaction);
+            await updateAccountBalance(transaction.account_id);
         }
 
         transactions.update(currentTransactions => {
@@ -78,6 +110,7 @@ export const deleteTransaction = async (transaction) => {
             console.error('Error deleting transaction:', error);
         } else {
             console.log('Transaction deleted:', transaction);
+            await updateAccountBalance(transaction.account_id);
         }
 
         transactions.update(currentTransactions => {

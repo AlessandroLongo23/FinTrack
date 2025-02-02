@@ -34,7 +34,7 @@
 	}
 </script>
   
-<div class="flex flex-col gap-8 p-8 w-full items-center bg-zinc-100 dark:bg-zinc-950">
+<div class="flex flex-col gap-8 p-8 w-full items-center">
 	<div class="dark:bg-zinc-925 bg-zinc-100 border dark:border-zinc-900 border-zinc-200 rounded-lg shadow-lg overflow-hidden w-1/2 p-6">
 		<h2 class="text-2xl font-bold mb-2 text-zinc-900 dark:text-zinc-50">Profile</h2>
 		<p class="text-zinc-400 mb-6">Manage your account details and preferences</p>

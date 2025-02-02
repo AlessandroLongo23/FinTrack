@@ -41,7 +41,7 @@ export const addAccount = async (account, user) => {
                 user_id: user.id,
                 name: account.name,
                 type: account.type,
-                color: account.color,
+                hexColor: account.hexColor,
             })
             .select();
 
@@ -70,7 +70,7 @@ export const editAccount = async (account) => {
             .update({
                 name: account.name,
                 type: account.type,
-                color: account.color
+                hexColor: account.hexColor
             })
             .eq('id', account.id);
 

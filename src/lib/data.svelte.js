@@ -16,15 +16,32 @@ export const twVariables = [
     'bg-purple-900',
 ]
 
-export const colors = {
-    red: 'ef4444',
-    green: '22c55e',
-    yellow: 'eab308',
-    teal: '14b8a6',
-    orange: 'f97316',
-    indigo: '3b82f6',
-    purple: 'a855f7',
-};
+export const colors = [
+    {
+        name: 'Red',
+        hex: 'ef4444',
+    },
+    {
+        name: 'Green',
+        hex: '22c55e',
+    },
+    {
+        name: 'Yellow',
+        hex: 'eab308',
+    },
+    {
+        name: 'Teal',
+        hex: '14b8a6',
+    },
+    {
+        name: 'Orange',
+        hex: 'f97316',
+    },
+    {
+        name: 'Indigo',
+        hex: '3b82f6',
+    },
+];
 
 export const monthNames = [
     {

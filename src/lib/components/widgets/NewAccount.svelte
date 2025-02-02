@@ -15,7 +15,7 @@
     let newAccount = $state({
         name: '',
         type: '',
-        color: colors[0].hex
+        hexColor: colors[0].hex
     });
 
     function openModal() {
@@ -31,8 +31,8 @@
         showColorPicker = !showColorPicker;
     }
 
-    function selectColor(color) {
-        newAccount.color = color.hex;
+    function selectColor(hexColor) {
+        newAccount.hexColor = hexColor;
         showColorPicker = false;
     }
 
@@ -91,7 +91,7 @@
                     aria-label="colorpicker"
                     onclick={toggleColorPicker}
                     class="size-8 rounded-lg cursor-pointer ring-2 ring-zinc-300 dark:ring-zinc-700"
-                    style="background-color: {newAccount.color}"
+                    style="background-color: {newAccount.hexColor}"
                 ></button>
                 
                 {#if showColorPicker}
@@ -102,7 +102,7 @@
                         <div class="grid grid-cols-4 gap-2 w-40">
                             {#each colors as color, i}
                                 <button
-                                    onclick={() => selectColor(color)}
+                                    onclick={() => selectColor(color.hex)}
                                     class="group relative size-8 rounded-lg cursor-pointer hover:scale-110 transition-transform ring-2 ring-zinc-300 dark:ring-zinc-700"
                                     style="background-color: {color.hex}"
                                     transition:scale={{
@@ -124,7 +124,7 @@
 
         <button
             onclick={handleProceed}
-            disabled={!newAccount.name || !newAccount.type || !newAccount.color}
+            disabled={!newAccount.name || !newAccount.type || !newAccount.hexColor}
             class="inline-flex w-full items-center justify-center rounded-lg h-10 px-4 py-2 text-sm font-medium 
             bg-zinc-900 dark:bg-zinc-50 text-zinc-50 dark:text-zinc-900
             hover:bg-zinc-800 dark:hover:bg-zinc-200

@@ -8,8 +8,8 @@
 <button
     class="flex flex-col items-center p-4 rounded-lg border transition-all duration-200
     {selectedBank?.name === bank.name ? 
-        'border-' + bank.color + '-500 bg-' + bank.color + '-500/10' : 
-        'border-zinc-200 dark:border-zinc-800 hover:border-' + bank.color + '-500 hover:bg-' + bank.color + '-500/10'}"
+        'border-' + bank.hexColor + '-500 bg-' + bank.hexColor + '-500/10' : 
+        'border-zinc-200 dark:border-zinc-800 hover:border-' + bank.hexColor + '-500 hover:bg-' + bank.hexColor + '-500/10'}"
         onclick={() => selectedBank = bank}
     >
     <img 

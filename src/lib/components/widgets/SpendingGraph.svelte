@@ -44,7 +44,7 @@
                 if (transaction.income) {
                     data[key].income += Number(transaction.amount);
                 } else {
-                    data[key].expense -= Number(transaction.amount);
+                    data[key].expense += Number(transaction.amount);
                 }
             }
         });
@@ -168,8 +168,8 @@
     };
 </script>
 
-<div class="flex flex-col h-full p-2 transition-all duration-500 ease-in-out gap-2">
-    <p class="{widgetTitleStyle}">Spending graph</p>
+<div class="flex flex-col h-full transition-all duration-500 ease-in-out gap-2">
+    <p class="{widgetTitleStyle}">Spending Graph</p>
 
     <div class="flex flex-col h-full items-end rounded-lg p-4 animate-appear {widgetStyle}">
         <canvas bind:this={canvas}></canvas>

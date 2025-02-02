@@ -8,24 +8,11 @@ export const categories = [
         name: 'Bills and taxes',
         type: 'expense',
         color: 'red',
-        // subcategories: [
-        //     'Electricity',
-        //     'Water',
-        //     'Internet',
-        //     'Gas',
-        //     'Phone',
-        //     'Other'
-        // ]
     },
     {
         name: 'Food',
         type: 'expense',
         color: 'green',
-        // subcategories: [
-        //     'Groceries',
-        //     'Eating out',
-        //     'Canteen'
-        // ]
     },
     {
         name: 'House',

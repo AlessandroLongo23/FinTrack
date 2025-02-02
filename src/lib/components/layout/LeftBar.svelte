@@ -1,5 +1,5 @@
 <script>
-    import { LayoutDashboard, Wallet, CalendarSync, TrendingUpDown, Book, Newspaper, Settings } from 'lucide-svelte';
+    import { LayoutDashboard, Wallet, CalendarSync, TrendingUpDown, Book, Newspaper, Settings, PiggyBank, ChartPie } from 'lucide-svelte';
     import { widgetStyle } from '$lib/stores/appearance.svelte.js';
     // import { editing } from '$lib/stores.svelte.js';
     import { page } from '$app/stores';
@@ -21,17 +21,19 @@
         </div>
         
         <div class="space-y-2">
-            <h2 class="text-zinc-500 text-xs font-medium ms-2 pt-4">Finances</h2>
+            <!-- <h2 class="text-zinc-500 text-xs font-medium ms-2 pt-4">Finances</h2> -->
             <NavigationButton href='/private/dashboard' text='Dashboard' pageicon={LayoutDashboard} active={$page.url.pathname.endsWith('/dashboard')}/>
             <NavigationButton href='/private/wallet' text='Wallet' pageicon={Wallet} active={$page.url.pathname.endsWith('/wallet')}/>
             <NavigationButton href='/private/subscriptions' text='Subscriptions' pageicon={CalendarSync} active={$page.url.pathname.endsWith('/subscriptions')}/>
+            <NavigationButton href='/private/categories' text='Categories' pageicon={ChartPie} active={$page.url.pathname.endsWith('/categories')}/>
+            <NavigationButton href='/private/budgets' text='Budgets' pageicon={PiggyBank} active={$page.url.pathname.endsWith('/budgets')}/>
             
-            <hr class="border-zinc-500/25 my-2">
+            <!-- <hr class="border-zinc-500/25 my-2">
 
-            <h2 class="text-zinc-500 text-xs font-medium ms-2 pt-4">Trading</h2>
-            <NavigationButton href='/private/invest' text='Invest' pageicon={TrendingUpDown} active={$page.url.pathname.endsWith('/invest')}/>
+            <h2 class="text-zinc-500 text-xs font-medium ms-2 pt-4">Trading</h2> -->
+            <!-- <NavigationButton href='/private/invest' text='Invest' pageicon={TrendingUpDown} active={$page.url.pathname.endsWith('/invest')}/>
             <NavigationButton href='/private/resources' text='Resources' pageicon={Book} active={$page.url.pathname.endsWith('/resources')}/>
-            <NavigationButton href='/private/newsfeed' text='Newsfeed' pageicon={Newspaper} active={$page.url.pathname.endsWith('/newsfeed')}/>
+            <NavigationButton href='/private/newsfeed' text='Newsfeed' pageicon={Newspaper} active={$page.url.pathname.endsWith('/newsfeed')}/> -->
         </div>
     </div>
 

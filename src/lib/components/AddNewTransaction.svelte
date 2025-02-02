@@ -1,22 +1,77 @@
 <script>
     import { transactions, loadTransactions, addTransaction } from '$lib/stores/transactions.svelte.js';
-    import { accounts, activeAccount } from '$lib/stores/accounts.svelte.js';
+    import { activeAccount } from '$lib/stores/accounts.svelte.js';
     import { fly, fade, blur } from 'svelte/transition';
     import { Plus, X } from 'lucide-svelte';
     import { onMount } from 'svelte';
 
-    let date = $state(new Date().toISOString().split('T')[0]);
     let categories = $state([]);
-    let categoryName = $state('');
-    let subCategoryName = $state('');
-    let isIncome = $state(false);
     let isOpen = $state(false);
-    let accountId = $state('');
+    let suggestions = $state([]);
+    let showSuggestions = $state(false);
+    
     let amount = $state('');
     let title = $state('');
+    let date = $state(new Date().toISOString().split('T')[0]);
+    let isIncome = $state(false);
+    let category_name = $state('');
+    let subcategory_name = $state('');
+
+    let transaction = $derived({
+        account_id: $activeAccount.id,
+        amount,
+        title,
+        date,
+        is_income: isIncome,
+        category_name: category_name,
+        subcategory_name: subcategory_name,
+        hexColor: isIncome ? '#22c55e' : '#ef4444',
+        currency: $activeAccount.currency
+    });
+
+    let selectedSubcategories = $derived.by(() => {
+        const category = categories.find(c => c.name === category_name);
+        return category?.subcategories || [];
+    });
+
+    const handleTitleInput = (e) => {
+        title = e.target.value;
+
+        if (title.length >= 3) {
+            const uniqueSuggestions = [...new Set(
+                $transactions
+                    .filter(t => t.title.toLowerCase().includes(title.toLowerCase()))
+                    .map(t => t.title)
+            )];
+
+            suggestions = uniqueSuggestions
+                .map(title => $transactions.find(t => t.title === title))
+                .slice(0, 5);
+
+            showSuggestions = suggestions.length > 0;
+        } else {
+            showSuggestions = false;
+        }
+    };
+
+    const selectSuggestion = (suggestion) => {
+        title = suggestion.title;
+        amount = suggestion.amount;
+        isIncome = suggestion.income;
+        category_name = suggestion.category_name;
+        subcategory_name = suggestion.subcategory_name;
+        showSuggestions = false;
+    };
 
     const toggleModal = () => {
         isOpen = !isOpen;
+        showSuggestions = false;
+        amount = '';
+        title = '';
+        date = new Date().toISOString().split('T')[0];
+        isIncome = false;
+        category_name = '';
+        subcategory_name = '';
     }
 
     const handleSubmit = async () => {
@@ -61,10 +116,12 @@
                 }
             });
 
-            categories = Array.from(categoryMap).map(([name, subcategories]) => ({
-                name,
-                subcategories: Array.from(subcategories)
-            }));
+            categories = Array.from(categoryMap)
+                .filter(([name]) => name !== null)
+                .map(([name, subcategories]) => ({
+                    name,
+                    subcategories: Array.from(subcategories)
+                }));
         }
     });
 </script>
@@ -92,13 +149,40 @@
             </div>
 
             <form onsubmit={handleSubmit} class="p-6 space-y-6">
-                <div class="space-y-2">
-                    <label for="account" class="text-sm font-medium">Account</label>
-                    <select id="account" bind:value={accountId} class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input">
-                        {#each $accounts as account}
-                            <option value={account.id}>{account.name}</option>
-                        {/each}
-                    </select>
+                <div class="space-y-2 relative">
+                    <label for="title" class="text-sm font-medium">Title</label>
+                    <input 
+                        type="text" 
+                        id="title" 
+                        placeholder="Enter title" 
+                        value={title}
+                        oninput={handleTitleInput}
+                        required
+                        class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
+                    />
+                    
+                    {#if showSuggestions}
+                        <div 
+                            class="absolute z-10 w-full mt-1 bg-background border rounded-md shadow-lg"
+                            transition:fade={{ duration: 100 }}
+                        >
+                            {#each suggestions as suggestion}
+                                <button
+                                    type="button"
+                                    onclick={() => selectSuggestion(suggestion)}
+                                    class="w-full px-3 py-2 text-left hover:bg-muted transition-colors flex flex-col gap-1"
+                                >
+                                    <span class="font-medium">{suggestion.title}</span>
+                                    <div class="flex flex-row items-center w-full justify-between text-sm text-zinc-900 dark:text-zinc-100">
+                                        <p>{suggestion.category_name}</p>
+                                        <p class={suggestion.income ? 'text-green-500' : 'text-red-500'}>
+                                            {suggestion.income ? '+' : '-'}{Math.abs(suggestion.amount).toFixed(2)} €
+                                        </p>
+                                    </div>
+                                </button>
+                            {/each}
+                        </div>
+                    {/if}
                 </div>
 
                 <div class="space-y-2">
@@ -116,18 +200,6 @@
                         />
                         <p class="ms-2 font-medium">€</p>
                     </div>
-                </div>
-
-                <div class="space-y-2">
-                    <label for="title" class="text-sm font-medium">Title</label>
-                    <input 
-                        type="text" 
-                        id="title" 
-                        placeholder="Enter title" 
-                        bind:value={title}
-                        required
-                        class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
-                    />
                 </div>
 
                 <div class="space-y-2">
@@ -161,21 +233,21 @@
                     </div>
                 </div>
 
-                <div class="flex flex-row items-center gap-4">
-                    <div class="space-y-2">
+                <div class="flex flex-row items-center gap-4 w-full">
+                    <div class="space-y-2 w-full">
                         <label for="category" class="text-sm font-medium">Category</label>
-                        <select name="category" id="category" bind:value={categoryName} class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input">
+                        <select name="category" id="category" bind:value={category_name} class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input">
                             {#each categories as category}
-                                <option value={category.id}>{category.name}</option>
+                                <option value={category.name}>{category.name}</option>
                             {/each}
                         </select>
                     </div>
 
-                    {#if categories.find(category => category.name === categoryName)}
-                        <div class="space-y-2">
+                    {#if selectedSubcategories.length > 0}
+                        <div class="space-y-2 w-full">
                             <label for="subcategory" class="text-sm font-medium">Subcategory</label>
-                            <select name="subcategory" id="subcategory" bind:value={subCategoryName} class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input">
-                                {#each categories.find(category => category.name === categoryName)?.subcategories as subcategory}
+                            <select name="subcategory" id="subcategory" bind:value={subcategory_name} class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input">
+                                {#each selectedSubcategories as subcategory}
                                     <option value={subcategory}>{subcategory}</option>
                                 {/each}
                             </select>

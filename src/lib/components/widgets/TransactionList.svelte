@@ -1,7 +1,5 @@
 <script>
-    import { loadTransactions } from '$lib/stores/transactions.svelte.js';
     import { transactions } from '$lib/stores/transactions.svelte.js';
-    import { activeAccount } from '$lib/stores/accounts.svelte.js';
     import { widgetStyle } from '$lib/stores/appearance.svelte.js';
     import { monthNames, weekDays } from '$lib/data.svelte.js';
     import { ChevronLeft, ChevronRight } from 'lucide-svelte';
@@ -12,22 +10,18 @@
     
     let yearIndex = $state(0);
     let monthIndex = $state(0);
-    // let years = $state([]);
-    let isLoaded = $state(false);
-
     let yearName = $state('');
     let monthName = $state('');
-
     let isFirstYear = $state(false);
     let isFirstMonth = $state(false);
     let isLastYear = $state(false);
     let isLastMonth = $state(false);
-
     let isTherePrevMonth = $state(false);
     let isThereNextMonth = $state(false);
     let hasTransactions = $state(false);
-
     let processedTransactions = $state([]);
+
+    let isLoaded = $state(false);
 
     onMount(() => {
         processedTransactions = divideByDate($transactions);
@@ -107,7 +101,7 @@
     }
 </script>
 
-<div class="flex flex-col h-full p-2 transition-all duration-500 ease-in-out">
+<div class="flex flex-col h-full ransition-all duration-500 ease-in-out">
     <p class="text-xl font-semibold text-zinc-900 dark:text-zinc-50 ms-2 mb-2">Transaction List</p>
 
     <div class="flex flex-col gap-8 rounded-lg w-full h-full px-4 py-8 overflow-scroll scroll-hidden animate-appear {widgetStyle}">
@@ -135,7 +129,7 @@
                             {@const weekDay = weekDays[processedTransactions[yearName][monthName][day][0].date.getDay()].abbr}
                             {@const dateString = `${weekDay} ${day}${day == 1 ? 'st' : day == 2 ? 'nd' : day == 3 ? 'rd' : 'th'}`}
                             {@const dayTotal = processedTransactions[yearName][monthName][day].reduce((total, t) => {
-                                total += t.amount;
+                                total += parseFloat(t.amount);
                                 return total
                             }, 0)}
 

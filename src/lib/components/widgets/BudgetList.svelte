@@ -6,7 +6,7 @@
     import Budget from '$lib/components/widgets/Budget.svelte';
 </script>
 
-<div class="flex flex-col p-2 transition-all duration-500 ease-in-out">
+<div class="flex flex-col transition-all duration-500 ease-in-out">
     <p class="{widgetTitleStyle}">Budgets</p>
 
     <div class="flex flex-col gap-4 rounded-lg overflow-scroll scroll-hidden">

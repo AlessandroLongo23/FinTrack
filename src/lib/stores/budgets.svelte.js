@@ -22,7 +22,7 @@ export const addBudget = async (budget, accountId) => {
             .insert({
                 account_id: accountId,
                 name: budget.name,
-                color: budget.color,
+                hexColor: budget.hexColor,
                 startDate: budget.startDate,
                 endDate: budget.endDate,
                 amount: budget.amount,
@@ -73,7 +73,7 @@ export const updateBudget = async (budget) => {
 				amount: budget.amount,
 				startDate: budget.startDate,
 				endDate: budget.endDate,
-				color: budget.color
+				hexColor: budget.hexColor
 			})
 			.eq('id', budget.id);
 

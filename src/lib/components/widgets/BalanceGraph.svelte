@@ -5,6 +5,7 @@
     import { Chart } from 'chart.js/auto';
 
     let selectedInterval = $state('Monthly');
+    let selectedMonths = $state(12);
     let canvas;
     let chart;
 
@@ -15,7 +16,7 @@
     });
 
     $effect(() => {
-        if (selectedInterval) {
+        if (selectedInterval || selectedMonths) {
             renderChart();
         }
     });
@@ -54,24 +55,23 @@
         let initialBalance = 0;
         const today = new Date();
         
-        const numMonths = 8;
         let startDate;
         let periods;
         if (selectedInterval === 'Daily') {
-            periods = 30 * numMonths;
+            periods = 30 * selectedMonths;
             startDate = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (periods - 1));
         } else if (selectedInterval === 'Weekly') {
-            periods = 4 * numMonths;
+            periods = 4 * selectedMonths;
             startDate = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((periods - 1) * 7));
         } else {
-            periods = numMonths;
+            periods = selectedMonths;
             startDate = new Date(today.getFullYear(), today.getMonth() - (periods - 1), 1);
         }
 
         const pastTransactions = $transactions.filter(t => new Date(t.date) < startDate);
 
         pastTransactions.forEach(transaction => {
-            initialBalance += Number(transaction.amount);
+            initialBalance += transaction.income ? Number(transaction.amount) : -Number(transaction.amount);
         });
 
         const data = {};
@@ -106,7 +106,7 @@
             const key = getDateKey(date, selectedInterval);
             
             if (data[key]) {
-                runningBalance += Number(transaction.amount);
+                runningBalance += transaction.income ? Number(transaction.amount) : -Number(transaction.amount);
 
                 data[key].balance = runningBalance;
 
@@ -155,7 +155,7 @@
                         },
                         fill: true,
                         tension: 0.4,
-                        pointRadius: 2,
+                        pointRadius: balanceData.length > 50 ? 0 : 2,
                         borderWidth: 2,
                         pointBackgroundColor: '#60a5fa'
                     }
@@ -211,64 +211,29 @@
     };
 </script>
 
-<div class="flex flex-col h-full p-2 transition-all duration-500 ease-in-out gap-2">
+<div class="flex flex-col h-full transition-all duration-500 ease-in-out gap-2">
     <div class="flex flex-row justify-between items-center w-full mb-2">
         <p class="{widgetTitleStyle}">Balance Graph</p>
 
-        <div class="flex items-center gap-2 p-1">
-            <label class="relative">
-                <input
-                    type="radio"
-                    bind:group={selectedInterval}
-                    value="Daily"
-                    class="peer sr-only"
-                />  
-                <span class="
-                    px-3 py-1.5 text-sm rounded-md cursor-pointer select-none
-                    text-zinc-600 dark:text-zinc-400
-                    peer-checked:bg-zinc-950 dark:peer-checked:bg-zinc-50
-                    peer-checked:text-zinc-50 dark:peer-checked:text-zinc-950
-                    hover:text-zinc-950 dark:hover:text-zinc-50
-                ">
-                    Daily
-                </span>
-            </label>
+        <div class="flex flex-row gap-2">
+            <select
+                bind:value={selectedMonths}
+                class="px-3 py-1.5 text-sm rounded-md cursor-pointer select-none bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100"
+            >
+                <option value={3}>3 Months</option>
+                <option value={6}>6 Months</option>
+                <option value={12}>12 Months</option>
+                <option value={24}>24 Months</option>
+            </select>
 
-            <label class="relative">
-                <input
-                    type="radio"
-                    bind:group={selectedInterval}
-                    value="Weekly"
-                    class="peer sr-only"
-                />
-                <span class="
-                    px-3 py-1.5 text-sm rounded-md cursor-pointer select-none
-                    text-zinc-600 dark:text-zinc-400
-                    peer-checked:bg-zinc-950 dark:peer-checked:bg-zinc-50
-                    peer-checked:text-zinc-50 dark:peer-checked:text-zinc-950
-                    hover:text-zinc-950 dark:hover:text-zinc-50
-                ">
-                    Weekly
-                </span>
-            </label>
-
-            <label class="relative">
-                <input
-                    type="radio"
-                    bind:group={selectedInterval}
-                    value="Monthly"
-                    class="peer sr-only"
-                />
-                <span class="
-                    px-3 py-1.5 text-sm rounded-md cursor-pointer select-none
-                    text-zinc-600 dark:text-zinc-400
-                    peer-checked:bg-zinc-950 dark:peer-checked:bg-zinc-50
-                    peer-checked:text-zinc-50 dark:peer-checked:text-zinc-950
-                    hover:text-zinc-950 dark:hover:text-zinc-50
-                ">
-                    Monthly
-                </span>
-            </label>
+            <select
+                bind:value={selectedInterval}
+                class="px-3 py-1.5 text-sm rounded-md cursor-pointer select-none bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100"
+            >
+                <option value="Daily">Daily</option>
+                <option value="Weekly">Weekly</option>
+                <option value="Monthly">Monthly</option>
+            </select>
         </div>
     </div>
 

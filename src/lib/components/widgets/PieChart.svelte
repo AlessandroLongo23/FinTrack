@@ -39,7 +39,7 @@
                 datasets: [{
                     data: currentData.length ? currentData.map(d => d.total) : [1],
                     backgroundColor: currentData.length ? 
-                        currentData.map(d => '#' + d.color.slice(4)) :
+                        currentData.map(d => '#' + d.hexColor.slice(4)) :
                         [$themeStore === 'dark' ? 'rgba(39, 39, 42)' : '#d4d4d4'],
                     borderWidth: 0,
                     hoverOffset: currentData.length ? 10 : 0,
@@ -81,8 +81,8 @@
     }
 </script>
 
-<div class="flex flex-col h-full p-2 transition-all duration-500 ease-in-out">
-    <p class="{widgetTitleStyle}">Pie Chart</p>
+<div class="flex flex-col h-full transition-all duration-500 ease-in-out">
+    <p class="{widgetTitleStyle}">Categories</p>
 
     <div onmousewheel={e => switchView(e)} class="relative flex flex-row items-center overflow-hidden p-12 rounded-lg w-full h-full transition duration-200 {pieSide === 'left' ? 'justify-start' : 'justify-end'} animate-appear {widgetStyle}">
         <div class="flex flex-row justify-evenly items-center w-full h-full transition-all duration-500 ease-in-out">
@@ -108,7 +108,7 @@
                                     </div>
                                 {/if}
 
-                                <div class="size-3 rounded-full" style="background-color: {'#' + data.color.slice(4)}"></div>
+                                <div class="size-3 rounded-full" style="background-color: {'#' + data.hexColor.slice(4)}"></div>
 
                                 {#if pieSide === 'right'}
                                     <div class="flex flex-row gap-1 items-center">

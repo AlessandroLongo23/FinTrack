@@ -62,6 +62,11 @@
 		const date = new Date(dateString);
 		return date.toISOString().split('T')[0];
 	}
+
+    const selectColor = (hexColor) => {
+        updatedBudget.hexColor = hexColor;
+        showColorPicker = false;
+    }
 </script>
 
 <button onclick={toggleBudget} class="rounded-lg p-6 cursor-pointer animate-appear {widgetStyle}">
@@ -168,7 +173,7 @@
                     aria-label="colorpicker"
                     onclick={toggleColorPicker}
                     class="size-8 rounded-lg cursor-pointer ring-2 ring-zinc-300 dark:ring-zinc-700"
-                    style="background-color: {updatedBudget.color}"
+                    style="background-color: {updatedBudget.hexColor}"
                 ></button>
                 
                 {#if showColorPicker}
@@ -179,7 +184,7 @@
                         <div class="grid grid-cols-4 gap-2 w-40">
                             {#each colors as color, i}
                                 <button
-                                    onclick={() => selectColor(color)}
+                                    onclick={() => selectColor(color.hex)}
                                     class="group relative size-8 rounded-lg cursor-pointer hover:scale-110 transition-transform ring-2 ring-zinc-300 dark:ring-zinc-700"
                                     style="background-color: {color.hex}"
                                     transition:scale={{
@@ -201,7 +206,7 @@
 
         <button
             onclick={() => { updateBudget(updatedBudget); isModalOpen = false }}
-            disabled={!updatedBudget.name || !updatedBudget.color}
+            disabled={!updatedBudget.name || !updatedBudget.hexColor}
             class="inline-flex w-full items-center justify-center rounded-lg h-10 px-4 py-2 text-sm font-medium 
             bg-zinc-900 dark:bg-zinc-50 text-zinc-50 dark:text-zinc-900
             hover:bg-zinc-800 dark:hover:bg-zinc-200
