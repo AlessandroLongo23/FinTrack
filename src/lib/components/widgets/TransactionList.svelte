@@ -8,38 +8,28 @@
     
     import TransactionItem from '$lib/components/widgets/TransactionItem.svelte';
     
+    let processedTransactions = $state([]);
+    let isLoaded = $state(false);
     let yearIndex = $state(0);
     let monthIndex = $state(0);
-    let years = $derived(Object.keys(processedTransactions));
-    let yearName = $state('');
-    let monthName = $state('');
-    let isFirstYear = $state(false);
-    let isFirstMonth = $state(false);
-    let isLastYear = $state(false);
-    let isLastMonth = $state(false);
-    let isTherePrevMonth = $state(false);
-    let isThereNextMonth = $state(false);
-    let hasTransactions = $state(false);
-    let processedTransactions = $state([]);
 
-    let isLoaded = $state(false);
+    let yearName = $derived(Object.keys(processedTransactions)[yearIndex]);
+    let monthName = $derived(Object.keys(processedTransactions[yearName])[monthIndex]);
+    let years = $derived(Object.keys(processedTransactions));
+    let isFirstYear = $derived(yearIndex === 0);
+    let isFirstMonth = $derived(monthIndex === 0);
+    let isLastYear = $derived(yearIndex === years.length - 1);
+    let isLastMonth = $derived(monthIndex === Object.keys(processedTransactions[yearName]).length - 1);
+    let isTherePrevMonth = $derived(!(isFirstYear && isFirstMonth));
+    let isThereNextMonth = $derived(!(isLastYear && isLastMonth));
+    let hasTransactions = $derived(years.length > 0);
 
     onMount(() => {
         processedTransactions = divideByDate($transactions);
             
-        hasTransactions = years.length > 0;
-        
         if (hasTransactions) {
             yearIndex = years.length - 1;
-            yearName = years[yearIndex];
-
             monthIndex = Object.keys(processedTransactions[years[yearIndex]]).length - 1;
-            monthName = Object.keys(processedTransactions[yearName])[monthIndex];
-        
-            isFirstYear = yearIndex === 0;
-            isLastYear = yearIndex === years.length - 1;
-            isFirstMonth = monthIndex === 0;
-            isLastMonth = monthIndex === Object.keys(processedTransactions[yearName]).length - 1;
         }
         
         isLoaded = true;
@@ -50,31 +40,23 @@
     })
 
     $effect(() => {
-        hasTransactions = Object.keys(processedTransactions).length > 0;
-        isTherePrevMonth = !(isFirstYear && isFirstMonth);
-        isThereNextMonth = !(isLastYear && isLastMonth);
+        if (hasTransactions) {
+            yearIndex = years.length - 1;
+            monthIndex = Object.keys(processedTransactions[years[yearIndex]]).length - 1;
+        }
     })
 
     const prevMonth = () => {
         if (isFirstYear && isFirstMonth) 
+
             return;
 
         if (isFirstMonth) {
             yearIndex--;
-            yearName = years[yearIndex];
-
             monthIndex = Object.keys(processedTransactions[years[yearIndex]]).length - 1;
-            monthName = Object.keys(processedTransactions[yearName])[monthIndex];   
         } else {
             monthIndex--;
-            monthName = Object.keys(processedTransactions[yearName])[monthIndex];
         }
-
-        isFirstMonth = monthIndex === 0;
-        isLastMonth = monthIndex === Object.keys(processedTransactions[yearName]).length - 1;
-
-        isFirstYear = yearIndex === 0;
-        isLastYear = yearIndex === years.length - 1;
     }
 
     const nextMonth = () => {
@@ -83,20 +65,10 @@
 
         if (isLastMonth) {
             yearIndex++;
-            yearName = years[yearIndex];
-
             monthIndex = 0;
-            monthName = Object.keys(processedTransactions[yearName])[monthIndex];
         } else {
             monthIndex++;
-            monthName = Object.keys(processedTransactions[yearName])[monthIndex];
         }
-
-        isFirstMonth = monthIndex === 0;
-        isLastMonth = monthIndex === Object.keys(processedTransactions[yearName]).length - 1;
-
-        isFirstYear = yearIndex === 0;
-        isLastYear = yearIndex === years.length - 1;
     }
 </script>
 

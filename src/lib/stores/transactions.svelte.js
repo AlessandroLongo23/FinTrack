@@ -30,8 +30,6 @@ const updateAccountBalance = async (accountId) => {
             console.error('Error updating account balance:', updateError);
             notificationPopup.error('Error updating account balance!');
         }
-
-        notificationPopup.success('Account balance updated successfully!');
     } catch (error) {
         console.error('Error in updateAccountBalance:', error);
         notificationPopup.error('Error in updateAccountBalance!');
@@ -86,7 +84,6 @@ export const addTransaction = async (transaction) => {
         notificationPopup.error('Error adding transaction!');
     }
 }
-
 
 export const updateTransaction = async (transaction) => {
     try {
