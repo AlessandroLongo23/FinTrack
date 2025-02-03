@@ -32,23 +32,22 @@
     };
 </script>
 
-<div class="flex flex-col transition-all duration-500 ease-in-out gap-2">
-    <p class="{widgetTitleStyle}">Total Worth</p>
-    
-    <div class="flex flex-col rounded-lg p-6 animate-appear {widgetStyle}">
-        <div class="flex flex-row justify-between items-center">
-            <p class="text-2xl font-bold dark:text-zinc-50 text-zinc-900">
-                {@html formatAmount(totalWorth, currencies[baseCurrency])}
-            </p>
-            
-            <select
-                bind:value={baseCurrency}
-                class="px-3 py-1.5 text-sm rounded-md cursor-pointer select-none bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100"
-            >
-                {#each Object.keys(currencies) as currency}
-                    <option value={currency}>{currency}</option>
-                {/each}
-            </select>
-        </div>
+<div class="flex flex-col transition-all duration-500 ease-in-out {widgetStyle}">
+    <div class="flex flex-row justify-between items-center p-4 border-b">
+        <p class="{widgetTitleStyle}">Total Worth</p>
+        <select
+            bind:value={baseCurrency}
+            class="px-3 text-sm rounded-md cursor-pointer select-none bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100"
+        >
+            {#each Object.keys(currencies) as currency}
+                <option value={currency}>{currency}</option>
+            {/each}
+        </select>
+    </div>
+
+    <div class="flex flex-row p-4">
+        <p class="text-2xl font-bold dark:text-zinc-50 text-zinc-900">
+            {@html formatAmount(totalWorth, currencies[baseCurrency])}
+        </p>
     </div>
 </div> 

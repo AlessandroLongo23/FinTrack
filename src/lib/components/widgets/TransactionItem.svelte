@@ -13,14 +13,19 @@
 	let isDeleteConfirmationModalOpen = $state(false);
 	let isEditModalOpen = $state(false);
 	let categories = $state([]);
+	let editedTransaction = $state(null);
 
 	let selectedSubcategories = $derived.by(() => {
-		const category = categories.find(c => c.name === transaction.category_name);
+		const category = categories.find(c => c.name === editedTransaction?.category_name || transaction.category_name);
 		return category?.subcategories || [];
 	});
 
 	const toggleEditModal = () => {
 		isEditModalOpen = !isEditModalOpen;
+		if (isEditModalOpen) {
+			// Create a deep copy of the transaction when opening the modal
+			editedTransaction = JSON.parse(JSON.stringify(transaction));
+		}
 	}
 
 	const toggleDeleteConfirmationModal = () => {
@@ -32,7 +37,6 @@
 		value = value.replace(/[^\d.,]/g, '');
 		value = value.replace(',', '.');
 
-
 		const parts = value.split('.');
 		if (parts.length > 2) {
 			value = parts[0] + '.' + parts.slice(1).join('');
@@ -42,12 +46,19 @@
 			value = parts[0] + '.' + parts[1].slice(0, 2);
 		}
 
-		transaction.amount = value;
+		editedTransaction.amount = value;
 	}
 
 	const handleSubmit = (e) => {
 		e.preventDefault();
-		updateTransaction(transaction);
+		updateTransaction(editedTransaction);
+		isEditModalOpen = false;
+	}
+
+	const formatDateForInput = (date) => {
+		if (!date) return '';
+		const d = new Date(date);
+		return d.toISOString().split('T')[0];
 	}
 
 	onMount(async () => {
@@ -85,9 +96,12 @@
 	class="flex flex-row justify-between items-center w-full px-4 py-3 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors duration-200 rounded-lg cursor-pointer"
 >
 	<div class="flex flex-col gap-1">
-		<p class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{transaction.title}</p>
+		<div class="flex flex-row gap-2 items-center">
+			<div class="size-2 rounded-full" style="background-color: {transaction.hexColor.replaceAll('0xff', '#')};"></div>
+			<p class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{transaction.title}</p>
+		</div>
 
-		<p class="text-xs text-zinc-500">{transaction.category_name}</p>
+		<p class="text-xs text-zinc-500">{transaction.category_name} {transaction.subcategory_name ? `- ${transaction.subcategory_name}` : ''}</p>
 	</div>
 
 	<div class="flex flex-row items-center gap-4">
@@ -140,7 +154,6 @@
 	<div 
 		class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center text-zinc-900 dark:text-zinc-100"
 		transition:fade={{ duration: 200 }}
-
 	>
 		<div 
 			class="bg-background rounded-lg shadow-lg w-[32rem] flex flex-col"
@@ -159,7 +172,7 @@
 					<input 
 						type="text" 
 						id="title"
-						bind:value={transaction.title}
+						bind:value={editedTransaction.title}
 						required
 						class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
 					/>
@@ -171,16 +184,16 @@
 						<div class="flex flex-row gap-2 bg-zinc-100 p-1 rounded-md">
 							<button 
 								type="button"
-								onclick={() => transaction.income = false}
-								class="flex flex-row gap-2 items-center px-4 py-2 rounded-md text-sm font-medium transition-colors {!transaction.income ? 'bg-background shadow-sm' : 'hover:bg-background/50'}"
+								onclick={() => editedTransaction.income = false}
+								class="flex flex-row gap-2 items-center px-4 py-2 rounded-md text-sm font-medium transition-colors {!editedTransaction.income ? 'bg-background shadow-sm' : 'hover:bg-background/50'}"
 							>
 								Expense
 								<Triangle class="size-3 rotate-180 text-transparent fill-red-500" />
 							</button>
 							<button 
 								type="button"
-								onclick={() => transaction.income = true}
-								class="flex flex-row gap-2  items-center px-4 py-2 rounded-md text-sm font-medium transition-colors {transaction.income ? 'bg-background shadow-sm' : 'hover:bg-background/50'}"
+								onclick={() => editedTransaction.income = true}
+								class="flex flex-row gap-2  items-center px-4 py-2 rounded-md text-sm font-medium transition-colors {editedTransaction.income ? 'bg-background shadow-sm' : 'hover:bg-background/50'}"
 							>
 								Income
 								<Triangle class="size-3 text-transparent fill-green-500" />
@@ -195,7 +208,7 @@
 								type="text"
 								inputmode="decimal"
 								id="amount"
-								value={transaction.amount}
+								value={editedTransaction.amount}
 								oninput={formatAmountInput}
 								required
 								class="w-full px-3 py-2 text-right bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
@@ -210,7 +223,8 @@
 					<input 
 						type="date" 
 						id="date"
-						bind:value={transaction.date}
+						value={formatDateForInput(editedTransaction.date)}
+						oninput={(e) => editedTransaction.date = e.target.value}
 						required
 						class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
 					/>
@@ -221,7 +235,7 @@
 						<label class="text-sm font-medium" for="category">Category</label>
 						<select 
 							id="category"
-							bind:value={transaction.category_name}
+							bind:value={editedTransaction.category_name}
 							class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
 						>
 							{#each categories as category}
@@ -234,7 +248,7 @@
 						<label class="text-sm font-medium" for="subcategory">Subcategory</label>
 						<select 
 							id="subcategory"
-							bind:value={transaction.subcategory_name}
+							bind:value={editedTransaction.subcategory_name}
 							class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
 						>
 							<option value={null}>None</option>

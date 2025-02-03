@@ -89,7 +89,7 @@
 <div class="flex flex-col h-full transition-all duration-500 ease-in-out">
     <p class="{widgetTitleStyle}">Categories</p>
 
-    <div onmousewheel={e => switchView(e)} class="relative flex flex-row items-center overflow-hidden p-12 rounded-lg w-full h-full transition duration-200 {pieSide === 'left' ? 'justify-start' : 'justify-end'} animate-appear {widgetStyle}">
+    <div onmousewheel={e => switchView(e)} class="relative flex flex-row items-center overflow-hidden p-12 w-full h-full transition duration-200 {pieSide === 'left' ? 'justify-start' : 'justify-end'} {widgetStyle}">
         <div class="flex flex-row justify-evenly items-center w-full h-full transition-all duration-500 ease-in-out">
             {#if pieSide === 'left'}
                 <div class="w-48 h-48">

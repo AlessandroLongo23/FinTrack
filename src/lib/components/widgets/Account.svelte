@@ -90,8 +90,8 @@
     onkeydown={(e) => e.key === 'Enter' && switchAccount(e)}
     type="button"
     class="
-        flex flex-col items-start gap-2 p-4 m-1 rounded-lg transition-all duration-200 animate-appear {widgetStyle}
-        cursor-pointer bg-zinc-100 dark:bg-zinc-900
+        flex flex-col items-start gap-2 p-4 m-1 rounded-lg transition-all duration-200 animate-appear border
+        cursor-pointer bg-zinc-50 dark:bg-zinc-900
     "
     style="border-left: {currentAccount.id === $activeAccount.id ? '8px' : '0px'} solid {currentAccount.hexColor};"
 >

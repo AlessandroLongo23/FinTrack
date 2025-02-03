@@ -71,7 +71,7 @@
     }
 </script>
 
-<button onclick={toggleBudget} class="rounded-lg p-6 cursor-pointer animate-appear {widgetStyle}">
+<button onclick={toggleBudget} class="rounded-lg p-6 cursor-pointer {widgetStyle}">
 	<div class="flex items-center justify-between mb-2">
 		<div class="flex items-center gap-2">
 			<div class={'h-2 w-2 rounded-full'} style="background-color: {updatedBudget.hexColor}"></div>

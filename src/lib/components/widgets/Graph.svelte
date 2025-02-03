@@ -11,7 +11,7 @@
 <div class="flex flex-col h-full transition-all duration-500 ease-in-out">
     <h2 class="{widgetTitleStyle}">Graph</h2>
 
-    <div class="relative flex flex-col gap-2 w-full h-full p-4 rounded-lg {widgetStyle}">
+    <div class="relative flex flex-col gap-2 w-full h-full p-4 {widgetStyle}">
         <div class="flex flex-row items-center justify-between w-full">
             <div class="flex flex-row gap-2 p-2">
                 <button 

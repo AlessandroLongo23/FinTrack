@@ -4,10 +4,10 @@
     import { activeAccount } from '$lib/stores/accounts.svelte.js';
     import { currencies } from '$lib/stores/currency.svelte.js';
     import { monthNames, weekDays } from '$lib/data.svelte.js';
+    import { formatAmount } from '$lib/utils/format.svelte.js';
     import { ChevronLeft, ChevronRight } from 'lucide-svelte';
     import { divideByDate } from '$lib/utils.svelte.js';
     import { onMount } from 'svelte';
-    import { formatAmount } from '$lib/utils/format.svelte.js';
     
     import TransactionItem from '$lib/components/widgets/TransactionItem.svelte';
     
@@ -74,10 +74,10 @@
     }
 </script>
 
-<div class="flex flex-col h-full ransition-all duration-500 ease-in-out">
+<div class="flex flex-col h-full transition-all duration-500 ease-in-out">
     <p class="{widgetTitleStyle}">Transaction List</p>
 
-    <div class="flex flex-col gap-8 rounded-lg w-full h-full px-4 py-8 overflow-scroll scroll-hidden animate-appear {widgetStyle}">
+    <div class="flex flex-col gap-8 w-full h-full px-4 py-8 overflow-scroll scroll-hidden {widgetStyle}">
         {#if isLoaded}
             {#if hasTransactions}
                 <div class="flex flex-col gap-1 w-full items-center">
@@ -112,7 +112,7 @@
                                     <p>{dayTotal > 0 ? '+' : ''}{@html formatAmount(dayTotal, currencies[$activeAccount.currency])}</p>
                                 </div>
                                 
-                                <div class="flex flex-col items-start w-full">
+                                <div class="flex flex-col items-start w-full gap-1">
                                     {#each processedTransactions[yearName][monthName][day] as transaction}
                                         <TransactionItem transaction={transaction}/>
                                     {/each}

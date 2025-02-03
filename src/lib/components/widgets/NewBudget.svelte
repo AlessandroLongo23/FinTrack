@@ -48,7 +48,7 @@
 <button 
     onclick={openModal}
     class="
-        m-1 rounded-lg flex flex-row items-center justify-center gap-4 p-6 text-left transition-all duration-200 animate-appear 
+        m-1 rounded-lg flex flex-row items-center justify-center gap-4 p-6 text-left transition-all duration-200 
         hover:bg-zinc-200 dark:hover:bg-zinc-800 {widgetStyle}
     "
 >
