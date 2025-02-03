@@ -1,5 +1,8 @@
+import { writable } from 'svelte/store';
+
 export const widgetStyle = $state('bg-zinc-50 dark:bg-zinc-925 shadow-zinc-black/20 shadow-lg');
-export const widgetTitleStyle = $state('text-zinc-900 dark:text-zinc-100 text-xl font-semibold mb-2 ms-2');
+export const widgetTitleStyle = $state('text-zinc-500 text-sm font-semibold mb-2 ms-2');
+export const isHovering = writable(false);
 
 export const colors = [
     { hex: '#ef4444', name: 'Red' },

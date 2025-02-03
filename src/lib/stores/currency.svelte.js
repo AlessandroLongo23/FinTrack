@@ -1,4 +1,4 @@
-export const currencySymbols = {
+export const currencies = {
     'EUR': '€',
     'USD': '$',
     'GBP': '£',

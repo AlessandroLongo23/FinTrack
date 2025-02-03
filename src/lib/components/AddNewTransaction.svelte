@@ -1,9 +1,10 @@
 <script>
     import { transactions, addTransaction } from '$lib/stores/transactions.svelte.js';
     import { activeAccount } from '$lib/stores/accounts.svelte.js';
+    import { currencies } from '$lib/stores/currency.svelte.js';
     import { fly, fade, blur } from 'svelte/transition';
+    import { Plus, X, Triangle } from 'lucide-svelte';
     import { supabase } from '$lib/supabase.js';
-    import { Plus, X } from 'lucide-svelte';
     import { onMount } from 'svelte';
 
     let categories = $state([]);
@@ -11,7 +12,8 @@
     let suggestions = $state([]);
     let showSuggestions = $state(false);
     let isLoading = $state(false);
-    let isNewCategory = $state(false);
+    let showCategorySuggestions = $state(false);
+    let showSubcategorySuggestions = $state(false);
     
     let amount = $state('');
     let title = $state('');
@@ -29,13 +31,24 @@
         category_name: category_name,
         subcategory_name: subcategory_name,
         hexColor: isIncome ? '#22c55e' : '#ef4444',
-        currency: $activeAccount.currency
     });
+
+    let filteredCategories = $derived(
+        categories
+            .map(c => c.name)
+            .filter(name => name.toLowerCase().includes(category_name.toLowerCase()))
+    );
 
     let selectedSubcategories = $derived.by(() => {
         const category = categories.find(c => c.name === category_name);
         return category?.subcategories || [];
     });
+
+    let filteredSubcategories = $derived(
+        selectedSubcategories.filter(name => 
+            name.toLowerCase().includes(subcategory_name.toLowerCase())
+        )
+    );
 
     const handleTitleInput = (e) => {
         title = e.target.value;
@@ -110,7 +123,7 @@
         const { data: transactionsData } = await supabase
             .from('transactions')
             .select('category_name, subcategory_name')
-            .eq('account_id', account.id);
+            .eq('account_id', $activeAccount.id);
 
         const categoryMap = new Map();
         
@@ -139,16 +152,15 @@
 </button>
 
 {#if isOpen}
-    <div class="fixed inset-0 z-50 flex items-center justify-center">
-        <div transition:fade={{ duration: 200 }} class="absolute inset-0 bg-background/80">
-            <div transition:blur={{ duration: 200, amount: 16 }} class="h-full w-full"></div>
-        </div>
-        
+    <div 
+        class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center text-zinc-900 dark:text-zinc-100"
+        transition:fade={{ duration: 200 }}
+    >
         <div 
             transition:fly={{ duration: 300, y: 50 }}
-            class="bg-card text-card-foreground w-full max-w-md rounded-lg border shadow-lg relative"
+            class="bg-card text-card-foreground w-full max-w-xl rounded-lg border shadow-lg relative"
         >
-            <div class="flex items-center justify-between p-6 border-b">
+            <div class="flex items-center justify-between px-6 py-4 border-b">
                 <h2 class="text-lg font-semibold">Add New Transaction</h2>
                 <button onclick={toggleModal} class="rounded-full p-2.5 hover:bg-muted transition-colors">
                     <X class="size-4" />
@@ -183,7 +195,7 @@
                                     <div class="flex flex-row items-center w-full justify-between text-sm text-zinc-900 dark:text-zinc-100">
                                         <p>{suggestion.category_name}</p>
                                         <p class={suggestion.income ? 'text-green-500' : 'text-red-500'}>
-                                            {suggestion.income ? '+' : '-'}{Math.abs(suggestion.amount).toFixed(2)} €
+                                            {suggestion.income ? '+' : '-'}{Math.abs(suggestion.amount).toFixed(2)} {currencies[$activeAccount.currency]}
                                         </p>
                                     </div>
                                 </button>
@@ -192,20 +204,45 @@
                     {/if}
                 </div>
 
-                <div class="space-y-2">
-                    <label for="amount" class="text-sm font-medium">Amount</label>
-                    <div class="flex flex-row items-center gap-2">
-                        <input 
-                            type="text"
-                            id="amount" 
-                            inputmode="decimal"
-                            placeholder="0.00" 
-                            bind:value={amount}
-                            oninput={formatAmount}
-                            required
-                            class="w-full px-3 py-2 text-right bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
-                        />
-                        <p class="ms-2 font-medium">€</p>
+                <div class="flex flex-row gap-4 w-full">
+                    <div class="flex flex-col gap-2">
+                        <label for="type" class="text-sm font-medium">Type</label>
+                        <div class="flex flex-row items-center gap-1 p-1 bg-muted rounded-lg">
+                            <button 
+                                type="button"
+                                onclick={() => isIncome = false}
+                                class="flex flex-row gap-2 items-center px-4 py-2 rounded-md text-sm font-medium transition-colors {!isIncome ? 'bg-background shadow-sm' : 'hover:bg-background/50'}"
+                            >
+                                Expense
+                                <Triangle class="size-3 rotate-180 text-transparent fill-red-500" />
+                            </button>
+                            <button 
+
+                                type="button"
+                                onclick={() => isIncome = true}
+                                class="flex flex-row gap-2 items-center px-4 py-2 rounded-md text-sm font-medium transition-colors {isIncome ? 'bg-background shadow-sm' : 'hover:bg-background/50'}"
+                            >
+                                Income
+                                <Triangle class="size-3 text-transparent fill-green-500" />
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col gap-2 flex-1">
+                        <label for="amount" class="text-sm font-medium">Amount</label>
+                        <div class="flex flex-row items-center gap-2">
+                            <input 
+                                type="text"
+                                id="amount" 
+                                inputmode="decimal"
+                                placeholder="0.00" 
+                                bind:value={amount}
+                                oninput={formatAmount}
+                                required
+                                class="w-full px-3 py-2 text-right bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
+                            />
+                            <p class="ms-2 font-medium">{currencies[$activeAccount.currency]}</p>
+                        </div>
                     </div>
                 </div>
 
@@ -220,74 +257,66 @@
                     />
                 </div>
 
-                <div class="flex flex-row items-center gap-4">
-                    <label for="type" class="text-sm font-medium">Type</label>
-                    <div class="flex flex-row items-center gap-1 p-1 bg-muted rounded-lg">
-                        <button 
-                            type="button"
-                            onclick={() => isIncome = false}
-                            class="px-4 py-2 rounded-md text-sm font-medium transition-colors {!isIncome ? 'bg-background shadow-sm' : 'hover:bg-background/50'}"
-                        >
-                            Expense
-                        </button>
-                        <button 
-                            type="button"
-                            onclick={() => isIncome = true}
-                            class="px-4 py-2 rounded-md text-sm font-medium transition-colors {isIncome ? 'bg-background shadow-sm' : 'hover:bg-background/50'}"
-                        >
-                            Income
-                        </button>
-                    </div>
-                </div>
-
-                <div class="flex flex-row items-center gap-4 w-full">
-                    <div class="space-y-2 w-full">
+                <div class="flex flex-row gap-4 w-full">
+                    <div class="space-y-2 w-full relative">
                         <label for="category" class="text-sm font-medium">Category</label>
-                        <div class="flex flex-row gap-2">
-                            {#if isNewCategory}
-                                <input 
-                                    type="text" 
-                                    id="category"
-                                    placeholder="Enter new category"
-                                    bind:value={category_name}
-                                    class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
-                                />
-                            {:else}
-                                <select 
-                                    name="category" 
-                                    id="category" 
-                                    bind:value={category_name} 
-                                    class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
-                                >
-                                    <option value="">Select category</option>
-                                    {#each categories as category}
-                                        <option value={category.name}>{category.name}</option>
-                                    {/each}
-                                </select>
-                            {/if}
-                            <button 
-                                type="button"
-                                onclick={() => {
-                                    isNewCategory = !isNewCategory;
-                                    category_name = '';
-                                    subcategory_name = '';
-                                }}
-                                class="px-3 py-2 bg-muted hover:bg-muted/80 rounded-md transition-colors"
-                            >
-                                {isNewCategory ? 'Select' : 'New'}
-                            </button>
-                        </div>
+                        <input 
+                            type="text"
+                            id="category"
+                            placeholder="Enter or select category"
+                            bind:value={category_name}
+                            onfocus={() => showCategorySuggestions = true}
+                            onblur={() => setTimeout(() => showCategorySuggestions = false, 200)}
+                            class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
+                        />
+                        
+                        {#if showCategorySuggestions && filteredCategories.length > 0}
+                            <div class="absolute z-10 w-full mt-1 bg-background border rounded-md shadow-lg max-h-48 overflow-y-auto">
+                                {#each filteredCategories as categoryName}
+                                    <button
+                                        type="button"
+                                        onclick={() => {
+                                            category_name = categoryName;
+                                            showCategorySuggestions = false;
+                                        }}
+                                        class="w-full px-3 py-2 text-left hover:bg-muted transition-colors"
+                                    >
+                                        {categoryName}
+                                    </button>
+                                {/each}
+                            </div>
+                        {/if}
                     </div>
 
-                    {#if selectedSubcategories.length > 0 && !isNewCategory}
-                        <div class="space-y-2 w-full">
+                    {#if category_name}
+                        <div class="space-y-2 w-full relative" transition:fade={{ duration: 200 }}>
                             <label for="subcategory" class="text-sm font-medium">Subcategory</label>
-                            <select name="subcategory" id="subcategory" bind:value={subcategory_name} class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input">
-                                <option value="">Select subcategory</option>
-                                {#each selectedSubcategories as subcategory}
-                                    <option value={subcategory}>{subcategory}</option>
-                                {/each}
-                            </select>
+                            <input 
+                                type="text"
+                                id="subcategory"
+                                placeholder="Enter or select subcategory"
+                                bind:value={subcategory_name}
+                                onfocus={() => showSubcategorySuggestions = true}
+                                onblur={() => setTimeout(() => showSubcategorySuggestions = false, 200)}
+                                class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
+                            />
+                            
+                            {#if showSubcategorySuggestions && filteredSubcategories.length > 0}
+                                <div class="absolute z-10 w-full mt-1 bg-background border rounded-md shadow-lg max-h-48 overflow-y-auto">
+                                    {#each filteredSubcategories as subcategoryName}
+                                        <button
+                                            type="button"
+                                            onclick={() => {
+                                                subcategory_name = subcategoryName;
+                                                showSubcategorySuggestions = false;
+                                            }}
+                                            class="w-full px-3 py-2 text-left hover:bg-muted transition-colors"
+                                        >
+                                            {subcategoryName}
+                                        </button>
+                                    {/each}
+                                </div>
+                            {/if}
                         </div>
                     {/if}
                 </div>
@@ -301,7 +330,6 @@
                     </button>
                 </div>
             </form>
-
         </div>
     </div>
 {/if}

@@ -1,6 +1,7 @@
 <script>
     import { widgetStyle, colors } from '$lib/stores/appearance.svelte.js';
     import { activeAccount } from '$lib/stores/accounts.svelte.js';
+    import { currencies } from '$lib/stores/currency.svelte.js';
     import { addBudget } from '$lib/stores/budgets.svelte.js';
     import { fade, scale } from 'svelte/transition';
     import { ListPlus } from 'lucide-svelte';
@@ -102,7 +103,7 @@
                         focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400"
                         placeholder="Insert Budget Amount"
                     />
-                    <p class="text-zinc-900 dark:text-zinc-100 ms-2">€</p>
+                    <p class="text-zinc-900 dark:text-zinc-100 ms-2">{currencies[$activeAccount.currency]}</p>
                 </div>
             </div>
             

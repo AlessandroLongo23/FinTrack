@@ -1,9 +1,10 @@
 <script>
     import { exchangeRates, fetchExchangeRates } from '$lib/stores/exchangeRates.svelte.js';
     import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance.svelte.js';
-    import { currencySymbols } from '$lib/stores/currency.svelte.js';
+    import { currencies } from '$lib/stores/currency.svelte.js';
     import { accounts } from '$lib/stores/accounts.svelte.js';
     import { onMount } from 'svelte';
+    import { formatAmount } from '$lib/utils/format.svelte.js';
 
     let totalWorth = $state(0);
     let baseCurrency = $state('EUR');
@@ -37,17 +38,14 @@
     <div class="flex flex-col rounded-lg p-6 animate-appear {widgetStyle}">
         <div class="flex flex-row justify-between items-center">
             <p class="text-2xl font-bold dark:text-zinc-50 text-zinc-900">
-                {totalWorth.toLocaleString(undefined, {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2
-                })} {currencySymbols[baseCurrency]}
+                {@html formatAmount(totalWorth, currencies[baseCurrency])}
             </p>
             
             <select
                 bind:value={baseCurrency}
                 class="px-3 py-1.5 text-sm rounded-md cursor-pointer select-none bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100"
             >
-                {#each Object.keys(currencySymbols) as currency}
+                {#each Object.keys(currencies) as currency}
                     <option value={currency}>{currency}</option>
                 {/each}
             </select>

@@ -1,7 +1,9 @@
 <script>
 	import { updateBudget, deleteBudget, budgets } from '$lib/stores/budgets.svelte.js';
 	import { transactions } from '$lib/stores/transactions.svelte.js';
+    import { activeAccount } from '$lib/stores/accounts.svelte.js';
 	import { widgetStyle } from '$lib/stores/appearance.svelte.js';
+    import { currencies } from '$lib/stores/currency.svelte.js';
 	import { EllipsisVertical, Trash2 } from 'lucide-svelte';
 	import { colors } from '$lib/data.svelte.js';
 	import { quintOut } from 'svelte/easing';
@@ -84,8 +86,9 @@
 			</div>
 		</div>
 		<p>
-			<span class="text-sm text-zinc-900 dark:text-zinc-50">{Math.abs(updatedBudget.amount - spent).toFixed(2)} € {spent <= updatedBudget.amount ? 'left ' : 'over '}</span>
-			<span class="text-sm text-zinc-500">{spent <= updatedBudget.amount ? 'of ' : ''} {updatedBudget.amount.toFixed(2)} €</span>
+			<span class="text-sm text-zinc-900 dark:text-zinc-50">{Math.abs(updatedBudget.amount - spent).toFixed(2)} {currencies[$activeAccount.currency]}</span>
+			<span class="text-sm text-zinc-500">{spent <= updatedBudget.amount ? 'left ' : 'over '}</span>
+			<span class="text-sm text-zinc-500">{spent <= updatedBudget.amount ? 'of ' : ''} {updatedBudget.amount.toFixed(2)} {currencies[$activeAccount.currency]}</span>
 		</p>
 	</div>
 
@@ -163,7 +166,7 @@
                         focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400"
                         placeholder="Insert Budget Amount"
                     />
-                    <p class="text-zinc-900 dark:text-zinc-100 ms-2">€</p>
+                    <p class="text-zinc-900 dark:text-zinc-100 ms-2">{currencies[$activeAccount.currency]}</p>
                 </div>
             </div>
             

@@ -2,7 +2,10 @@
     import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance.svelte.js';
     import { groupTransactionsByCategory } from '$lib/utils.svelte.js';
     import { transactions } from '$lib/stores/transactions.svelte.js';
+    import { activeAccount } from '$lib/stores/accounts.svelte.js';
+    import { currencies } from '$lib/stores/currency.svelte.js';
     import { themeStore } from '$lib/stores/theme.svelte.js';
+    import { Triangle } from 'lucide-svelte';
     import { Chart } from 'chart.js/auto';
 
     const { pieSide } = $props();
@@ -65,7 +68,7 @@
                             label: (context) => {
                                 const label = context.label;
                                 const value = context.parsed;
-                                return `${label}: ${value.toLocaleString()} €`;
+                                return `${label}: ${value.toLocaleString()} ${currencies[$activeAccount.currency]}`;
                             }
                         }
                     }
@@ -74,8 +77,10 @@
         });
     };
 
-    const switchView = (event) => {
-        if (event.deltaY != 0 && !event.target.closest('.scroll-container')) {
+    const switchView = (e) => {
+        e.stopPropagation();
+        
+        if (e.deltaY != 0 && !e.target.closest('.scroll-container')) {
             viewIndex = 1 - viewIndex;
         }
     }
@@ -93,7 +98,15 @@
             {/if}
             
             <div class="flex flex-col justify-start h-full gap-4">
-                <h2 class="dark:text-zinc-50 text-zinc-950 font-medium">{viewIndex === 0 ? 'Income' : 'Expenses'}</h2>
+                <div class="flex flex-row items-center gap-2">
+                    {#if viewIndex === 0}
+                        <p class="dark:text-zinc-50 text-zinc-950 font-medium">Income</p>
+                        <Triangle class="size-3 text-transparent fill-green-500" />
+                    {:else}
+                        <p class="dark:text-zinc-50 text-zinc-950 font-medium">Expenses</p>
+                        <Triangle class="size-3 text-transparent fill-red-500 rotate-180" />
+                    {/if}
+                </div>
 
                 <div class="flex flex-col gap-2 justify-start overflow-y-scroll scroll-hidden scroll-container {pieSide == 'right' ? 'items-start' : 'items-end'} min-w-48">
                     {#if currentData.length > 0}

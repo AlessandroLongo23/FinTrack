@@ -1,7 +1,7 @@
 import { supabase } from '$lib/supabase.js';
 import { writable } from 'svelte/store';
-import { transactions } from './transactions.svelte.js';
-import { budgets } from './budgets.svelte.js';
+import { transactions } from '$lib/stores/transactions.svelte.js';
+import { budgets } from '$lib/stores/budgets.svelte.js';
 
 export const allTransactions = writable({});
 export const allBudgets = writable({});

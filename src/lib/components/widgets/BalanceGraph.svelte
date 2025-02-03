@@ -1,13 +1,24 @@
 <script>
-    import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance.svelte.js';
     import { transactions } from '$lib/stores/transactions.svelte.js';
+    import { activeAccount } from '$lib/stores/accounts.svelte.js';
+    import { graphState } from '$lib/stores/graphState.svelte.js';
+    import { currencies } from '$lib/stores/currency.svelte.js';
     import { monthNames } from '$lib/data.svelte.js';
     import { Chart } from 'chart.js/auto';
+    import { ArrowUp, ArrowDown, Equal } from 'lucide-svelte';
+    import { formatAmount } from '$lib/utils/format.svelte.js';
 
-    let selectedInterval = $state('Monthly');
-    let selectedMonths = $state(12);
+    let { user } = $props();
     let canvas;
     let chart;
+    let tooltipVisible = $state(false);
+    let tooltipData = $state({
+        title: '',
+        balance: 0,
+        change: 0,
+        x: 0,
+        y: 0
+    });
 
     $effect(() => {
         if ($transactions) {
@@ -16,7 +27,7 @@
     });
 
     $effect(() => {
-        if (selectedInterval || selectedMonths) {
+        if (graphState.selectedInterval || graphState.selectedMonths) {
             renderChart();
         }
     });
@@ -38,16 +49,15 @@
         }
     };
 
-    const formatDateLabel = (date, interval) => {
+    const formatDateLabel = (date, interval, isFull = false) => {
         switch (interval) {
             case 'Daily':
-                return `${date.getDate()} ${monthNames[date.getMonth()].abbr}`;
+                return isFull ? `${date.getDate()} ${monthNames[date.getMonth()].full} ${date.getFullYear()}` : `${date.getDate()} ${monthNames[date.getMonth()].abbr}`;
             case 'Weekly':
                 const weekNum = Math.floor(date.getDate() / 7) + 1;
-                return `W${weekNum} ${monthNames[date.getMonth()].abbr}`;
+                return isFull ? `W${weekNum} ${monthNames[date.getMonth()].full} ${date.getFullYear()}` : `W${weekNum} ${monthNames[date.getMonth()].abbr}`;
             case 'Monthly':
-            default:
-                return monthNames[date.getMonth()].abbr;
+                return isFull ? `${monthNames[date.getMonth()].full} ${date.getFullYear()}` : monthNames[date.getMonth()].abbr;
         }
     };
 
@@ -57,14 +67,14 @@
         
         let startDate;
         let periods;
-        if (selectedInterval === 'Daily') {
-            periods = 30 * selectedMonths;
+        if (graphState.selectedInterval === 'Daily') {
+            periods = 30 * graphState.selectedMonths;
             startDate = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (periods - 1));
-        } else if (selectedInterval === 'Weekly') {
-            periods = 4 * selectedMonths;
+        } else if (graphState.selectedInterval === 'Weekly') {
+            periods = 4 * graphState.selectedMonths;
             startDate = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((periods - 1) * 7));
         } else {
-            periods = selectedMonths;
+            periods = graphState.selectedMonths;
             startDate = new Date(today.getFullYear(), today.getMonth() - (periods - 1), 1);
         }
 
@@ -79,15 +89,15 @@
         
         for (let i = periods - 1; i >= 0; i--) {
             let date;
-            if (selectedInterval === 'Daily') {
+            if (graphState.selectedInterval === 'Daily') {
                 date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
-            } else if (selectedInterval === 'Weekly') {
+            } else if (graphState.selectedInterval === 'Weekly') {
                 date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (i * 7));
             } else {
                 date = new Date(today.getFullYear(), today.getMonth() - i, 1);
             }
             
-            const key = getDateKey(date, selectedInterval);
+            const key = getDateKey(date, graphState.selectedInterval);
             data[key] = {
                 balance: runningBalance,
                 date: date
@@ -103,7 +113,7 @@
 
         for (let transaction of periodTransactions) {
             const date = new Date(transaction.date);
-            const key = getDateKey(date, selectedInterval);
+            const key = getDateKey(date, graphState.selectedInterval);
             
             if (data[key]) {
                 runningBalance += transaction.income ? Number(transaction.amount) : -Number(transaction.amount);
@@ -130,12 +140,12 @@
         chart = new Chart(ctx, {
             type: 'line',
             data: {
-                labels: balanceData.map(d => formatDateLabel(d.date, selectedInterval)),
+                labels: balanceData.map(d => formatDateLabel(d.date, graphState.selectedInterval)),
                 datasets: [
                     {
                         label: 'Balance',
                         data: balanceData.map(d => d.balance),
-                        borderColor: '#60a5fa', // blue-400
+                        borderColor: $activeAccount.hexColor,
                         backgroundColor: (context) => {
                             const chart = context.chart;
                             const {ctx, chartArea, scales} = chart;
@@ -147,9 +157,9 @@
                             const zeroLinePosition = Math.min(1, Math.max(0, (chartArea.bottom - zeroLineY) / (chartArea.bottom - chartArea.top)));
                             
                             const gradient = ctx.createLinearGradient(0, chartArea.bottom, 0, chartArea.top);
-                            gradient.addColorStop(0, '#60a5fa30'); // blue-400/12.5% at bottom
-                            gradient.addColorStop(zeroLinePosition, '#60a5fa00'); // Transparent at zero line
-                            gradient.addColorStop(1, '#60a5fa30'); // blue-400/12.5% at top
+                            gradient.addColorStop(0, $activeAccount.hexColor + '30');
+                            gradient.addColorStop(zeroLinePosition, $activeAccount.hexColor + '00');
+                            gradient.addColorStop(1, $activeAccount.hexColor + '30');
                             
                             return gradient;
                         },
@@ -157,7 +167,7 @@
                         tension: 0.4,
                         pointRadius: balanceData.length > 50 ? 0 : 2,
                         borderWidth: 2,
-                        pointBackgroundColor: '#60a5fa'
+                        pointBackgroundColor: $activeAccount.hexColor
                     }
                 ]
             },
@@ -173,15 +183,29 @@
                         display: false
                     },
                     tooltip: {
-                        usePointStyle: true,
-                        boxWidth: 6,
-                        boxHeight: 6,
-                        callbacks: {
-                            label: (context) => {
-                                const value = context.parsed.y;
-                                return `   ${value.toLocaleString()} €`;
+                        enabled: false,
+                        position: 'nearest',
+                        external: ({ tooltip: t }) => {
+                            if (!t.opacity) {
+                                tooltipVisible = false;
+                                return;
                             }
-                        },
+
+                            const dataIndex = t.dataPoints[0].dataIndex;
+                            const currentBalance = balanceData[dataIndex].balance;
+                            const previousBalance = dataIndex > 0 ? balanceData[dataIndex - 1].balance : currentBalance;
+                            const change = currentBalance - previousBalance;
+
+                            tooltipData = {
+                                title: formatDateLabel(balanceData[dataIndex].date, graphState.selectedInterval, true),
+                                balance: currentBalance,
+                                change: change,
+                                x: t.caretX,
+                                y: -132 + t.caretY
+                            };
+
+                            tooltipVisible = true;
+                        }
                     }
                 },
                 scales: {
@@ -192,7 +216,7 @@
                         },
                         ticks: {
                             color: '#71717a', // text-zinc-500
-                            callback: (value) => `  ${value.toLocaleString()} €`,
+                            callback: (value) => `  ${value.toLocaleString()} ${currencies[$activeAccount.currency]}`,
                             stepSize: 2000
                         }
                     },
@@ -211,33 +235,50 @@
     };
 </script>
 
-<div class="flex flex-col h-full transition-all duration-500 ease-in-out gap-2">
-    <div class="flex flex-row justify-between items-center w-full mb-2">
-        <p class="{widgetTitleStyle}">Balance Graph</p>
+<div class="relative flex flex-col h-full items-end">
+    <canvas bind:this={canvas}></canvas>
 
-        <div class="flex flex-row gap-2">
-            <select
-                bind:value={selectedMonths}
-                class="px-3 py-1.5 text-sm rounded-md cursor-pointer select-none bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100"
-            >
-                <option value={3}>3 Months</option>
-                <option value={6}>6 Months</option>
-                <option value={12}>12 Months</option>
-                <option value={24}>24 Months</option>
-            </select>
+    {#if tooltipVisible}
+        <div 
+            class="absolute flex flex-col z-50 bg-background/95 min-w-52 backdrop-blur-sm border border-border rounded-lg shadow-lg transform -translate-x-1/2 transition-all duration-200 pointer-events-none"
+            style="left: {tooltipData.x}px; top: {tooltipData.y}px;"
+        >
+            <div class="p-3">
+                <p class="text-sm font-medium text-foreground">{tooltipData.title}</p>
+            </div>
 
-            <select
-                bind:value={selectedInterval}
-                class="px-3 py-1.5 text-sm rounded-md cursor-pointer select-none bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100"
-            >
-                <option value="Daily">Daily</option>
-                <option value="Weekly">Weekly</option>
-                <option value="Monthly">Monthly</option>
-            </select>
+            <hr class="w-full border-border"/>
+
+            <div class="flex flex-col gap-2 p-3">
+                <div class="flex items-center justify-between gap-4">
+                    <div class="flex items-center gap-2">
+                        <Equal class="size-2 text-zinc-500"/>
+                        <span class="text-xs text-muted-foreground">Balance</span>
+                    </div>
+
+                    <span class="text-sm font-medium {tooltipData.balance >= 0 ? 'text-green-500' : 'text-red-500'}">
+                        {@html formatAmount(tooltipData.balance, currencies[$activeAccount.currency])}
+                    </span>
+                </div>
+                <div class="flex items-center justify-between gap-4">
+                    <div class="flex items-center gap-2">
+                        {#if tooltipData.change > 0}
+                            <ArrowUp class="size-2 text-green-500"/>
+                        {:else if tooltipData.change < 0}
+                            <ArrowDown class="size-2 text-red-500"/>
+                        {:else}
+                            <Equal class="size-2 text-zinc-500"/>
+                        {/if}
+                        <span class="text-xs text-muted-foreground">Change</span>
+                    </div>
+
+                    <span class="text-sm font-medium {tooltipData.change > 0 ? 'text-green-500' : tooltipData.change < 0 ? 'text-red-500' : 'text-zinc-500'}">
+                        {tooltipData.change > 0 ? '+' : ''}{@html formatAmount(tooltipData.change, currencies[$activeAccount.currency])}
+                    </span>
+                </div>
+            </div>
+
+            <div class="absolute left-1/2 bottom-0 w-3 h-3 bg-background/95 border-b border-r border-border transform rotate-45 translate-y-1.5 -translate-x-1.5"></div>
         </div>
-    </div>
-
-    <div class="flex flex-col h-full items-end rounded-lg p-4 animate-appear {widgetStyle}">
-        <canvas bind:this={canvas}></canvas>
-    </div>
+    {/if}
 </div> 

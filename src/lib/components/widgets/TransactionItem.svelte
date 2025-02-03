@@ -1,14 +1,17 @@
 <script>
 	import { deleteTransaction, updateTransaction } from '$lib/stores/transactions.svelte.js';
-	import { currencySymbols } from '$lib/stores/currency.svelte.js';
-	import { fly, fade, blur } from 'svelte/transition';
+    import { activeAccount } from '$lib/stores/accounts.svelte.js';
+	import { currencies } from '$lib/stores/currency.svelte.js';
+	import { fly, fade } from 'svelte/transition';
+	import { Trash2, Triangle, X } from 'lucide-svelte';
 	import { supabase } from '$lib/supabase.js';
-	import { Trash2 } from 'lucide-svelte';
 	import { onMount } from 'svelte';
+	import { formatAmount } from '$lib/utils/format.svelte.js';
 
 	let { transaction } = $props();
 
-	let showModal = $state(false);
+	let isDeleteConfirmationModalOpen = $state(false);
+	let isEditModalOpen = $state(false);
 	let categories = $state([]);
 
 	let selectedSubcategories = $derived.by(() => {
@@ -16,14 +19,19 @@
 		return category?.subcategories || [];
 	});
 
-	const toggleModal = () => {
-		showModal = !showModal;
+	const toggleEditModal = () => {
+		isEditModalOpen = !isEditModalOpen;
 	}
 
-	const formatAmount = (e) => {
+	const toggleDeleteConfirmationModal = () => {
+		isDeleteConfirmationModalOpen = !isDeleteConfirmationModalOpen;
+	}
+
+	const formatAmountInput = (e) => {
 		let value = e.target.value;
 		value = value.replace(/[^\d.,]/g, '');
 		value = value.replace(',', '.');
+
 
 		const parts = value.split('.');
 		if (parts.length > 2) {
@@ -37,10 +45,16 @@
 		transaction.amount = value;
 	}
 
+	const handleSubmit = (e) => {
+		e.preventDefault();
+		updateTransaction(transaction);
+	}
+
 	onMount(async () => {
 		const { data: transactionsData } = await supabase
 			.from('transactions')
-			.select('category_name, subcategory_name');
+			.select('category_name, subcategory_name')
+			.eq('account_id', $activeAccount.id);
 
 		const categoryMap = new Map();
 		
@@ -63,49 +77,84 @@
 	});
 </script>
 
-<div class="flex flex-row justify-between gap-2 items-center w-full">
-	<button 
-		type="button"
-		class="flex flex-row justify-between gap-2 items-center dark:hover:bg-zinc-900 hover:bg-zinc-100/80 cursor-pointer px-4 py-2 transition-all duration-100 ease-in-out rounded-lg w-full"
-		onclick={toggleModal}
-	>
-		<div class="flex flex-row gap-4 justify-start items-center">
-			<div class="size-3 rounded-full" style="background-color: {transaction.hexColor ? transaction.hexColor.replace('0xff', '#') : transaction.income ? '#22c55e' : '#ef4444'}"></div>
-			<p class="font-medium text-zinc-800 dark:text-zinc-100 truncate max-w-[200px]">{transaction.title}</p>
-		</div>
-		<p 
-			class="{ transaction.income ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'} font-medium"
-		>
-			{transaction.income ? '+' : '-'}{parseFloat(transaction.amount).toFixed(2)} {currencySymbols[transaction.currency]}
+<div 
+	role="button"
+	tabindex="0"
+	onclick={toggleEditModal}
+	onkeydown={(e) => e.key === 'Enter' && toggleEditModal()}
+	class="flex flex-row justify-between items-center w-full px-4 py-3 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors duration-200 rounded-lg cursor-pointer"
+>
+	<div class="flex flex-col gap-1">
+		<p class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{transaction.title}</p>
+
+		<p class="text-xs text-zinc-500">{transaction.category_name}</p>
+	</div>
+
+	<div class="flex flex-row items-center gap-4">
+		<p class="text-sm font-medium {transaction.income ? 'text-green-500' : 'text-red-500'}">
+			{transaction.income ? '+' : '-'}{@html formatAmount(transaction.amount, currencies[$activeAccount.currency])}
 		</p>
-	</button>
+
+		<button 
+			onclick={(e) => { toggleDeleteConfirmationModal(); e.stopPropagation(); }}
+			class="size-8 flex items-center justify-center rounded-md text-zinc-500 hover:text-red-500 transition-colors"
+		>
+			<Trash2 class="size-4"/>
+		</button>
+	</div>
 </div>
 
-{#if showModal}
-	<div class="fixed inset-0 z-50 flex items-center justify-center">
-		<div transition:fade={{ duration: 200 }} class="absolute inset-0 bg-background/80">
-			<div transition:blur={{ duration: 200, amount: 16 }} class="h-full w-full"></div>
-		</div>
-		
+{#if isDeleteConfirmationModalOpen}
+	<div 
+		class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center text-zinc-900 dark:text-zinc-100"
+		transition:fade={{ duration: 200 }}
+	>
 		<div 
-			transition:fly={{ duration: 300, y: 50 }}
-			class="bg-card text-card-foreground w-full max-w-md rounded-lg border shadow-lg relative"
+			class="bg-background rounded-lg shadow-lg w-[32rem] p-6 flex flex-col gap-6"
+			transition:fly={{ y: 20, duration: 200 }}
 		>
-			<div class="flex items-center justify-between p-6 border-b">
-				<h2 class="text-lg font-semibold">Edit Transaction</h2>
-				<button onclick={async () => { await deleteTransaction(transaction); toggleModal() }} class="
-					rounded px-2 py-1 flex flex-row items-center gap-2 
+			<div class="flex flex-col gap-4">
+				<h2 class="text-lg font-medium">Delete Transaction</h2>
+				<p class="text-zinc-500">Are you sure you want to delete this transaction? This action cannot be undone.</p>
+			</div>
 
-					border border-red-600 text-red-600 dark:border-red-400 dark:text-red-400 
-					hover:bg-red-100 dark:hover:bg-red-950 transition-all duration-200 ease-in-out
-				">
-					<p class="text-sm">Delete</p>
-					<Trash2 class="size-4"/>
+			<div class="flex flex-row justify-end gap-2">
+				<button
+					onclick={toggleDeleteConfirmationModal}
+					class="px-4 py-2 rounded-md text-sm font-medium text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-900 hover:text-zinc-900 transition-colors duration-200"
+				>
+					Cancel
+				</button>
+				<button
+					onclick={() => deleteTransaction(transaction)}
+					class="px-4 py-2 rounded-md text-sm font-medium bg-red-500 text-white hover:bg-red-600 transition-colors duration-200"
+				>
+					Delete
 				</button>
 			</div>
-			
-			<form onsubmit={() => { updateTransaction(transaction); toggleModal() }} class="p-6 space-y-6">
-				<div class="space-y-2">
+		</div>
+	</div>
+{/if}
+
+{#if isEditModalOpen}
+	<div 
+		class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center text-zinc-900 dark:text-zinc-100"
+		transition:fade={{ duration: 200 }}
+
+	>
+		<div 
+			class="bg-background rounded-lg shadow-lg w-[32rem] flex flex-col"
+			transition:fly={{ y: 20, duration: 200 }}
+		>
+			<div class="flex items-center justify-between px-6 py-4 border-b">
+				<h2 class="text-lg font-semibold">Edit Transaction</h2>
+				<button onclick={toggleEditModal} class="rounded-full p-2.5 hover:bg-muted transition-colors">
+					<X class="size-4" />
+				</button>
+			</div>
+
+			<form class="flex flex-col gap-6 p-6" onsubmit={handleSubmit}>
+				<div class="flex flex-col gap-2">
 					<label class="text-sm font-medium" for="title">Title</label>
 					<input 
 						type="text" 
@@ -119,20 +168,22 @@
 				<div class="flex flex-row gap-4">
 					<div class="flex flex-col gap-2">
 						<label class="text-sm font-medium">Type</label>
-						<div class="flex flex-row items-center gap-1 p-1 bg-muted rounded-lg">
+						<div class="flex flex-row gap-2 bg-zinc-100 p-1 rounded-md">
 							<button 
 								type="button"
 								onclick={() => transaction.income = false}
-								class="px-4 py-2 rounded-md text-sm font-medium transition-colors {!transaction.income ? 'bg-background shadow-sm' : 'hover:bg-background/50'}"
+								class="flex flex-row gap-2 items-center px-4 py-2 rounded-md text-sm font-medium transition-colors {!transaction.income ? 'bg-background shadow-sm' : 'hover:bg-background/50'}"
 							>
 								Expense
+								<Triangle class="size-3 rotate-180 text-transparent fill-red-500" />
 							</button>
 							<button 
 								type="button"
 								onclick={() => transaction.income = true}
-								class="px-4 py-2 rounded-md text-sm font-medium transition-colors {transaction.income ? 'bg-background shadow-sm' : 'hover:bg-background/50'}"
+								class="flex flex-row gap-2  items-center px-4 py-2 rounded-md text-sm font-medium transition-colors {transaction.income ? 'bg-background shadow-sm' : 'hover:bg-background/50'}"
 							>
 								Income
+								<Triangle class="size-3 text-transparent fill-green-500" />
 							</button>
 						</div>
 					</div>
@@ -145,11 +196,11 @@
 								inputmode="decimal"
 								id="amount"
 								value={transaction.amount}
-								oninput={formatAmount}
+								oninput={formatAmountInput}
 								required
 								class="w-full px-3 py-2 text-right bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
 							/>
-							<p class="ms-2 font-medium">{currencySymbols[transaction.currency]}</p>
+							<p class="ms-2 font-medium">{currencies[$activeAccount.currency]}</p>
 						</div>
 					</div>
 				</div>
@@ -179,35 +230,34 @@
 						</select>
 					</div>
 
-					{#if selectedSubcategories.length > 0}
-						<div class="space-y-2 w-full">
-							<label class="text-sm font-medium" for="subcategory">Subcategory</label>
-							<select 
-								id="subcategory"
-								bind:value={transaction.subcategory_name}
-								class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
-							>
-								{#each selectedSubcategories as subcategory}
-									<option value={subcategory}>{subcategory}</option>
-								{/each}
-							</select>
-						</div>
-					{/if}
+					<div class="space-y-2 w-full">
+						<label class="text-sm font-medium" for="subcategory">Subcategory</label>
+						<select 
+							id="subcategory"
+							bind:value={transaction.subcategory_name}
+							class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
+						>
+							<option value={null}>None</option>
+							{#each selectedSubcategories as subcategory}
+								<option value={subcategory}>{subcategory}</option>
+							{/each}
+						</select>
+					</div>
 				</div>
 
-				<div class="flex justify-end gap-2 mt-6">
+				<div class="flex flex-row justify-end gap-2 text-sm font-medium [&_*]:transition-all [&_*]:duration-200">
 					<button 
 						type="button"
-						class="px-4 py-2 text-sm font-medium hover:bg-muted rounded-md transition-colors"
-						onclick={toggleModal}
+						onclick={toggleEditModal}
+						class="px-4 py-2 rounded-md text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-900"
 					>
 						Cancel
 					</button>
 					<button 
 						type="submit"
-						class="px-4 py-2 text-sm font-medium text-primary-foreground bg-primary hover:bg-primary/90 rounded-md transition-colors"
+						class="px-4 py-2 rounded-md text-zinc-50 bg-indigo-500 hover:bg-indigo-600 dark:hover:bg-indigo-400"
 					>
-						Save Changes
+						Save
 					</button>
 				</div>
 			</form>
