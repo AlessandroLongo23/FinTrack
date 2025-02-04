@@ -237,7 +237,7 @@
     
     {#if tooltipVisible}
         <div 
-            class="absolute flex flex-col z-50 bg-background/95 min-w-52 backdrop-blur-sm border border-border rounded-lg shadow-lg transform -translate-x-1/2 transition-all duration-200 pointer-events-none"
+            class="absolute flex flex-col z-50 bg-zinc-100 dark:bg-zinc-900 min-w-52 backdrop-blur-sm border border-border rounded-lg shadow-lg transform -translate-x-1/2 transition-all duration-200 pointer-events-none"
             style="left: {tooltipData.x}px; top: {tooltipData.y}px;"
         >
             <div class="p-3">
@@ -249,7 +249,7 @@
             <div class="flex flex-col gap-2 p-3">
                 <div class="flex items-center justify-between gap-4">
                     <div class="flex items-center gap-2">
-                        <Triangle class="size-2 text-transparent fill-green-500"/>
+                        <Triangle class="size-3 text-transparent fill-green-500"/>
                         <span class="text-xs text-muted-foreground">Income</span>
                     </div>
 
@@ -260,7 +260,7 @@
 
                 <div class="flex items-center justify-between gap-4">
                     <div class="flex items-center gap-2">
-                        <Triangle class="size-2 text-transparent fill-red-500 rotate-180"/>
+                        <Triangle class="size-3 text-transparent fill-red-500 rotate-180"/>
                         <span class="text-xs text-muted-foreground">Expenses</span>
                     </div>
 
@@ -275,16 +275,17 @@
             <div class="flex flex-col gap-2 p-3">
                 <div class="flex items-center justify-between gap-4">
                     <div class="flex items-center gap-2">
-                        <Equal class="size-2 text-zinc-500"/>
+                        <Equal class="size-3 text-zinc-900 dark:text-zinc-100"/>
                         <span class="text-xs text-muted-foreground">Net</span>
                     </div>
+
                     <span class="text-sm font-medium {tooltipData.income - tooltipData.expense >= 0 ? 'text-green-500' : 'text-red-500'}">
                         {@html formatAmount(tooltipData.income - tooltipData.expense, currencies[$activeAccount.currency])}
                     </span>
                 </div>
             </div>
 
-            <div class="absolute left-1/2 bottom-0 w-3 h-3 bg-background/95 border-b border-r border-border transform rotate-45 translate-y-1.5 -translate-x-1.5"></div>
+            <div class="absolute left-1/2 bottom-0 w-3 h-3 bg-zinc-100 dark:bg-zinc-900 border-b border-r border-border transform rotate-45 translate-y-1.5 -translate-x-1.5"></div>
         </div>
     {/if}
 </div> 

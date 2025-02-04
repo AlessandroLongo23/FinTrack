@@ -10,14 +10,37 @@ export const loadAccounts = async (user_id) => {
     const { data, error } = await supabase
         .from('accounts')
         .select('*')
-        .eq('user_id', user_id);
+        .eq('user_id', user_id)
+        .order('order', { ascending: true });
 
     if (error) {
         console.error('Error fetching accounts:', error);
         notificationPopup.error('Error fetching accounts!');
+        return;
     }
 
     accounts.set(data);
+}
+
+export const reorderAccounts = async (items) => {
+    try {
+        const updates = items.map((account, index) => ({
+            id: account.id,
+            order: index
+        }));
+
+        const { error } = await supabase
+            .from('accounts')
+            .upsert(updates, { onConflict: 'id' });
+
+        if (error) throw error;
+
+        accounts.set(items);
+        notificationPopup.success('Account order updated!');
+    } catch (error) {
+        console.error('Error updating account order:', error);
+        notificationPopup.error('Error updating account order!');
+    }
 }
 
 export const initializeAccounts = async (user) => {
@@ -27,14 +50,11 @@ export const initializeAccounts = async (user) => {
         let accountsList;
         accounts.subscribe(value => {
             accountsList = value;
-        });
+        })();
 
         if (accountsList?.length > 0) {
-            const accountWithHighestBalance = accountsList.reduce((prev, curr) => {
-                return Math.abs(prev.balance || 0) > Math.abs(curr.balance || 0) ? prev : curr;
-            });
-            activeAccount.set(accountWithHighestBalance);
-            switchActiveAccountData(accountWithHighestBalance.id);
+            activeAccount.set(accountsList[0]);
+            switchActiveAccountData(accountsList[0].id);
         }
     } catch (error) {
         console.error(error);
@@ -44,6 +64,13 @@ export const initializeAccounts = async (user) => {
 
 export const addAccount = async (account, user) => {
     try {
+        let currentAccounts;
+        accounts.subscribe(value => {
+            currentAccounts = value;
+        })();
+
+        const order = currentAccounts.length;
+
         let { data, error } = await supabase
             .from('accounts')
             .insert({
@@ -51,6 +78,8 @@ export const addAccount = async (account, user) => {
                 name: account.name,
                 type: account.type,
                 hexColor: account.hexColor,
+                currency: account.currency,
+                order: order
             })
             .select();
 

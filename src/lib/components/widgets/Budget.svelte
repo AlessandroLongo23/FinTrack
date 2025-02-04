@@ -2,7 +2,6 @@
 	import { updateBudget, deleteBudget, budgets } from '$lib/stores/budgets.svelte.js';
 	import { transactions } from '$lib/stores/transactions.svelte.js';
     import { activeAccount } from '$lib/stores/accounts.svelte.js';
-	import { widgetStyle } from '$lib/stores/appearance.svelte.js';
     import { currencies } from '$lib/stores/currency.svelte.js';
 	import { EllipsisVertical, Trash2 } from 'lucide-svelte';
 	import { colors } from '$lib/data.svelte.js';
@@ -71,7 +70,7 @@
     }
 </script>
 
-<button onclick={toggleBudget} class="rounded-lg p-6 cursor-pointer {widgetStyle}">
+<button onclick={toggleBudget} class="rounded-lg w-full p-6 cursor-pointer border">
 	<div class="flex items-center justify-between mb-2">
 		<div class="flex items-center gap-2">
 			<div class={'h-2 w-2 rounded-full'} style="background-color: {updatedBudget.hexColor}"></div>

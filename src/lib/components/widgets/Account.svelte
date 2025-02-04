@@ -94,7 +94,7 @@
     onclick={switchAccount}
     onkeydown={(e) => e.key === 'Enter' && switchAccount(e)}
     type="button"
-    class="flex flex-row rounded-lg animate-appear border cursor-pointer bg-zinc-50 dark:bg-zinc-900"
+    class="flex flex-row w-full rounded-lg animate-appear border cursor-pointer bg-zinc-50 dark:bg-zinc-900"
 >
     <div class="{currentAccount.id === $activeAccount.id ? 'w-[8px]' : 'w-0'} h-full transition-all duration-200 rounded-l-lg" style="background-color: {currentAccount.hexColor};"></div>
 

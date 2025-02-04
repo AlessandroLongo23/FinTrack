@@ -18,7 +18,13 @@
     let data = $state([]);
 
     let pieData = $derived.by(() => {
-        return views.map(view => data.filter(transaction => transaction.income && view === 'income' || !transaction.income && view === 'expense'));
+        return views.map(view => {
+            const filtered = data.filter(transaction => 
+                transaction.income && view === 'income' || 
+                !transaction.income && view === 'expense'
+            );
+            return filtered.sort((a, b) => Math.abs(b.total) - Math.abs(a.total));
+        });
     });
 
     let currentData = $derived(pieData[viewIndex]);
@@ -98,14 +104,6 @@
             }
         });
     };
-
-    const switchView = (e) => {
-        e.stopPropagation();
-        
-        if (e.deltaY != 0 && !e.target.closest('.scroll-container')) {
-            viewIndex = 1 - viewIndex;
-        }
-    }
 </script>
 
 <div class="flex flex-col h-full transition-all duration-500 ease-in-out {widgetStyle}">

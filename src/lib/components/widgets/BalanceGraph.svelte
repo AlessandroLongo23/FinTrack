@@ -240,7 +240,7 @@
 
     {#if tooltipVisible}
         <div 
-            class="absolute flex flex-col z-50 bg-background/95 min-w-52 backdrop-blur-sm border border-border rounded-lg shadow-lg transform -translate-x-1/2 transition-all duration-200 pointer-events-none"
+            class="absolute flex flex-col z-50 bg-zinc-100 dark:bg-zinc-900 min-w-52 backdrop-blur-sm border border-border rounded-lg shadow-lg transform -translate-x-1/2 transition-all duration-200 pointer-events-none"
             style="left: {tooltipData.x}px; top: {tooltipData.y}px;"
         >
             <div class="p-3">
@@ -252,7 +252,7 @@
             <div class="flex flex-col gap-2 p-3">
                 <div class="flex items-center justify-between gap-4">
                     <div class="flex items-center gap-2">
-                        <Equal class="size-2 text-zinc-500"/>
+                        <Equal class="size-3 text-zinc-900 dark:text-zinc-100"/>
                         <span class="text-xs text-muted-foreground">Balance</span>
                     </div>
 
@@ -260,14 +260,15 @@
                         {@html formatAmount(tooltipData.balance, currencies[$activeAccount.currency])}
                     </span>
                 </div>
+                
                 <div class="flex items-center justify-between gap-4">
                     <div class="flex items-center gap-2">
                         {#if tooltipData.change > 0}
-                            <ArrowUp class="size-2 text-green-500"/>
+                            <ArrowUp class="size-3 text-green-500"/>
                         {:else if tooltipData.change < 0}
-                            <ArrowDown class="size-2 text-red-500"/>
+                            <ArrowDown class="size-3 text-red-500"/>
                         {:else}
-                            <Equal class="size-2 text-zinc-500"/>
+                            <Equal class="size-3 text-zinc-900 dark:text-zinc-100"/>
                         {/if}
                         <span class="text-xs text-muted-foreground">Change</span>
                     </div>
@@ -278,7 +279,7 @@
                 </div>
             </div>
 
-            <div class="absolute left-1/2 bottom-0 w-3 h-3 bg-background/95 border-b border-r border-border transform rotate-45 translate-y-1.5 -translate-x-1.5"></div>
+            <div class="absolute left-1/2 bottom-0 w-3 h-3 bg-zinc-100 dark:bg-zinc-900 border-b border-r border-border transform rotate-45 translate-y-1.5 -translate-x-1.5"></div>
         </div>
     {/if}
 </div> 

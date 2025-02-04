@@ -1,15 +1,32 @@
 <script>
     import { widgetTitleStyle, widgetStyle, colors } from '$lib/stores/appearance.svelte.js';
-    import { accounts, addAccount } from '$lib/stores/accounts.svelte.js';
-    import { fade, scale, blur, fly } from 'svelte/transition';
+    import { accounts, addAccount, reorderAccounts } from '$lib/stores/accounts.svelte.js';
+    import { fade, scale, fly } from 'svelte/transition';
     import { Plus, X, CreditCard } from 'lucide-svelte';
+    import { dndzone } from 'svelte-dnd-action';
     import { quintOut } from 'svelte/easing';
  
     import Account from '$lib/components/widgets/Account.svelte';
 
     let { user } = $props();
     
-    let sortedAccounts = $derived([...$accounts].sort((a, b) => Math.abs(b.balance) - Math.abs(a.balance)));
+    let items = $state([]);
+
+    $effect(() => {
+        items = $accounts.map(account => ({
+            id: account.id,
+            ...account
+        }));
+    });
+
+    function handleDndConsider(e) {
+        items = e.detail.items;
+    }
+
+    function handleDndFinalize(e) {
+        items = e.detail.items;
+        reorderAccounts(items);
+    }
 
     let isModalOpen = $state(false);
     let showColorPicker = $state(false);
@@ -66,9 +83,16 @@
         </button>
     </div>
 
-    <div class="flex flex-col gap-4 flex-1 min-h-0 overflow-y-auto scroll-hidden p-4">
-        {#each sortedAccounts as account}
-            <Account account={account}/>
+    <div 
+        class="flex flex-col gap-4 flex-1 min-h-0 overflow-y-auto scroll-hidden p-4"
+        use:dndzone={{items, flipDurationMs: 300}}
+        onconsider={handleDndConsider}
+        onfinalize={handleDndFinalize}
+    >
+        {#each items as account (account.id)}
+            <div class="touch-none">
+                <Account {account} />
+            </div>
         {/each}
     </div>
 </div>

@@ -48,7 +48,6 @@ export const addBudget = async (budget, accountId) => {
         console.error(error);
         notificationPopup.error('Error adding budget!');
     }
-
 }
 
 export const deleteBudget = async (budget) => {
@@ -105,3 +104,26 @@ export const updateBudget = async (budget) => {
         notificationPopup.error('Error updating budget!');
     }
 }
+
+export const reorderBudgets = async (reorderedBudgets) => {
+    try {
+        budgets.set(reorderedBudgets);
+
+        const { error } = await supabase
+            .from('budgets')
+            .upsert(
+                reorderedBudgets.map((budget, index) => ({
+                    id: budget.id,
+                    order: index
+                }))
+            );
+
+        if (error) {
+            console.error('Error updating budget order:', error);
+            notificationPopup.error('Error updating budget order!');
+        }
+    } catch (error) {
+        console.error('Error reordering budgets:', error);
+        notificationPopup.error('Error reordering budgets!');
+    }
+};
