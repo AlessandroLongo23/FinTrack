@@ -2,9 +2,10 @@
     import { exchangeRates, fetchExchangeRates } from '$lib/stores/exchangeRates.svelte.js';
     import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance.svelte.js';
     import { currencies } from '$lib/stores/currency.svelte.js';
-    import { accounts } from '$lib/stores/accounts.svelte.js';
-    import { onMount } from 'svelte';
     import { formatAmount } from '$lib/utils/format.svelte.js';
+    import { accounts } from '$lib/stores/accounts.svelte.js';
+    import { Coins } from 'lucide-svelte';
+    import { onMount } from 'svelte';
 
     let totalWorth = $state(0);
     let baseCurrency = $state('EUR');
@@ -33,11 +34,15 @@
 </script>
 
 <div class="flex flex-col transition-all duration-500 ease-in-out {widgetStyle}">
-    <div class="flex flex-row justify-between items-center p-4 border-b">
-        <p class="{widgetTitleStyle}">Total Worth</p>
+    <div class="flex flex-row justify-between items-center p-3 border-b">
+        <div class="flex flex-row items-center gap-2 ps-2">
+            <Coins class="size-5 text-zinc-900 dark:text-zinc-100" />
+            <p class="{widgetTitleStyle}">Total Worth</p>
+        </div>
+        
         <select
             bind:value={baseCurrency}
-            class="px-3 text-sm rounded-md cursor-pointer select-none bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100"
+            class="px-4 py-2 text-sm rounded-md cursor-pointer select-none bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100"
         >
             {#each Object.keys(currencies) as currency}
                 <option value={currency}>{currency}</option>

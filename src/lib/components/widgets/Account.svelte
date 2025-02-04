@@ -83,10 +83,16 @@
         await editAccount(updatedAccount);
         closeModal();
     }
+
+    const handleDelete = async () => {
+        await deleteAccount(currentAccount.id);
+        closeModal();
+    }
 </script>
 
 <button 
     onclick={switchAccount}
+
     onkeydown={(e) => e.key === 'Enter' && switchAccount(e)}
     type="button"
     class="
@@ -223,18 +229,31 @@
                     </div>
                 </div>
 
-                <button
-                    onclick={handleSave}
-                    disabled={!editableAccount.name || !editableAccount.type || !editableAccount.hexColor}
-                    class="inline-flex w-full items-center justify-center rounded-lg h-10 px-4 py-2 text-sm font-medium 
-                    bg-zinc-900 dark:bg-zinc-50 text-zinc-50 dark:text-zinc-900
-                    hover:bg-zinc-800 dark:hover:bg-zinc-200
-                    transition-colors focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400
-                    disabled:pointer-events-none disabled:opacity-50"
-                >
-                    Save Changes
-                </button>
+                <div class="flex flex-row gap-4">
+                    <button
+                        onclick={handleDelete}
+                        class="inline-flex w-full items-center justify-center rounded-lg h-10 px-4 py-2 text-sm font-medium 
+                        bg-red-500 text-zinc-50 hover:bg-red-600
+                        transition-colors focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400
+                        disabled:pointer-events-none disabled:opacity-50"
+                    >
+                        Delete Account
+                    </button>
+
+                    <button
+                        onclick={handleSave}
+                        disabled={!editableAccount.name || !editableAccount.type || !editableAccount.hexColor}
+                        class="inline-flex w-full items-center justify-center rounded-lg h-10 px-4 py-2 text-sm font-medium 
+                        bg-zinc-900 dark:bg-zinc-50 text-zinc-50 dark:text-zinc-900
+                        hover:bg-zinc-800 dark:hover:bg-zinc-200
+                        transition-colors focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400
+                        disabled:pointer-events-none disabled:opacity-50"
+                    >
+                        Save Changes
+                    </button>
+                </div>
             </div>
         </div>
     </div>
+
 {/if}

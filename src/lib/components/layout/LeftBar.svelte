@@ -1,22 +1,23 @@
 <script>
-    import { LayoutDashboard, Wallet, CalendarSync, TrendingUpDown, Book, Newspaper, Settings, PiggyBank, ChartPie } from 'lucide-svelte';
+    import * as ls from 'lucide-svelte';
     import { isHovering, widgetStyle } from '$lib/stores/appearance.svelte.js';
 
     import NavigationButton from '$lib/components/NavigationButton.svelte';
 
     let tabs = $state([
-        { text: 'Dashboard', href: '/private/dashboard', pageicon: LayoutDashboard },
-        { text: 'Wallet', href: '/private/wallet', pageicon: Wallet },
-        { text: 'Subscriptions', href: '/private/subscriptions', pageicon: CalendarSync },
-        { text: 'Categories', href: '/private/categories', pageicon: ChartPie },
-        { text: 'Budgets', href: '/private/budgets', pageicon: PiggyBank },
+        { text: 'Dashboard', href: '/private/dashboard', pageicon: ls.LayoutDashboard },
+        { text: 'Wallet', href: '/private/wallet', pageicon: ls.Wallet },
+        { text: 'Transactions', href: '/private/transactions', pageicon: ls.List },
+        { text: 'Subscriptions', href: '/private/subscriptions', pageicon: ls.CalendarSync },
+        { text: 'Categories', href: '/private/categories', pageicon: ls.ChartPie },
+        { text: 'Budgets', href: '/private/budgets', pageicon: ls.PiggyBank },
     ]);
 </script>
 
 <div 
     role='button'
     tabindex='0'
-    class="absolute top-0 left-0 h-full {$isHovering ? 'w-52' : 'w-16'} flex flex-col justify-between p-2 transition-all duration-200 ease-out {widgetStyle}"
+    class="absolute top-0 left-0 h-full {$isHovering ? 'w-52' : 'w-16'} flex flex-col justify-between p-2 transition-all duration-300 ease-in-out {widgetStyle} !rounded-none"
     onmouseenter={() => $isHovering = true}
     onmouseleave={() => $isHovering = false}
 >
@@ -27,7 +28,7 @@
     </div>
 
     <div class="flex flex-col gap-4 w-full">
-        <NavigationButton href="/private/settings" text="Settings" pageicon={Settings}/>
+        <NavigationButton href="/private/settings" text="Settings" pageicon={ls.Settings}/>
     </div>
 </div>
 

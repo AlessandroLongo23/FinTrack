@@ -5,9 +5,9 @@
     import { activeAccount } from '$lib/stores/accounts.svelte.js';
     import { currencies } from '$lib/stores/currency.svelte.js';
     import { themeStore } from '$lib/stores/theme.svelte.js';
-    import { Triangle } from 'lucide-svelte';
+    import { ChartPie, Triangle } from 'lucide-svelte';
     import { Chart } from 'chart.js/auto';
-
+    
     const { pieSide } = $props();
 
     let canvas = $state(null);
@@ -86,10 +86,33 @@
     }
 </script>
 
-<div class="flex flex-col h-full transition-all duration-500 ease-in-out">
-    <p class="{widgetTitleStyle}">Categories</p>
+<div class="flex flex-col h-full transition-all duration-500 ease-in-out {widgetStyle}">
+    <div class="flex flex-row items-center justify-between p-2 border-b">
+        <div class="flex flex-row items-center gap-2 ps-4">
+            <ChartPie class="size-5 text-zinc-900 dark:text-zinc-100" />
+            <p class="{widgetTitleStyle}">Categories</p>
+        </div>
 
-    <div onmousewheel={e => switchView(e)} class="relative flex flex-row items-center overflow-hidden p-12 w-full h-full transition duration-200 {pieSide === 'left' ? 'justify-start' : 'justify-end'} {widgetStyle}">
+        <div class="flex flex-row items-center gap-2 bg-zinc-100 dark:bg-zinc-900 rounded-md p-1">
+            <button 
+                class="flex flex-row items-center gap-2 cursor-pointer transition-all duration-200 ease-in-out {viewIndex == 0 ? 'dark:bg-zinc-925 bg-zinc-50' : ''} rounded-md px-4 py-2" 
+                onclick={() => viewIndex = 0}
+            >
+                <p class="text-sm dark:text-zinc-50 text-zinc-950 font-medium">Income</p>
+                <Triangle class="size-3 text-transparent fill-green-500" />
+            </button>
+
+            <button 
+                class="flex flex-row items-center gap-2 cursor-pointer transition-all duration-200 ease-in-out {viewIndex == 1 ? 'dark:bg-zinc-925 bg-zinc-50' : ''} rounded-md px-4 py-2" 
+                onclick={() => viewIndex = 1}
+            >
+                <p class="text-sm dark:text-zinc-50 text-zinc-950 font-medium">Expenses</p>
+                <Triangle class="size-3 text-transparent fill-red-500 rotate-180" />
+            </button>
+        </div>
+    </div>
+
+    <div class="relative flex flex-row items-center overflow-hidden p-6 w-full h-full transition duration-200 {pieSide === 'left' ? 'justify-start' : 'justify-end'}">
         <div class="flex flex-row justify-evenly items-center w-full h-full transition-all duration-500 ease-in-out">
             {#if pieSide === 'left'}
                 <div class="w-48 h-48">
@@ -98,16 +121,6 @@
             {/if}
             
             <div class="flex flex-col justify-start h-full gap-4">
-                <div class="flex flex-row items-center gap-2">
-                    {#if viewIndex === 0}
-                        <p class="dark:text-zinc-50 text-zinc-950 font-medium">Income</p>
-                        <Triangle class="size-3 text-transparent fill-green-500" />
-                    {:else}
-                        <p class="dark:text-zinc-50 text-zinc-950 font-medium">Expenses</p>
-                        <Triangle class="size-3 text-transparent fill-red-500 rotate-180" />
-                    {/if}
-                </div>
-
                 <div class="flex flex-col gap-2 justify-start overflow-y-scroll scroll-hidden scroll-container {pieSide == 'right' ? 'items-start' : 'items-end'} min-w-48">
                     {#if currentData.length > 0}
                         {#each currentData.sort((a, b) => Math.abs(b.total) - Math.abs(a.total)) as data, i}
@@ -144,11 +157,6 @@
                     <canvas bind:this={canvas}></canvas>
                 </div>
             {/if}
-        </div>
-
-        <div class="absolute bottom-4 left-1/2 -translate-x-1/2 flex flex-row gap-3 items-center">
-            <button onclick={() => viewIndex = 1} aria-label='expense' class="size-2 {viewIndex == 1 ? 'dark:bg-zinc-50 bg-zinc-950' : 'dark:bg-zinc-50/25 bg-zinc-950/25'} rounded-full transition-all duration-200 ease-in-out"></button>
-            <button onclick={() => viewIndex = 0} aria-label='income' class="size-2 {viewIndex == 0 ? 'dark:bg-zinc-50 bg-zinc-950' : 'dark:bg-zinc-50/25 bg-zinc-950/25'} rounded-full transition-all duration-200 ease-in-out"></button>
         </div>
     </div>
 </div>

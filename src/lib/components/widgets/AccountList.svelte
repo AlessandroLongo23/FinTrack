@@ -2,7 +2,7 @@
     import { widgetTitleStyle, widgetStyle, colors } from '$lib/stores/appearance.svelte.js';
     import { accounts, addAccount } from '$lib/stores/accounts.svelte.js';
     import { fade, scale, blur, fly } from 'svelte/transition';
-    import { Plus, X } from 'lucide-svelte';
+    import { Plus, X, CreditCard } from 'lucide-svelte';
     import { quintOut } from 'svelte/easing';
  
     import Account from '$lib/components/widgets/Account.svelte';
@@ -54,9 +54,13 @@
 </script>
 
 <div class="flex flex-col h-full transition-all duration-500 ease-in-out {widgetStyle}">
-    <div class="flex flex-row justify-between items-center p-4 border-b flex-none">
-        <p class="{widgetTitleStyle}">Accounts</p>
-        <button onclick={toggleModal} class="flex flex-row items-center gap-2 rounded-md text-zinc-900 dark:text-zinc-100 hover:bg-zinc-100 p-2 transition-colors">
+    <div class="flex flex-row items-center justify-between p-3 border-b">
+        <div class="flex flex-row items-center gap-2 ps-2">
+            <CreditCard class="w-5 h-5 {widgetTitleStyle}" />
+            <p class="{widgetTitleStyle}">Accounts</p>
+        </div>
+
+        <button onclick={toggleModal} class="flex flex-row items-center gap-2 px-4 py-2 rounded-md text-zinc-900 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors">
             <Plus class="size-4" />
             <p class="text-sm font-medium">Add New</p>
         </button>
@@ -68,7 +72,6 @@
         {/each}
     </div>
 </div>
-
 
 {#if isModalOpen}
     <div 
