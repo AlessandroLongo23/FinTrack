@@ -1,3 +1,4 @@
+import { switchActiveAccountData } from '$lib/stores/accountData.svelte.js';
 import { notificationPopup } from '$lib/stores/notificationPopup';
 import { supabase } from '$lib/supabase.js';
 import { writable } from 'svelte/store';
@@ -29,7 +30,11 @@ export const initializeAccounts = async (user) => {
         });
 
         if (accountsList?.length > 0) {
-            activeAccount.set(accountsList[0]); 
+            const accountWithHighestBalance = accountsList.reduce((prev, curr) => {
+                return Math.abs(prev.balance || 0) > Math.abs(curr.balance || 0) ? prev : curr;
+            });
+            activeAccount.set(accountWithHighestBalance);
+            switchActiveAccountData(accountWithHighestBalance.id);
         }
     } catch (error) {
         console.error(error);

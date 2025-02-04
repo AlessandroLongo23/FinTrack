@@ -66,7 +66,7 @@
         </button>
     </div>
 
-    <div class="flex flex-col gap-2 flex-1 min-h-0 overflow-y-auto scroll-hidden p-4">
+    <div class="flex flex-col gap-4 flex-1 min-h-0 overflow-y-auto scroll-hidden p-4">
         {#each sortedAccounts as account}
             <Account account={account}/>
         {/each}

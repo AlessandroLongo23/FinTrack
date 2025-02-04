@@ -2,9 +2,9 @@
     import { activeAccount, accounts, editAccount } from '$lib/stores/accounts.svelte.js';
     import { Landmark, TabletSmartphone, EllipsisVertical, X } from 'lucide-svelte';
     import { switchActiveAccountData } from '$lib/stores/accountData.svelte.js';
-    import { widgetStyle, colors } from '$lib/stores/appearance.svelte.js';
     import { currencies } from '$lib/stores/currency.svelte.js';
     import { formatAmount } from '$lib/utils/format.svelte.js';
+    import { colors } from '$lib/stores/appearance.svelte.js';
     import { fade, scale, fly } from 'svelte/transition';
     import { quintOut } from 'svelte/easing';
 
@@ -92,53 +92,51 @@
 
 <button 
     onclick={switchAccount}
-
     onkeydown={(e) => e.key === 'Enter' && switchAccount(e)}
     type="button"
-    class="
-        flex flex-col items-start gap-2 p-4 m-1 rounded-lg transition-all duration-200 animate-appear border
-        cursor-pointer bg-zinc-50 dark:bg-zinc-900
-    "
-    style="border-left: {currentAccount.id === $activeAccount.id ? '8px' : '0px'} solid {currentAccount.hexColor};"
+    class="flex flex-row rounded-lg animate-appear border cursor-pointer bg-zinc-50 dark:bg-zinc-900"
 >
-    <div class="flex items-center justify-between w-full">
-        <div class="flex flex-row items-center gap-2">
-            <p class="text-lg font-semibold text-zinc-900 dark:text-zinc-100 ">{currentAccount.name}</p>
+    <div class="{currentAccount.id === $activeAccount.id ? 'w-[8px]' : 'w-0'} h-full transition-all duration-200 rounded-l-lg" style="background-color: {currentAccount.hexColor};"></div>
+
+    <div class="flex flex-col items-start gap-2 w-full p-4">
+        <div class="flex items-center justify-between w-full">
+            <div class="flex flex-row items-center gap-2">
+                <p class="text-lg font-semibold text-zinc-900 dark:text-zinc-100 ">{currentAccount.name}</p>
+            </div>
+
+            <div 
+                role="button"
+                tabindex="0"
+                onclick={openEditModal}
+                onkeydown={(e) => e.key === 'Enter' && openEditModal(e)}
+                class="rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+            >
+                <EllipsisVertical class="size-6 text-zinc-900 dark:text-zinc-100 p-1"/>
+            </div>
+        </div>
+        
+        <div class="flex flex-row items-center gap-2 rounded-full px-3 py-1" style="
+            border: {currentAccount.id === $activeAccount.id ? currentAccount.hexColor : 'rgb(113 113 122)'} 1px solid;
+            background-color: {currentAccount.id === $activeAccount.id ? currentAccount.hexColor : 'rgb(113 113 122)'}10;
+        ">
+            {#if currentAccount.type === 'Bank'}
+                <Landmark class="size-3" style="color: {currentAccount.id === $activeAccount.id ? currentAccount.hexColor : 'rgb(113 113 122)'}"/>
+            {/if}
+            {#if currentAccount.type === 'Mobile'}
+                <TabletSmartphone class="size-3" style="color: {currentAccount.id === $activeAccount.id ? currentAccount.hexColor : 'rgb(113 113 122)'}"/>
+            {/if}
+            <p class="text-xs" style="color: {currentAccount.id === $activeAccount.id ? currentAccount.hexColor : 'rgb(113 113 122)'}">{currentAccount.type}</p>
         </div>
 
-        <div 
-            role="button"
-            tabindex="0"
-            onclick={openEditModal}
-            onkeydown={(e) => e.key === 'Enter' && openEditModal(e)}
-            class="rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
-        >
-            <EllipsisVertical class="size-6 text-zinc-900 dark:text-zinc-100 p-1"/>
-        </div>
+        <p class="w-full text-right text-xl font-bold dark:text-zinc-50 text-zinc-900">{@html formatAmount(account.balance, currencies[currentAccount.currency])}</p>
     </div>
-    
-    <div class="flex flex-row items-center gap-2 rounded-full px-3 py-1" style="
-        border: {currentAccount.id === $activeAccount.id ? currentAccount.hexColor : 'rgb(113 113 122)'} 1px solid;
-        background-color: {currentAccount.id === $activeAccount.id ? currentAccount.hexColor : 'rgb(113 113 122)'}10;
-    ">
-        {#if currentAccount.type === 'Bank'}
-            <Landmark class="size-3" style="color: {currentAccount.id === $activeAccount.id ? currentAccount.hexColor : 'rgb(113 113 122)'}"/>
-        {/if}
-        {#if currentAccount.type === 'Mobile'}
-            <TabletSmartphone class="size-3" style="color: {currentAccount.id === $activeAccount.id ? currentAccount.hexColor : 'rgb(113 113 122)'}"/>
-        {/if}
-        <p class="text-xs" style="color: {currentAccount.id === $activeAccount.id ? currentAccount.hexColor : 'rgb(113 113 122)'}">{currentAccount.type}</p>
-    </div>
-
-    <p class="w-full text-right text-xl font-bold dark:text-zinc-50 text-zinc-900">{@html formatAmount(account.balance, currencies[currentAccount.currency])}</p>
 </button>
 
-
 {#if isModalOpen}
-    <div class="fixed inset-0 z-50 flex items-center justify-center">
-        <div transition:fade={{ duration: 200 }} class="absolute inset-0 bg-background/80">
-            <div transition:blur={{ duration: 200, amount: 16 }} class="h-full w-full"></div>
-        </div>
+    <div 
+        class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center text-zinc-900 dark:text-zinc-100"
+        transition:fade={{ duration: 200 }}
+    >
         
         <div 
             transition:fly={{ duration: 300, y: 50 }}
