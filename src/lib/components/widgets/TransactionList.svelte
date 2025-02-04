@@ -126,7 +126,7 @@
     <div class="flex flex-row items-center justify-between p-3 border-b">
         <div class="flex flex-row items-center gap-2 ps-2">
             <List class="w-5 h-5 {widgetTitleStyle}" />
-            <p class="{widgetTitleStyle}">Transaction List</p>
+            <p class="{widgetTitleStyle}">Transactions</p>
         </div>
 
         <Searchbar />

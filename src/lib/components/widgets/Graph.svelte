@@ -1,7 +1,7 @@
 <script>
     import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance.svelte.js';
     import { graphState } from '$lib/stores/graphState.svelte.js';
-    import { ChartLine } from 'lucide-svelte';
+    import { Wallet } from 'lucide-svelte';
 
     import SpendingGraph from './SpendingGraph.svelte';
     import BalanceGraph from './BalanceGraph.svelte';
@@ -12,8 +12,8 @@
 <div class="flex flex-col h-full transition-all duration-500 ease-in-out {widgetStyle}">
     <div class="flex flex-row items-center justify-between p-2 border-b">
         <div class="flex flex-row items-center gap-2 ps-4">
-            <ChartLine class="w-5 h-5 {widgetTitleStyle}" />
-            <h2 class="{widgetTitleStyle}">Graph</h2>
+            <Wallet class="w-5 h-5 {widgetTitleStyle}" />
+            <h2 class="{widgetTitleStyle}">Wallet</h2>
         </div>
 
         <div class="flex flex-row items-center gap-2 bg-zinc-100 dark:bg-zinc-900 rounded-md p-1">
