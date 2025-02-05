@@ -57,7 +57,7 @@
     let monthIndex = $state(0);
 
     let yearName = $derived(Object.keys(filteredTransactions || {}).at(yearIndex) ?? '');
-    let monthName = $derived(yearName ? Object.keys(filteredTransactions[yearName] || {}).at(monthIndex) ?? '' : '');
+    let monthName = $derived(yearName ? Object.keys(filteredTransactions[yearName]).at(monthIndex): '');
     let years = $derived(Object.keys(filteredTransactions || {}));
     let isFirstYear = $derived(yearIndex === 0);
     let isFirstMonth = $derived(monthIndex === 0);
@@ -81,19 +81,10 @@
     });
 
     $effect(() => {
-        if ($transactions && $transactions.length > 0) {
+        if ($transactions) {
             processedTransactions = divideByDate($transactions);
-        }
-    });
-    
-    $effect(() => {
-        console.log(processedTransactions);
-    });
-
-    $effect(() => {
-        if (hasTransactions && filteredTransactions) {
-            yearIndex = years.length - 1;
-            monthIndex = Object.keys(filteredTransactions[years[yearIndex]] || {}).length - 1;
+        } else if ($transactions.length > 0) {
+            processedTransactions = [];
         }
     });
 

@@ -60,7 +60,7 @@
 <Modal {isOpen} {onClose} {isInstantTransition} closeOnOutsideClick={false}>
 	<div class="grid gap-6 p-6 bg-zinc-50 dark:bg-zinc-900 rounded">
 		<div class="flex flex-col space-y-2 text-center">
-			<h3 class="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">{accountCreated ? 'Account created' : 'Create an account'}</h3>
+			<p class="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">{accountCreated ? 'Account created' : 'Create an account'}</p>
 			<p class="text-sm text-zinc-600 dark:text-zinc-400">{accountCreated ? '' : 'Enter your details to create your account'}</p>
 		</div>
 		

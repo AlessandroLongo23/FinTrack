@@ -13,7 +13,7 @@
         src="./placeholder-{$themeStore}.svg"
         width="300"
     />
-    <h3 class="text-xl font-bold">{feature.title}</h3>
+    <p class="text-xl font-bold">{feature.title}</p>
     <p class="text-zinc-500 dark:text-zinc-400 text-center">
         {feature.description}
     </p>

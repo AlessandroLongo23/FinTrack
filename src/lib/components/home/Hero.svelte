@@ -7,9 +7,9 @@
 		<div class="grid gap-6 lg:grid-cols-[1fr_400px] lg:gap-12 xl:grid-cols-[1fr_600px]">
 			<div class="flex flex-col justify-center space-y-12">
 				<div class="space-y-4">
-					<h1 class="text-3xl font-bold tracking-tighter sm:text-5xl xl:text-6xl/none">
+					<p class="text-3xl font-bold tracking-tighter sm:text-5xl xl:text-6xl/none">
 						Track Your Expenses with Fin<span class="text-indigo-500">Track</span>
-					</h1>
+					</p>
 					<p class="max-w-[600px] text-zinc-500 md:text-xl dark:text-zinc-400">
 						Take control of your finances with our intuitive expense tracking platform. Monitor your spending, create budgets, and achieve your financial goals with ease.
 					</p>

@@ -21,7 +21,7 @@
         />
         <div class="flex flex-col">
             <div class="flex items-center gap-2">
-                <h3 class="font-semibold">{review.name}</h3>
+                <p class="font-semibold">{review.name}</p>
                 <span class="inline-flex items-center rounded-full bg-zinc-100 dark:bg-zinc-900 px-2.5 py-0.5 text-xs font-medium text-zinc-800 dark:text-zinc-100">
                     {review.role}
                 </span>

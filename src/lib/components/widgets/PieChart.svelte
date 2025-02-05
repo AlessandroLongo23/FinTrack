@@ -8,6 +8,8 @@
     import { ChartPie, Triangle } from 'lucide-svelte';
     import { Chart } from 'chart.js/auto';
     
+    import ChartTooltip from '$lib/components/ChartTooltip.svelte';
+
     const { pieSide } = $props();
 
     let canvas = $state(null);
@@ -94,7 +96,7 @@
                                 percentage: percentage,
                                 color: '#' + currentData[dataIndex].hexColor.slice(4),
                                 x: t.caretX,
-                                y: t.caretY
+                                y: t.caretY - 120
                             };
 
                             tooltipVisible = true;
@@ -106,7 +108,7 @@
     };
 </script>
 
-<div class="flex flex-col h-full transition-all duration-500 ease-in-out {widgetStyle}">
+<div class="relative flex flex-col h-full transition-all duration-500 ease-in-out {widgetStyle}">
     <div class="flex flex-row items-center justify-between p-2 border-b">
         <div class="flex flex-row items-center gap-2 ps-4">
             <ChartPie class="size-5 text-zinc-900 dark:text-zinc-100" />
@@ -132,34 +134,7 @@
         </div>
     </div>
 
-    <div class="relative flex flex-row items-center overflow-hidden p-6 w-full h-full transition duration-200 {pieSide === 'left' ? 'justify-start' : 'justify-end'}">
-        {#if tooltipVisible}
-            <div 
-                class="absolute flex flex-col z-50 bg-zinc-50/95 dark:bg-zinc-900/95 min-w-52 backdrop-blur-sm border border-zinc-200 dark:border-zinc-800 rounded-lg shadow-lg transform -translate-x-1/2 transition-all duration-200 pointer-events-none"
-                style="left: {tooltipData.x}px; top: {tooltipData.y}px;"
-            >
-                <div class="p-3">
-                    <div class="flex items-center gap-2">
-                        <div class="size-3 rounded-full" style="background-color: {tooltipData.color}"></div>
-                        <p class="text-sm font-medium text-zinc-900 dark:text-zinc-50">{tooltipData.title}</p>
-                    </div>
-                </div>
-
-                <hr class="w-full border-zinc-200 dark:border-zinc-800"/>
-
-                <div class="flex flex-col gap-2 p-3">
-                    <div class="flex items-center justify-between gap-4">
-                        <p class="text-sm text-zinc-500">Amount</p>
-                        <p class="text-sm font-medium text-zinc-900 dark:text-zinc-50">{tooltipData.value.toLocaleString()} {currencies[$activeAccount.currency]}</p>
-                    </div>
-                    <div class="flex items-center justify-between gap-4">
-                        <p class="text-sm text-zinc-500">Percentage</p>
-                        <p class="text-sm font-medium text-zinc-900 dark:text-zinc-50">{tooltipData.percentage}%</p>
-                    </div>
-                </div>
-            </div>
-        {/if}
-
+    <div class="relative flex flex-row items-center overflow-visible p-6 w-full h-full transition duration-200 {pieSide === 'left' ? 'justify-start' : 'justify-end'}">
         <div class="flex flex-row justify-evenly items-center w-full h-full transition-all duration-500 ease-in-out">
             {#if pieSide === 'left'}
                 <div class="w-48 h-48">
@@ -168,7 +143,7 @@
             {/if}
             
             <div class="flex flex-col justify-start h-full gap-4">
-                <div class="flex flex-col gap-2 justify-start overflow-y-scroll scroll-hidden scroll-container {pieSide == 'right' ? 'items-start' : 'items-end'} min-w-48">
+                <div class="flex flex-col gap-2 justify-start overflow-y-auto scroll-hidden max-h-48 {pieSide == 'right' ? 'items-start' : 'items-end'} min-w-48">
                     {#if currentData.length > 0}
                         {#each currentData.sort((a, b) => Math.abs(b.total) - Math.abs(a.total)) as data, i}
                             <div class="group flex flex-row gap-2 items-center dark:text-zinc-50 text-zinc-950">
@@ -200,8 +175,32 @@
             </div>
 
             {#if pieSide === 'right'}
-                <div class="w-48 h-48">
-                    <canvas bind:this={canvas}></canvas>
+                <div class="relative w-48 h-48">
+                    <canvas bind:this={canvas} class="pie-chart"></canvas>
+
+                    {#if tooltipVisible}
+                        <ChartTooltip visible={tooltipVisible} x={tooltipData.x} y={tooltipData.y} position="top">
+                            <div class="p-3">
+                                <div class="flex items-center gap-2">
+                                    <div class="size-3 rounded-full" style="background-color: {tooltipData.color}"></div>
+                                    <p class="text-sm font-medium text-zinc-900 dark:text-zinc-50">{tooltipData.title}</p>
+                                </div>
+                            </div>
+
+                            <hr class="w-full border-zinc-200 dark:border-zinc-800"/>
+
+                            <div class="flex flex-col gap-2 p-3">
+                                <div class="flex items-center justify-between gap-4">
+                                    <p class="text-sm text-zinc-500">Amount</p>
+                                    <p class="text-sm font-medium text-zinc-900 dark:text-zinc-50">{tooltipData.value.toLocaleString()} {currencies[$activeAccount.currency]}</p>
+                                </div>
+                                <div class="flex items-center justify-between gap-4">
+                                    <p class="text-sm text-zinc-500">Percentage</p>
+                                    <p class="text-sm font-medium text-zinc-900 dark:text-zinc-50">{tooltipData.percentage}%</p>
+                                </div>
+                            </div>
+                        </ChartTooltip>
+                    {/if}
                 </div>
             {/if}
         </div>

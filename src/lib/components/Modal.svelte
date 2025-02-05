@@ -1,11 +1,14 @@
 <script>
 	import { fade } from 'svelte/transition';
 	
-	export let isOpen = false;
-	export let onClose = () => {};
-	export let isInstantTransition = false;
+	let { 
+		isOpen = false, 
+		onClose = () => {}, 
+		isInstantTransition = false, 
+		children 
+	} = $props();
 
-	function handleBackdropClick(e) {
+	const handleBackdropClick = (e) => {
 		if (e.target === e.currentTarget)
 			onClose();
 	}
@@ -13,15 +16,13 @@
 
 {#if isOpen}
 	<div
-		class="fixed inset-0 bg-background/80 backdrop-blur-xs z-50"
+		class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center text-zinc-900 dark:text-zinc-100"
 		onclick={handleBackdropClick}
 		role="presentation"
 		transition:fade|local={{ duration: isInstantTransition ? 0 : 100 }}
 	>
 		<div class="fixed left-[50%] top-[50%] translate-x-[-50%] translate-y-[-50%] w-full max-w-lg">
-			<div class="bg-background border shadow-lg rounded-lg duration-200">
-				<slot />
-			</div>
+			{@render children()}
 		</div>
 	</div>
 {/if} 

@@ -161,7 +161,7 @@
             class="bg-card text-card-foreground w-full max-w-xl rounded-lg border shadow-lg relative"
         >
             <div class="flex items-center justify-between px-6 py-4 border-b">
-                <h2 class="text-lg font-semibold">Add New Transaction</h2>
+                <p class="text-lg font-semibold">Add New Transaction</p>
                 <button onclick={toggleModal} class="rounded-full p-2.5 hover:bg-muted transition-colors">
                     <X class="size-4" />
                 </button>

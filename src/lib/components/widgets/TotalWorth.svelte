@@ -23,12 +23,24 @@
     const calculateTotalWorth = () => {
         totalWorth = $accounts.reduce((total, account) => {
             const balance = account.balance || 0;
+            
             if (account.currency === baseCurrency) {
                 return total + balance;
-            } else {
+            }
+            
+            if (baseCurrency === 'EUR') {
                 const rate = $exchangeRates[account.currency];
                 return total + (balance / rate);
             }
+            
+            if (account.currency === 'EUR') {
+                const rate = $exchangeRates[baseCurrency];
+                return total + (balance * rate);
+            }
+            
+            const rateFromEUR = $exchangeRates[baseCurrency];
+            const rateToEUR = $exchangeRates[account.currency];
+            return total + (balance / rateToEUR * rateFromEUR);
         }, 0);
     };
 </script>

@@ -13,7 +13,7 @@
     <div class="flex flex-row items-center justify-between p-2 border-b">
         <div class="flex flex-row items-center gap-2 ps-4">
             <Wallet class="w-5 h-5 {widgetTitleStyle}" />
-            <h2 class="{widgetTitleStyle}">Wallet</h2>
+            <p class="{widgetTitleStyle}">Wallet</p>
         </div>
 
         <div class="flex flex-row items-center gap-2 bg-zinc-100 dark:bg-zinc-900 rounded-md p-1">

@@ -160,7 +160,7 @@ Internationalization (i18n) with Paraglide.js
   import { t } from '@inlang/paraglide-js';
   </script>
 
-  <h1>{t('welcome_message')}</h1>
+  <p>{t('welcome_message')}</p>
   ```
 - Support multiple languages and RTL layouts.
 - Ensure text scaling and font adjustments for accessibility.

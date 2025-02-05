@@ -13,7 +13,7 @@
 
 <div class="flex items-center justify-between py-4 border-b dark:border-zinc-800 border-zinc-300">
     <div>
-        <h3 class="text-sm text-zinc-900 dark:text-zinc-50 font-medium">{preference.title}</h3>
+        <p class="text-sm text-zinc-900 dark:text-zinc-50 font-medium">{preference.title}</p>
         <p class="text-sm text-zinc-500">
             {preference.description}
         </p>

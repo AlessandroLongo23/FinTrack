@@ -10,7 +10,7 @@
 	let currentPassword = $state("");
 	let newPassword = $state("");
   
-	function handleSaveChanges() {
+	const handleSaveChanges = () => {
 		if (currentPassword !== '') {
 			alert("Current password is incorrect");
 			return;
@@ -24,11 +24,11 @@
 		// }));
 	}
   
-	function handleLogout() {
+	const handleLogout = () => {
 		console.log("Logging out...");
 	}
   
-	function handleDeleteAccount() {
+	const handleDeleteAccount = () => {
 		if (confirm("Are you sure you want to delete your account? This action cannot be undone."))
 			console.log("Deleting account...");
 	}
@@ -36,7 +36,7 @@
   
 <div class="flex flex-col gap-8 p-8 w-full items-center">
 	<div class="dark:bg-zinc-925 bg-zinc-100 border dark:border-zinc-900 border-zinc-200 rounded-lg shadow-lg overflow-hidden w-1/2 p-6">
-		<h2 class="text-2xl font-bold mb-2 text-zinc-900 dark:text-zinc-50">Profile</h2>
+		<p class="text-2xl font-bold mb-2 text-zinc-900 dark:text-zinc-50">Profile</p>
 		<p class="text-zinc-400 mb-6">Manage your account details and preferences</p>
 		<div class="space-y-6">
 		<div class="space-y-2">
@@ -88,7 +88,7 @@
 	</div>
 
 	<div class="dark:bg-zinc-925 border dark:border-zinc-900 border-zinc-200 rounded-lg shadow-lg overflow-hidden w-1/2 p-6">
-		<h2 class="text-2xl font-bold mb-2 text-zinc-900 dark:text-zinc-50">Preferences</h2>
+		<p class="text-2xl font-bold mb-2 text-zinc-900 dark:text-zinc-50">Preferences</p>
 		<p class="text-zinc-400 mb-6">Customize your app experience</p>
 		<div class="flex flex-col">
 			{#each $preferences as preference, index}
@@ -101,7 +101,7 @@
 		<div class="mb-6">
 			<div class="flex flex-row gap-2 items-center">
 				<TriangleAlert class="size-6 text-red-600" />
-				<h2 class="text-2xl font-semibold text-zinc-900 dark:text-zinc-50">Account</h2>
+				<p class="text-2xl font-semibold text-zinc-900 dark:text-zinc-50">Account</p>
 			</div>
 			<p class="text-sm text-gray-500">Logout or delete your account</p>
 		</div>

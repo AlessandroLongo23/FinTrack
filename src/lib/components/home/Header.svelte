@@ -7,35 +7,35 @@
     let isRegisterModalOpen = false;
     let isInstantTransition = false;
 
-    function openLoginModal() {
+    const openLoginModal = () => {
         isInstantTransition = false;
         isLoginModalOpen = true;
         isRegisterModalOpen = false;
     }
 
-    function closeLoginModal() {
+    const closeLoginModal = () => {
         isInstantTransition = false;
         isLoginModalOpen = false;
     }
 
-    function openRegisterModal() {
+    const openRegisterModal = () => {
         isInstantTransition = false;
         isRegisterModalOpen = true;
         isLoginModalOpen = false;
     }
 
-    function closeRegisterModal() {
+    const closeRegisterModal = () => {
         isInstantTransition = false;
         isRegisterModalOpen = false;
     }
 
-    function switchToRegister() {
+    const switchToRegister = () => {
         isInstantTransition = true;
         isLoginModalOpen = false;
         isRegisterModalOpen = true;
     }
 
-    function switchToLogin() {
+    const switchToLogin = () => {
         isInstantTransition = true;
         isRegisterModalOpen = false;
         isLoginModalOpen = true;

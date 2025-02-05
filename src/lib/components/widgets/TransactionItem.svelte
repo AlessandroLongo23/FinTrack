@@ -1,12 +1,12 @@
 <script>
 	import { deleteTransaction, updateTransaction } from '$lib/stores/transactions.svelte.js';
+	import { Trash2, Triangle, X, SquarePen } from 'lucide-svelte';
     import { activeAccount } from '$lib/stores/accounts.svelte.js';
 	import { currencies } from '$lib/stores/currency.svelte.js';
+	import { formatAmount } from '$lib/utils/format.svelte.js';
 	import { fly, fade } from 'svelte/transition';
-	import { Trash2, Triangle, X } from 'lucide-svelte';
 	import { supabase } from '$lib/supabase.js';
 	import { onMount } from 'svelte';
-	import { formatAmount } from '$lib/utils/format.svelte.js';
 
 	let { transaction } = $props();
 
@@ -23,7 +23,6 @@
 	const toggleEditModal = () => {
 		isEditModalOpen = !isEditModalOpen;
 		if (isEditModalOpen) {
-			// Create a deep copy of the transaction when opening the modal
 			editedTransaction = JSON.parse(JSON.stringify(transaction));
 		}
 	}
@@ -128,7 +127,7 @@
 			transition:fly={{ y: 20, duration: 200 }}
 		>
 			<div class="flex flex-col gap-4">
-				<h2 class="text-lg font-medium">Delete Transaction</h2>
+				<p class="text-lg font-medium">Delete Transaction</p>
 				<p class="text-zinc-500">Are you sure you want to delete this transaction? This action cannot be undone.</p>
 			</div>
 
@@ -160,7 +159,11 @@
 			transition:fly={{ y: 20, duration: 200 }}
 		>
 			<div class="flex items-center justify-between px-6 py-4 border-b">
-				<h2 class="text-lg font-semibold">Edit Transaction</h2>
+				<div class="flex flex-row items-center gap-3">
+					<SquarePen class="size-5 text-zinc-900 dark:text-zinc-50" />
+					<p class="text-lg font-semibold text-zinc-900 dark:text-zinc-50">Edit Transaction</p>
+				</div>
+
 				<button onclick={toggleEditModal} class="rounded-full p-2.5 hover:bg-muted transition-colors">
 					<X class="size-4" />
 				</button>

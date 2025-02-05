@@ -32,9 +32,9 @@
 <div class="flex flex-col items-center justify-center min-h-screen bg-zinc-50 dark:bg-zinc-900">
     <div class="w-full max-w-md p-8 space-y-4 bg-zinc-50 dark:bg-zinc-800 rounded-lg shadow-lg">
         <div class="flex flex-col space-y-2 text-center">
-            <h3 class="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+            <p class="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
                 Confirm Your Email
-            </h3>
+            </p>
             <p class="text-sm text-zinc-500">Click the button below to confirm your email address</p>
             
             {#if error}

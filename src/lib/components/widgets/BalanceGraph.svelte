@@ -8,7 +8,8 @@
     import { ArrowUp, ArrowDown, Equal } from 'lucide-svelte';
     import { formatAmount } from '$lib/utils/format.svelte.js';
 
-    let { user } = $props();
+    import ChartTooltip from '$lib/components/ChartTooltip.svelte';
+
     let canvas;
     let chart;
     let tooltipVisible = $state(false);
@@ -201,7 +202,7 @@
                                 balance: currentBalance,
                                 change: change,
                                 x: t.caretX,
-                                y: -132 + t.caretY
+                                y: -120 + t.caretY
                             };
 
                             tooltipVisible = true;
@@ -238,48 +239,41 @@
 <div class="relative flex flex-col h-full items-end">
     <canvas bind:this={canvas}></canvas>
 
-    {#if tooltipVisible}
-        <div 
-            class="absolute flex flex-col z-50 bg-zinc-100 dark:bg-zinc-900 min-w-52 backdrop-blur-sm border border-border rounded-lg shadow-lg transform -translate-x-1/2 transition-all duration-200 pointer-events-none"
-            style="left: {tooltipData.x}px; top: {tooltipData.y}px;"
-        >
-            <div class="p-3">
-                <p class="text-sm font-medium text-foreground">{tooltipData.title}</p>
-            </div>
-
-            <hr class="w-full border-border"/>
-
-            <div class="flex flex-col gap-2 p-3">
-                <div class="flex items-center justify-between gap-4">
-                    <div class="flex items-center gap-2">
-                        <Equal class="size-3 text-zinc-900 dark:text-zinc-100"/>
-                        <span class="text-xs text-muted-foreground">Balance</span>
-                    </div>
-
-                    <span class="text-sm font-medium {tooltipData.balance >= 0 ? 'text-green-500' : 'text-red-500'}">
-                        {@html formatAmount(tooltipData.balance, currencies[$activeAccount.currency])}
-                    </span>
-                </div>
-                
-                <div class="flex items-center justify-between gap-4">
-                    <div class="flex items-center gap-2">
-                        {#if tooltipData.change > 0}
-                            <ArrowUp class="size-3 text-green-500"/>
-                        {:else if tooltipData.change < 0}
-                            <ArrowDown class="size-3 text-red-500"/>
-                        {:else}
-                            <Equal class="size-3 text-zinc-900 dark:text-zinc-100"/>
-                        {/if}
-                        <span class="text-xs text-muted-foreground">Change</span>
-                    </div>
-
-                    <span class="text-sm font-medium {tooltipData.change > 0 ? 'text-green-500' : tooltipData.change < 0 ? 'text-red-500' : 'text-zinc-500'}">
-                        {tooltipData.change > 0 ? '+' : ''}{@html formatAmount(tooltipData.change, currencies[$activeAccount.currency])}
-                    </span>
-                </div>
-            </div>
-
-            <div class="absolute left-1/2 bottom-0 w-3 h-3 bg-zinc-100 dark:bg-zinc-900 border-b border-r border-border transform rotate-45 translate-y-1.5 -translate-x-1.5"></div>
+    <ChartTooltip visible={tooltipVisible} x={tooltipData.x} y={tooltipData.y} position="top">
+        <div class="p-3">
+            <p class="text-sm font-medium text-foreground">{tooltipData.title}</p>
         </div>
-    {/if}
+
+        <hr class="w-full border-border"/>
+
+        <div class="flex flex-col gap-2 p-3">
+            <div class="flex items-center justify-between gap-4">
+                <div class="flex items-center gap-2">
+                    <Equal class="size-3 text-zinc-900 dark:text-zinc-100"/>
+                    <span class="text-xs text-muted-foreground">Balance</span>
+                </div>
+
+                <span class="text-sm font-medium {tooltipData.balance >= 0 ? 'text-green-500' : 'text-red-500'}">
+                    {@html formatAmount(tooltipData.balance, currencies[$activeAccount.currency])}
+                </span>
+            </div>
+            
+            <div class="flex items-center justify-between gap-4">
+                <div class="flex items-center gap-2">
+                    {#if tooltipData.change > 0}
+                        <ArrowUp class="size-3 text-green-500"/>
+                    {:else if tooltipData.change < 0}
+                        <ArrowDown class="size-3 text-red-500"/>
+                    {:else}
+                        <Equal class="size-3 text-zinc-900 dark:text-zinc-100"/>
+                    {/if}
+                    <span class="text-xs text-muted-foreground">Change</span>
+                </div>
+
+                <span class="text-sm font-medium {tooltipData.change > 0 ? 'text-green-500' : tooltipData.change < 0 ? 'text-red-500' : 'text-zinc-500'}">
+                    {tooltipData.change > 0 ? '+' : ''}{@html formatAmount(tooltipData.change, currencies[$activeAccount.currency])}
+                </span>
+            </div>
+        </div>
+    </ChartTooltip>
 </div> 
