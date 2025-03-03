@@ -1,7 +1,8 @@
-export const formatAmount = (amount, currency) => {
-    let [whole, decimal] = amount.toLocaleString().split('.');
-    decimal = decimal?.padEnd(2, '0') || '00';
-    let formattedAmount = `${currency} ${whole}${`<span class="text-[0.8em] opacity-75">.${decimal}</span>`}`;
+export const formatAmount = (amount, currency, showCurrency = true) => {
+    let [whole, decimal] = amount.toFixed(2).split('.');
+    whole = Number(whole).toLocaleString();
+    let formattedAmount = showCurrency 
+        ? `${currency} ${whole}${`<span class="text-[0.8em] opacity-75">.${decimal}</span>`}`
+        : `${whole}${`<span class="text-[0.8em] opacity-75">.${decimal}</span>`}`;
     return formattedAmount;
-
-}; 
+};

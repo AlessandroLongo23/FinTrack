@@ -1,5 +1,5 @@
 <script>
-    import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance.svelte.js';
+    import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance.js';
     import { graphState } from '$lib/stores/graphState.svelte.js';
     import { Wallet } from 'lucide-svelte';
 

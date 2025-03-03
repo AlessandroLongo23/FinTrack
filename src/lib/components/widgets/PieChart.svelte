@@ -1,10 +1,10 @@
 <script>
-    import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance.svelte.js';
+    import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance.js';
     import { groupTransactionsByCategory } from '$lib/utils.svelte.js';
-    import { transactions } from '$lib/stores/transactions.svelte.js';
-    import { activeAccount } from '$lib/stores/accounts.svelte.js';
-    import { currencies } from '$lib/stores/currency.svelte.js';
-    import { themeStore } from '$lib/stores/theme.svelte.js';
+    import { transactions } from '$lib/stores/transactions.js';
+    import { activeAccount } from '$lib/stores/accounts.js';
+    import { currencies } from '$lib/stores/currency.js';
+    import { themeStore } from '$lib/stores/theme.js';
     import { ChartPie, Triangle } from 'lucide-svelte';
     import { Chart } from 'chart.js/auto';
     
@@ -192,7 +192,7 @@
                             <div class="flex flex-col gap-2 p-3">
                                 <div class="flex items-center justify-between gap-4">
                                     <p class="text-sm text-zinc-500">Amount</p>
-                                    <p class="text-sm font-medium text-zinc-900 dark:text-zinc-50">{tooltipData.value.toLocaleString()} {currencies[$activeAccount.currency]}</p>
+                                    <p class="text-sm font-medium text-zinc-900 dark:text-zinc-50">{tooltipData.value.toLocaleString()} {currencies[$activeAccount ? $activeAccount.currency : 'EUR']}</p>
                                 </div>
                                 <div class="flex items-center justify-between gap-4">
                                     <p class="text-sm text-zinc-500">Percentage</p>

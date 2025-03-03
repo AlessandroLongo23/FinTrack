@@ -1,7 +1,8 @@
 import { supabase } from '$lib/supabase.js';
 import { writable } from 'svelte/store';
-import { transactions } from '$lib/stores/transactions.svelte.js';
-import { budgets } from '$lib/stores/budgets.svelte.js';
+import { transactions } from '$lib/stores/transactions.js';
+import { budgets } from '$lib/stores/budgets.js';
+import { activeAccount } from '$lib/stores/accounts.js';
 
 export const allTransactions = writable({});
 export const allBudgets = writable({});
@@ -25,9 +26,7 @@ export const loadAllTransactions = async (accounts) => {
 
     allTransactions.set(accountTransactions);
     
-    if (accounts.length > 0) {
-        transactions.set(accountTransactions[accounts[0].id] || []);
-    }
+    // The transactions store will be updated via its subscription to activeAccount
 };
 
 export const loadAllBudgets = async (accounts) => {
@@ -49,17 +48,18 @@ export const loadAllBudgets = async (accounts) => {
 
     allBudgets.set(accountBudgets);
     
-    if (accounts.length > 0) {
-        budgets.set(accountBudgets[accounts[0].id] || []);
-    }
+    // The budgets store will be updated via its subscription to activeAccount
 };
 
 export const switchActiveAccountData = (accountId) => {
-    allTransactions.subscribe(transactions_data => {
-        transactions.set(transactions_data[accountId] || []);
-    })();
-
-    allBudgets.subscribe(budgets_data => {
-        budgets.set(budgets_data[accountId] || []);
-    })();
+    // Update the active account, which will trigger the transactions and budgets stores
+    // to refresh via their subscriptions to activeAccount
+    activeAccount.update(current => {
+        if (current && current.id === accountId) {
+            return current; // No change needed
+        }
+        // Find the account with this ID and set it as active
+        // This will be handled by the activeAccount subscribers
+        return { ...current, id: accountId };
+    });
 }; 

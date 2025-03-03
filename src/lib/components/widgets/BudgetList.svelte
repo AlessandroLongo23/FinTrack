@@ -1,8 +1,9 @@
 <script>
-    import { widgetStyle, widgetTitleStyle, colors } from '$lib/stores/appearance.svelte.js';
-    import { budgets, addBudget, reorderBudgets } from '$lib/stores/budgets.svelte.js';
-    import { activeAccount } from '$lib/stores/accounts.svelte.js';
-    import { currencies } from '$lib/stores/currency.svelte.js';
+    import { widgetStyle, widgetTitleStyle, colors } from '$lib/stores/appearance.js';
+    import { addBudget, reorderBudgets } from '$lib/utils/budgets.svelte.js';
+    import { activeAccount } from '$lib/stores/accounts.js';
+    import { currencies } from '$lib/stores/currency.js';
+    import { budgets } from '$lib/stores/budgets.js';
     import { Wallet, Plus } from 'lucide-svelte';
     import { dndzone } from 'svelte-dnd-action';
     
@@ -49,7 +50,8 @@
         newBudget.hexColor = hexColor;
     }
 
-    const handleProceed = async () => {
+    const handleSubmit = async (e) => {
+        e.preventDefault();
         await addBudget(newBudget, $activeAccount.id);
         closeModal();
     }
@@ -83,75 +85,78 @@
 </div>
 
 <Modal isOpen={isModalOpen} onClose={closeModal}>
-    <div class="grid gap-6 p-6 bg-zinc-50 dark:bg-zinc-900">
-        <div class="flex flex-col space-y-2 text-center">
+    <div class="flex flex-col">
+        <div class="flex flex-row items-center gap-4 px-6 py-4 border-b">
+            <Plus class="size-5"/>
             <p class="text-lg font-semibold text-zinc-900 dark:text-zinc-50">Add New Budget</p>
         </div>
 
-        <div class="flex flex-col gap-2">
-            <label for="name" class="text-sm text-zinc-900 dark:text-zinc-100">Name</label>
-            <input 
-                type="text" 
-                bind:value={newBudget.name} 
-                class="text-sm border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 p-2 rounded 
-                text-zinc-900 dark:text-zinc-50 placeholder:text-zinc-500 dark:placeholder:text-zinc-400
-                focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400" 
-                placeholder="Insert Budget Name"
-            />
-        </div>
-
-        <div class="flex flex-row gap-2">
-            <div class="flex flex-col gap-2 flex-1">
-                <label for="startDate" class="text-sm text-zinc-900 dark:text-zinc-100">Start Date</label>
-                <input type="date" bind:value={newBudget.startDate} class="text-sm border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 p-2 rounded 
-                text-zinc-900 dark:text-zinc-50 placeholder:text-zinc-500 dark:placeholder:text-zinc-400
-                focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400" placeholder="Insert Start Date" />
+        <form class="flex flex-col gap-6 p-6" onsubmit={handleSubmit}>
+            <div class="flex flex-col gap-2">
+                <label for="name" class="text-sm text-zinc-900 dark:text-zinc-100">Name</label>
+                <input 
+                    type="text" 
+                    bind:value={newBudget.name} 
+                    class="text-sm border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 p-2 rounded 
+                    text-zinc-900 dark:text-zinc-50 placeholder:text-zinc-500 dark:placeholder:text-zinc-400
+                    focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400" 
+                    placeholder="Insert Budget Name"
+                />
             </div>
 
-            <div class="flex flex-col gap-2 flex-1">
-                <label for="endDate" class="text-sm text-zinc-900 dark:text-zinc-100">End Date</label>
-                <input type="date" bind:value={newBudget.endDate} class="text-sm border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 p-2 rounded 
-                text-zinc-900 dark:text-zinc-50 placeholder:text-zinc-500 dark:placeholder:text-zinc-400
-                focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400" placeholder="Insert End Date" />
-            </div>
-        </div>
-        
-        <div class="flex flex-row gap-2">
-            <div class="flex flex-col gap-2 flex-1">
-                <label for="amount" class="text-sm text-zinc-900 dark:text-zinc-100">Amount</label>
+            <div class="flex flex-row gap-2">
+                <div class="flex flex-col gap-2 flex-1">
+                    <label for="startDate" class="text-sm text-zinc-900 dark:text-zinc-100">Start Date</label>
+                    <input type="date" bind:value={newBudget.startDate} class="text-sm border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 p-2 rounded 
+                    text-zinc-900 dark:text-zinc-50 placeholder:text-zinc-500 dark:placeholder:text-zinc-400
+                    focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400" placeholder="Insert Start Date" />
+                </div>
 
-                <div class="flex flex-row items-center w-full gap-2">
-                    <input
-                        type="number"
-                        bind:value={newBudget.amount}
-                        class="text-right text-sm border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 p-2 rounded 
-                        text-zinc-900 dark:text-zinc-50
-                        focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400"
-                        placeholder="Insert Budget Amount"
-                    />
-                    <p class="text-zinc-900 dark:text-zinc-100 ms-2">{currencies[$activeAccount.currency]}</p>
+                <div class="flex flex-col gap-2 flex-1">
+                    <label for="endDate" class="text-sm text-zinc-900 dark:text-zinc-100">End Date</label>
+                    <input type="date" bind:value={newBudget.endDate} class="text-sm border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 p-2 rounded 
+                    text-zinc-900 dark:text-zinc-50 placeholder:text-zinc-500 dark:placeholder:text-zinc-400
+                    focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400" placeholder="Insert End Date" />
                 </div>
             </div>
             
-            <div class="flex flex-col items-center gap-2 relative px-4">
-                <label for="color" class="text-zinc-900 dark:text-zinc-50">Color</label>
-                <ColorPicker 
-                    selectedColor={newBudget.hexColor}
-                    onColorSelect={selectColor}
-                />
-            </div>
-        </div>
+            <div class="flex flex-row gap-2">
+                <div class="flex flex-col gap-2 flex-1">
+                    <label for="amount" class="text-sm text-zinc-900 dark:text-zinc-100">Amount</label>
 
-        <button
-            onclick={handleProceed}
-            disabled={!newBudget.name || !newBudget.hexColor}
-            class="inline-flex w-full items-center justify-center rounded-lg h-10 px-4 py-2 text-sm font-medium 
-            bg-zinc-900 dark:bg-zinc-50 text-zinc-50 dark:text-zinc-900
-            hover:bg-zinc-800 dark:hover:bg-zinc-200
-            transition-colors focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400
-            disabled:pointer-events-none disabled:opacity-50"
-        >
-            Add Budget
-        </button>
+                    <div class="flex flex-row items-center w-full gap-2">
+                        <input
+                            type="number"
+                            bind:value={newBudget.amount}
+                            class="text-right text-sm border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 p-2 rounded 
+                            text-zinc-900 dark:text-zinc-50
+                            focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400"
+                            placeholder="Insert Budget Amount"
+                        />
+                        <p class="text-zinc-900 dark:text-zinc-100 ms-2">{currencies[$activeAccount.currency]}</p>
+                    </div>
+                </div>
+                
+                <div class="flex flex-col items-center gap-2 relative px-4">
+                    <label for="color" class="text-zinc-900 dark:text-zinc-50">Color</label>
+                    <ColorPicker 
+                        selectedColor={newBudget.hexColor}
+                        onColorSelect={selectColor}
+                    />
+                </div>
+            </div>
+
+            <button
+                type="submit"
+                disabled={!newBudget.name || !newBudget.hexColor}
+                class="inline-flex w-full items-center justify-center rounded-lg h-10 px-4 py-2 text-sm font-medium 
+                bg-zinc-900 dark:bg-zinc-50 text-zinc-50 dark:text-zinc-900
+                hover:bg-zinc-800 dark:hover:bg-zinc-200
+                transition-colors focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400
+                disabled:pointer-events-none disabled:opacity-50"
+            >
+                Add Budget
+            </button>
+        </form>
     </div>
 </Modal>

@@ -1,5 +1,5 @@
 <script>
-    import { themeStore } from '$lib/stores/theme.svelte.js';
+    import { themeStore } from '$lib/stores/theme.js';
 
     let { feature, index } = $props();
 </script>

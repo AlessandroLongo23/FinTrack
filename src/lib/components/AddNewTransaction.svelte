@@ -1,11 +1,14 @@
 <script>
-    import { transactions, addTransaction } from '$lib/stores/transactions.svelte.js';
-    import { activeAccount } from '$lib/stores/accounts.svelte.js';
-    import { currencies } from '$lib/stores/currency.svelte.js';
-    import { fly, fade, blur } from 'svelte/transition';
+    import { transactions } from '$lib/stores/transactions.js';
+    import { addTransaction } from '$lib/utils/transactions.svelte.js';
+    import { activeAccount } from '$lib/stores/accounts.js';
+    import { currencies } from '$lib/stores/currency.js';
     import { Plus, X, Triangle } from 'lucide-svelte';
     import { supabase } from '$lib/supabase.js';
+    import { fade } from 'svelte/transition';
     import { onMount } from 'svelte';
+
+    import Modal from '$lib/components/Modal.svelte';
 
     let categories = $state([]);
     let isOpen = $state(false);
@@ -151,185 +154,175 @@
     <Plus class="size-5"/>
 </button>
 
-{#if isOpen}
-    <div 
-        class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center text-zinc-900 dark:text-zinc-100"
-        transition:fade={{ duration: 200 }}
-    >
-        <div 
-            transition:fly={{ duration: 300, y: 50 }}
-            class="bg-card text-card-foreground w-full max-w-xl rounded-lg border shadow-lg relative"
-        >
-            <div class="flex items-center justify-between px-6 py-4 border-b">
-                <p class="text-lg font-semibold">Add New Transaction</p>
-                <button onclick={toggleModal} class="rounded-full p-2.5 hover:bg-muted transition-colors">
-                    <X class="size-4" />
-                </button>
+<Modal {isOpen} onClose={toggleModal}>
+    <div class="flex items-center justify-between px-6 py-4 border-b">
+        <p class="text-lg font-semibold">Add New Transaction</p>
+        <button onclick={toggleModal} class="rounded-full p-2.5 hover:bg-muted transition-colors">
+            <X class="size-4" />
+        </button>
+    </div>
+
+    <form onsubmit={handleSubmit} class="p-6 space-y-6">
+        <div class="space-y-2 relative">
+            <label for="title" class="text-sm font-medium">Title</label>
+            <input 
+                type="text" 
+                id="title" 
+                placeholder="Enter title" 
+                value={title}
+                oninput={handleTitleInput}
+                required
+                class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
+            />
+            
+            {#if showSuggestions}
+                <div 
+                    class="absolute z-10 w-full mt-1 bg-background border rounded-md shadow-lg"
+                    transition:fade={{ duration: 100 }}
+                >
+                    {#each suggestions as suggestion}
+                        <button
+                            type="button"
+                            onclick={() => selectSuggestion(suggestion)}
+                            class="w-full px-3 py-2 text-left hover:bg-muted transition-colors flex flex-col gap-1"
+                        >
+                            <span class="font-medium">{suggestion.title}</span>
+                            <div class="flex flex-row items-center w-full justify-between text-sm text-zinc-900 dark:text-zinc-100">
+                                <p>{suggestion.category_name}</p>
+                                <p class={suggestion.income ? 'text-green-500' : 'text-red-500'}>
+                                    {suggestion.income ? '+' : '-'}{Math.abs(suggestion.amount).toFixed(2)} {currencies[$activeAccount.currency]}
+                                </p>
+                            </div>
+                        </button>
+                    {/each}
+                </div>
+            {/if}
+        </div>
+
+        <div class="flex flex-row gap-4 w-full">
+            <div class="flex flex-col gap-2">
+                <label for="type" class="text-sm font-medium">Type</label>
+                <div class="flex flex-row items-center gap-1 p-1 bg-muted rounded-lg">
+                    <button 
+                        type="button"
+                        onclick={() => isIncome = false}
+                        class="flex flex-row gap-2 items-center px-4 py-2 rounded-md text-sm font-medium transition-colors {!isIncome ? 'bg-background shadow-sm' : 'hover:bg-background/50'}"
+                    >
+                        Expense
+                        <Triangle class="size-3 rotate-180 text-transparent fill-red-500" />
+                    </button>
+                    <button 
+
+                        type="button"
+                        onclick={() => isIncome = true}
+                        class="flex flex-row gap-2 items-center px-4 py-2 rounded-md text-sm font-medium transition-colors {isIncome ? 'bg-background shadow-sm' : 'hover:bg-background/50'}"
+                    >
+                        Income
+                        <Triangle class="size-3 text-transparent fill-green-500" />
+                    </button>
+                </div>
             </div>
 
-            <form onsubmit={handleSubmit} class="p-6 space-y-6">
-                <div class="space-y-2 relative">
-                    <label for="title" class="text-sm font-medium">Title</label>
+            <div class="flex flex-col gap-2 flex-1">
+                <label for="amount" class="text-sm font-medium">Amount</label>
+                <div class="flex flex-row items-center gap-2">
                     <input 
-                        type="text" 
-                        id="title" 
-                        placeholder="Enter title" 
-                        value={title}
-                        oninput={handleTitleInput}
+                        type="text"
+                        id="amount" 
+                        inputmode="decimal"
+                        placeholder="0.00" 
+                        bind:value={amount}
+                        oninput={formatAmount}
                         required
+                        class="w-full px-3 py-2 text-right bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
+                    />
+                    <p class="ms-2 font-medium">{currencies[$activeAccount.currency]}</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="space-y-2">
+            <label for="date" class="text-sm font-medium">Date</label>
+            <input 
+                type="date" 
+                id="date" 
+                bind:value={date}
+                required
+                class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
+            />
+        </div>
+
+        <div class="flex flex-row gap-4 w-full">
+            <div class="space-y-2 w-full relative">
+                <label for="category" class="text-sm font-medium">Category</label>
+                <input 
+                    type="text"
+                    id="category"
+                    placeholder="Enter or select category"
+                    bind:value={category_name}
+                    onfocus={() => showCategorySuggestions = true}
+                    onblur={() => setTimeout(() => showCategorySuggestions = false, 200)}
+                    class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
+                />
+                
+                {#if showCategorySuggestions && filteredCategories.length > 0}
+                    <div class="absolute z-10 w-full mt-1 bg-background border rounded-md shadow-lg max-h-48 overflow-y-auto">
+                        {#each filteredCategories as categoryName}
+                            <button
+                                type="button"
+                                onclick={() => {
+                                    category_name = categoryName;
+                                    showCategorySuggestions = false;
+                                }}
+                                class="w-full px-3 py-2 text-left hover:bg-muted transition-colors"
+                            >
+                                {categoryName}
+                            </button>
+                        {/each}
+                    </div>
+                {/if}
+            </div>
+
+            {#if category_name}
+                <div class="space-y-2 w-full relative" transition:fade={{ duration: 200 }}>
+                    <label for="subcategory" class="text-sm font-medium">Subcategory</label>
+                    <input 
+                        type="text"
+                        id="subcategory"
+                        placeholder="Enter or select subcategory"
+                        bind:value={subcategory_name}
+                        onfocus={() => showSubcategorySuggestions = true}
+                        onblur={() => setTimeout(() => showSubcategorySuggestions = false, 200)}
                         class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
                     />
                     
-                    {#if showSuggestions}
-                        <div 
-                            class="absolute z-10 w-full mt-1 bg-background border rounded-md shadow-lg"
-                            transition:fade={{ duration: 100 }}
-                        >
-                            {#each suggestions as suggestion}
+                    {#if showSubcategorySuggestions && filteredSubcategories.length > 0}
+                        <div class="absolute z-10 w-full mt-1 bg-background border rounded-md shadow-lg max-h-48 overflow-y-auto">
+                            {#each filteredSubcategories as subcategoryName}
                                 <button
                                     type="button"
-                                    onclick={() => selectSuggestion(suggestion)}
-                                    class="w-full px-3 py-2 text-left hover:bg-muted transition-colors flex flex-col gap-1"
+                                    onclick={() => {
+                                        subcategory_name = subcategoryName;
+                                        showSubcategorySuggestions = false;
+                                    }}
+                                    class="w-full px-3 py-2 text-left hover:bg-muted transition-colors"
                                 >
-                                    <span class="font-medium">{suggestion.title}</span>
-                                    <div class="flex flex-row items-center w-full justify-between text-sm text-zinc-900 dark:text-zinc-100">
-                                        <p>{suggestion.category_name}</p>
-                                        <p class={suggestion.income ? 'text-green-500' : 'text-red-500'}>
-                                            {suggestion.income ? '+' : '-'}{Math.abs(suggestion.amount).toFixed(2)} {currencies[$activeAccount.currency]}
-                                        </p>
-                                    </div>
+                                    {subcategoryName}
                                 </button>
                             {/each}
                         </div>
                     {/if}
                 </div>
-
-                <div class="flex flex-row gap-4 w-full">
-                    <div class="flex flex-col gap-2">
-                        <label for="type" class="text-sm font-medium">Type</label>
-                        <div class="flex flex-row items-center gap-1 p-1 bg-muted rounded-lg">
-                            <button 
-                                type="button"
-                                onclick={() => isIncome = false}
-                                class="flex flex-row gap-2 items-center px-4 py-2 rounded-md text-sm font-medium transition-colors {!isIncome ? 'bg-background shadow-sm' : 'hover:bg-background/50'}"
-                            >
-                                Expense
-                                <Triangle class="size-3 rotate-180 text-transparent fill-red-500" />
-                            </button>
-                            <button 
-
-                                type="button"
-                                onclick={() => isIncome = true}
-                                class="flex flex-row gap-2 items-center px-4 py-2 rounded-md text-sm font-medium transition-colors {isIncome ? 'bg-background shadow-sm' : 'hover:bg-background/50'}"
-                            >
-                                Income
-                                <Triangle class="size-3 text-transparent fill-green-500" />
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="flex flex-col gap-2 flex-1">
-                        <label for="amount" class="text-sm font-medium">Amount</label>
-                        <div class="flex flex-row items-center gap-2">
-                            <input 
-                                type="text"
-                                id="amount" 
-                                inputmode="decimal"
-                                placeholder="0.00" 
-                                bind:value={amount}
-                                oninput={formatAmount}
-                                required
-                                class="w-full px-3 py-2 text-right bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
-                            />
-                            <p class="ms-2 font-medium">{currencies[$activeAccount.currency]}</p>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="space-y-2">
-                    <label for="date" class="text-sm font-medium">Date</label>
-                    <input 
-                        type="date" 
-                        id="date" 
-                        bind:value={date}
-                        required
-                        class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
-                    />
-                </div>
-
-                <div class="flex flex-row gap-4 w-full">
-                    <div class="space-y-2 w-full relative">
-                        <label for="category" class="text-sm font-medium">Category</label>
-                        <input 
-                            type="text"
-                            id="category"
-                            placeholder="Enter or select category"
-                            bind:value={category_name}
-                            onfocus={() => showCategorySuggestions = true}
-                            onblur={() => setTimeout(() => showCategorySuggestions = false, 200)}
-                            class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
-                        />
-                        
-                        {#if showCategorySuggestions && filteredCategories.length > 0}
-                            <div class="absolute z-10 w-full mt-1 bg-background border rounded-md shadow-lg max-h-48 overflow-y-auto">
-                                {#each filteredCategories as categoryName}
-                                    <button
-                                        type="button"
-                                        onclick={() => {
-                                            category_name = categoryName;
-                                            showCategorySuggestions = false;
-                                        }}
-                                        class="w-full px-3 py-2 text-left hover:bg-muted transition-colors"
-                                    >
-                                        {categoryName}
-                                    </button>
-                                {/each}
-                            </div>
-                        {/if}
-                    </div>
-
-                    {#if category_name}
-                        <div class="space-y-2 w-full relative" transition:fade={{ duration: 200 }}>
-                            <label for="subcategory" class="text-sm font-medium">Subcategory</label>
-                            <input 
-                                type="text"
-                                id="subcategory"
-                                placeholder="Enter or select subcategory"
-                                bind:value={subcategory_name}
-                                onfocus={() => showSubcategorySuggestions = true}
-                                onblur={() => setTimeout(() => showSubcategorySuggestions = false, 200)}
-                                class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
-                            />
-                            
-                            {#if showSubcategorySuggestions && filteredSubcategories.length > 0}
-                                <div class="absolute z-10 w-full mt-1 bg-background border rounded-md shadow-lg max-h-48 overflow-y-auto">
-                                    {#each filteredSubcategories as subcategoryName}
-                                        <button
-                                            type="button"
-                                            onclick={() => {
-                                                subcategory_name = subcategoryName;
-                                                showSubcategorySuggestions = false;
-                                            }}
-                                            class="w-full px-3 py-2 text-left hover:bg-muted transition-colors"
-                                        >
-                                            {subcategoryName}
-                                        </button>
-                                    {/each}
-                                </div>
-                            {/if}
-                        </div>
-                    {/if}
-                </div>
-
-                <div class="pt-4 border-t">
-                    <button 
-                        type="submit" 
-                        class="w-full bg-primary text-primary-foreground hover:bg-primary/90 py-2.5 rounded-md font-medium transition-colors {isLoading ? 'opacity-50 cursor-not-allowed' : ''}"
-                    >
-                        {isLoading ? 'Adding...' : 'Add Transaction'}
-                    </button>
-                </div>
-            </form>
+            {/if}
         </div>
-    </div>
-{/if}
+
+        <div class="pt-4 border-t">
+            <button 
+                type="submit" 
+                class="w-full bg-primary text-primary-foreground hover:bg-primary/90 py-2.5 rounded-md font-medium transition-colors {isLoading ? 'opacity-50 cursor-not-allowed' : ''}"
+            >
+                {isLoading ? 'Adding...' : 'Add Transaction'}
+            </button>
+        </div>
+    </form>
+</Modal>

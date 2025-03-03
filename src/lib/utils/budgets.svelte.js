@@ -1,8 +1,6 @@
 import { notificationPopup } from '$lib/stores/notificationPopup';
 import { supabase } from '$lib/supabase.js';
-import { writable } from 'svelte/store';
-
-export const budgets = writable([]);
+import { budgets } from '$lib/stores/budgets.js';
 
 export const loadBudgets = async (accountId) => {
     const { data, error } = await supabase
@@ -13,9 +11,10 @@ export const loadBudgets = async (accountId) => {
     if (error) {
         console.error('Error fetching budgets:', error);
         notificationPopup.error('Error fetching budgets!');
+        return;
     }
 
-    budgets.set(data);
+    return data;
 }
 
 export const addBudget = async (budget, accountId) => {
@@ -107,8 +106,6 @@ export const updateBudget = async (budget) => {
 
 export const reorderBudgets = async (reorderedBudgets) => {
     try {
-        budgets.set(reorderedBudgets);
-
         const { error } = await supabase
             .from('budgets')
             .upsert(

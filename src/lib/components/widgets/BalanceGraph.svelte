@@ -1,12 +1,13 @@
 <script>
-    import { transactions } from '$lib/stores/transactions.svelte.js';
-    import { activeAccount } from '$lib/stores/accounts.svelte.js';
+    import { accounts, activeAccount } from '$lib/stores/accounts.js';
+    import { currencies, baseCurrency } from '$lib/stores/currency.js';
     import { graphState } from '$lib/stores/graphState.svelte.js';
-    import { currencies } from '$lib/stores/currency.svelte.js';
+    import { exchangeRates } from '$lib/stores/exchangeRates.js';
+    import { transactions } from '$lib/stores/transactions.js';
+    import { formatAmount } from '$lib/utils/format.svelte.js';
+    import { ArrowUp, ArrowDown, Equal } from 'lucide-svelte';
     import { monthNames } from '$lib/data.svelte.js';
     import { Chart } from 'chart.js/auto';
-    import { ArrowUp, ArrowDown, Equal } from 'lucide-svelte';
-    import { formatAmount } from '$lib/utils/format.svelte.js';
 
     import ChartTooltip from '$lib/components/ChartTooltip.svelte';
 
@@ -20,6 +21,7 @@
         x: 0,
         y: 0
     });
+    let isAllAccountsView = $derived($activeAccount === null);
 
     $effect(() => {
         if ($transactions) {
@@ -29,6 +31,12 @@
 
     $effect(() => {
         if (graphState.selectedInterval || graphState.selectedMonths) {
+            renderChart();
+        }
+    });
+
+    $effect(() => {
+        if ($baseCurrency) {
             renderChart();
         }
     });
@@ -62,6 +70,27 @@
         }
     };
 
+    const convertToBaseCurrency = (amount, currency) => {
+        console.log(amount, currency);
+        if (currency === $baseCurrency) {
+            return amount;
+        }
+        
+        if ($baseCurrency === 'EUR') {
+            const rate = $exchangeRates[currency];
+            return amount / rate;
+        }
+        
+        if (currency === 'EUR') {
+            const rate = $exchangeRates[$baseCurrency];
+            return amount * rate;
+        }
+        
+        const rateFromEUR = $exchangeRates[$baseCurrency];
+        const rateToEUR = $exchangeRates[currency];
+        return amount / rateToEUR * rateFromEUR;
+    };
+
     let balanceData = $derived.by(() => {
         let initialBalance = 0;
         const today = new Date();
@@ -82,7 +111,14 @@
         const pastTransactions = $transactions.filter(t => new Date(t.date) < startDate);
 
         pastTransactions.forEach(transaction => {
-            initialBalance += transaction.income ? Number(transaction.amount) : -Number(transaction.amount);
+            let amount = Number(transaction.amount);
+            let currency = $accounts.find(a => a.id === transaction.account_id).currency;
+
+            if (isAllAccountsView && currency !== $baseCurrency) {
+                amount = convertToBaseCurrency(amount, currency);
+            }
+            
+            initialBalance += transaction.income ? amount : -amount;
         });
 
         const data = {};
@@ -117,7 +153,14 @@
             const key = getDateKey(date, graphState.selectedInterval);
             
             if (data[key]) {
-                runningBalance += transaction.income ? Number(transaction.amount) : -Number(transaction.amount);
+                let amount = Number(transaction.amount);
+                let currency = $accounts.find(a => a.id === transaction.account_id).currency;
+                
+                if (isAllAccountsView && currency !== $baseCurrency) {
+                    amount = convertToBaseCurrency(amount, currency);
+                }
+
+                runningBalance += transaction.income ? amount : -amount;
 
                 data[key].balance = runningBalance;
 
@@ -146,7 +189,7 @@
                     {
                         label: 'Balance',
                         data: balanceData.map(d => d.balance),
-                        borderColor: $activeAccount.hexColor,
+                        borderColor: $activeAccount ? $activeAccount.hexColor : '#000000',
                         backgroundColor: (context) => {
                             const chart = context.chart;
                             const {ctx, chartArea, scales} = chart;
@@ -158,9 +201,9 @@
                             const zeroLinePosition = Math.min(1, Math.max(0, (chartArea.bottom - zeroLineY) / (chartArea.bottom - chartArea.top)));
                             
                             const gradient = ctx.createLinearGradient(0, chartArea.bottom, 0, chartArea.top);
-                            gradient.addColorStop(0, $activeAccount.hexColor + '30');
-                            gradient.addColorStop(zeroLinePosition, $activeAccount.hexColor + '00');
-                            gradient.addColorStop(1, $activeAccount.hexColor + '30');
+                            gradient.addColorStop(0, $activeAccount ? $activeAccount.hexColor + '30' : '#00000030');
+                            gradient.addColorStop(zeroLinePosition, $activeAccount ? $activeAccount.hexColor + '00' : '#00000000');
+                            gradient.addColorStop(1, $activeAccount ? $activeAccount.hexColor + '30' : '#00000030');
                             
                             return gradient;
                         },
@@ -168,7 +211,7 @@
                         tension: 0.4,
                         pointRadius: balanceData.length > 50 ? 0 : 2,
                         borderWidth: 2,
-                        pointBackgroundColor: $activeAccount.hexColor
+                        pointBackgroundColor: $activeAccount ? $activeAccount.hexColor : '#000000'
                     }
                 ]
             },
@@ -217,7 +260,7 @@
                         },
                         ticks: {
                             color: '#71717a', // text-zinc-500
-                            callback: (value) => `  ${value.toLocaleString()} ${currencies[$activeAccount.currency]}`,
+                            callback: (value) => `  ${value.toLocaleString()} ${currencies[$activeAccount ? $activeAccount.currency : $baseCurrency]}`,
                             stepSize: 2000
                         }
                     },
@@ -254,7 +297,7 @@
                 </div>
 
                 <span class="text-sm font-medium {tooltipData.balance >= 0 ? 'text-green-500' : 'text-red-500'}">
-                    {@html formatAmount(tooltipData.balance, currencies[$activeAccount.currency])}
+                    {@html formatAmount(tooltipData.balance, $activeAccount ? currencies[$activeAccount.currency] : currencies[$baseCurrency])}
                 </span>
             </div>
             
@@ -271,7 +314,7 @@
                 </div>
 
                 <span class="text-sm font-medium {tooltipData.change > 0 ? 'text-green-500' : tooltipData.change < 0 ? 'text-red-500' : 'text-zinc-500'}">
-                    {tooltipData.change > 0 ? '+' : ''}{@html formatAmount(tooltipData.change, currencies[$activeAccount.currency])}
+                    {tooltipData.change > 0 ? '+' : ''}{@html formatAmount(tooltipData.change, $activeAccount ? currencies[$activeAccount.currency] : currencies[$baseCurrency])}
                 </span>
             </div>
         </div>

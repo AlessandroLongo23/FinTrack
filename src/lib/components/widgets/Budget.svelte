@@ -1,9 +1,10 @@
 <script>
-	import { updateBudget, deleteBudget, budgets } from '$lib/stores/budgets.svelte.js';
+	import { updateBudget, deleteBudget } from '$lib/utils/budgets.svelte.js';
 	import { EllipsisVertical, X, SquarePen } from 'lucide-svelte';
-	import { transactions } from '$lib/stores/transactions.svelte.js';
-    import { activeAccount } from '$lib/stores/accounts.svelte.js';
-    import { currencies } from '$lib/stores/currency.svelte.js';
+	import { transactions } from '$lib/stores/transactions.js';
+    import { activeAccount } from '$lib/stores/accounts.js';
+    import { currencies } from '$lib/stores/currency.js';
+    import { budgets } from '$lib/stores/budgets.js';
 
 	import ProgressBar from '$lib/components/widgets/ProgressBar.svelte';
 	import ColorPicker from '$lib/components/ColorPicker.svelte';
@@ -16,7 +17,6 @@
         ...budget,
         hexColor: budget.hexColor || colors[0].hex
     });
-
 
 	$effect(() => {
 		const unsubscribe = budgets.subscribe(currentBudgets => {

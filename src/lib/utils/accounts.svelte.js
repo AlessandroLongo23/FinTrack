@@ -1,10 +1,7 @@
-import { switchActiveAccountData } from '$lib/stores/accountData.svelte.js';
+import { switchActiveAccountData } from '$lib/stores/accountData.js';
 import { notificationPopup } from '$lib/stores/notificationPopup';
 import { supabase } from '$lib/supabase.js';
-import { writable } from 'svelte/store';
-
-export const accounts = writable([]);
-export const activeAccount = writable(null);
+import { accounts, activeAccount } from '$lib/stores/accounts.js';
 
 export const loadAccounts = async (user_id) => {
     const { data, error } = await supabase
@@ -19,7 +16,7 @@ export const loadAccounts = async (user_id) => {
         return;
     }
 
-    accounts.set(data);
+    return data;
 }
 
 export const reorderAccounts = async (items) => {
@@ -35,7 +32,7 @@ export const reorderAccounts = async (items) => {
 
         if (error) throw error;
 
-        accounts.set(items);
+        accounts.refresh();
         notificationPopup.success('Account order updated!');
     } catch (error) {
         console.error('Error updating account order:', error);
@@ -45,16 +42,14 @@ export const reorderAccounts = async (items) => {
 
 export const initializeAccounts = async (user) => {
     try {
-        await loadAccounts(user.id);
-
-        let accountsList;
-        accounts.subscribe(value => {
-            accountsList = value;
-        })();
-
-        if (accountsList?.length > 0) {
-            activeAccount.set(accountsList[0]);
-            switchActiveAccountData(accountsList[0].id);
+        const accountsData = await loadAccounts(user.id);
+        
+        // Refresh the accounts store
+        accounts.refresh();
+        
+        if (accountsData?.length > 0) {
+            activeAccount.set(accountsData[0]);
+            switchActiveAccountData(accountsData[0].id);
         }
     } catch (error) {
         console.error(error);
@@ -65,9 +60,10 @@ export const initializeAccounts = async (user) => {
 export const addAccount = async (account, user) => {
     try {
         let currentAccounts;
-        accounts.subscribe(value => {
+        const unsubAccounts = accounts.subscribe(value => {
             currentAccounts = value;
-        })();
+        });
+        unsubAccounts();
 
         const order = currentAccounts.length;
 

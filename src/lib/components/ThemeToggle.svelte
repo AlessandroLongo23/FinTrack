@@ -1,6 +1,6 @@
 <script>
 	import { Sun, Moon } from 'lucide-svelte';
-	import { themeStore } from '$lib/stores/theme.svelte.js';
+	import { themeStore } from '$lib/stores/theme.js';
 
 	const toggleTheme = () => {
 		const newTheme = document.documentElement.classList.contains('dark') ? 'light' : 'dark';

@@ -1,6 +1,6 @@
 <script>
 	import Feature from '$lib/components/home/Feature.svelte';
-	import { features } from '$lib/stores/features.svelte.js';
+	import { features } from '$lib/stores/features.js';
 </script>
 
 <section id="features" class="w-full py-12 md:py-24 lg:py-32 bg-zinc-100 dark:bg-zinc-925">

@@ -1,13 +1,14 @@
 <script>
-    import { transactions } from '$lib/stores/transactions.svelte.js';
-    import { activeAccount } from '$lib/stores/accounts.svelte.js';
+    import { transactions } from '$lib/stores/transactions.js';
+    import { activeAccount } from '$lib/stores/accounts.js';
     import { graphState } from '$lib/stores/graphState.svelte.js';
-    import { currencies } from '$lib/stores/currency.svelte.js';
+    import { currencies, baseCurrency } from '$lib/stores/currency.js';
     import { formatAmount } from '$lib/utils/format.svelte.js';
     import { monthNames } from '$lib/data.svelte.js';
     import { Triangle, Equal } from 'lucide-svelte';
     import { Chart } from 'chart.js/auto';
     import { onMount } from 'svelte';
+    import { exchangeRates } from '$lib/stores/exchangeRates.js';
 
     import ChartTooltip from '$lib/components/ChartTooltip.svelte';
 
@@ -21,6 +22,7 @@
         x: 0,
         y: 0
     });
+    let isAllAccountsView = $derived($activeAccount === null);
 
     onMount(() => {
         renderChart();
@@ -28,6 +30,12 @@
 
     $effect(() => {
         if (graphState.selectedInterval || graphState.selectedMonths) {
+            renderChart();
+        }
+    });
+
+    $effect(() => {
+        if ($baseCurrency) {
             renderChart();
         }
     });
@@ -59,6 +67,27 @@
             case 'Monthly':
                 return isFull ? `${monthNames[date.getMonth()].full} ${date.getFullYear()}` : monthNames[date.getMonth()].abbr;
         }
+    };
+
+    // Function to convert amount to base currency
+    const convertToBaseCurrency = (amount, currency) => {
+        if (currency === $baseCurrency) {
+            return amount;
+        }
+        
+        if ($baseCurrency === 'EUR') {
+            const rate = $exchangeRates[currency];
+            return amount / rate;
+        }
+        
+        if (currency === 'EUR') {
+            const rate = $exchangeRates[$baseCurrency];
+            return amount * rate;
+        }
+        
+        const rateFromEUR = $exchangeRates[$baseCurrency];
+        const rateToEUR = $exchangeRates[currency];
+        return amount / rateToEUR * rateFromEUR;
     };
 
     let spendingData = $derived.by(() => {
@@ -106,10 +135,17 @@
                 const key = getDateKey(date, graphState.selectedInterval);
                 
                 if (data[key]) {
+                    let amount = Number(transaction.amount);
+                    
+                    // Convert to base currency if in all accounts view
+                    if (isAllAccountsView && transaction.currency !== $baseCurrency) {
+                        amount = convertToBaseCurrency(amount, transaction.currency);
+                    }
+                    
                     if (transaction.income) {
-                        data[key].income += Number(transaction.amount);
+                        data[key].income += amount;
                     } else {
-                        data[key].expense += Number(transaction.amount);
+                        data[key].expense += amount;
                     }
                 }
             });
@@ -213,7 +249,9 @@
                         },
                         ticks: {
                             color: '#71717a', // text-zinc-500
-                            callback: (value) => `  ${value.toLocaleString()} ${currencies[$activeAccount.currency]}`,
+                            callback: (value) => {
+                                return `  ${value.toLocaleString()} ${currencies[$baseCurrency]}`;
+                            },
                             stepSize: 2000
                         }
                     },
@@ -250,7 +288,7 @@
                 </div>
 
                 <span class="text-sm font-medium text-green-500">
-                    {@html formatAmount(tooltipData.income, currencies[$activeAccount.currency])}
+                    {@html formatAmount(tooltipData.income, currencies[$baseCurrency])}
                 </span>
             </div>
 
@@ -261,7 +299,7 @@
                 </div>
 
                 <span class="text-sm font-medium text-red-500">
-                    {@html formatAmount(tooltipData.expense, currencies[$activeAccount.currency])}
+                    {@html formatAmount(tooltipData.expense, currencies[$baseCurrency])}
                 </span>
             </div>
         </div>
@@ -276,7 +314,7 @@
                 </div>
 
                 <span class="text-sm font-medium {tooltipData.income - tooltipData.expense >= 0 ? 'text-green-500' : 'text-red-500'}">
-                    {@html formatAmount(tooltipData.income - tooltipData.expense, currencies[$activeAccount.currency])}
+                    {@html formatAmount(tooltipData.income - tooltipData.expense, currencies[$baseCurrency])}
                 </span>
             </div>
         </div>

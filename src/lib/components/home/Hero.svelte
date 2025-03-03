@@ -1,5 +1,5 @@
 <script>
-	import { themeStore } from '$lib/stores/theme.svelte.js';
+	import { themeStore } from '$lib/stores/theme.js';
 </script>
 
 <section class="w-full py-12 md:py-24 lg:py-32 xl:py-48 dark:bg-zinc-950 light:bg-zinc-100">

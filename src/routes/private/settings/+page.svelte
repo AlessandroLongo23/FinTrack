@@ -1,5 +1,5 @@
 <script>
-	import { preferences } from '$lib/stores/preferences.svelte.js';
+	import { preferences } from '$lib/stores/preferences.js';
 	import { TriangleAlert } from 'lucide-svelte';
 	
 	import ThemeToggle from '$lib/components/ThemeToggle.svelte';

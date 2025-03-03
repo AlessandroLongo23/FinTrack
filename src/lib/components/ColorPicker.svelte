@@ -1,7 +1,7 @@
 <script>
     import { fade, scale } from 'svelte/transition';
     import { quintOut } from 'svelte/easing';
-    import { colors } from '$lib/stores/appearance.svelte.js';
+    import { colors } from '$lib/stores/appearance.js';
 
     let { selectedColor, onColorSelect } = $props();
 

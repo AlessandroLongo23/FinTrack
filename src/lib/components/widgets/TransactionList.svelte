@@ -1,9 +1,9 @@
 <script>
-    import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance.svelte.js';
-    import { transactions } from '$lib/stores/transactions.svelte.js';
+    import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance.js';
+    import { transactions } from '$lib/stores/transactions.js';
     import { ChevronLeft, ChevronRight, List } from 'lucide-svelte';
-    import { activeAccount } from '$lib/stores/accounts.svelte.js';
-    import { currencies } from '$lib/stores/currency.svelte.js';
+    import { activeAccount } from '$lib/stores/accounts.js';
+    import { currencies } from '$lib/stores/currency.js';
     import { monthNames, weekDays } from '$lib/data.svelte.js';
     import { formatAmount } from '$lib/utils/format.svelte.js';
     import { searchStore } from '$lib/stores/search.svelte.js';
@@ -66,6 +66,10 @@
     let isTherePrevMonth = $derived(!(isFirstYear && isFirstMonth));
     let isThereNextMonth = $derived(!(isLastYear && isLastMonth));
     let hasTransactions = $derived(years.length > 0);
+
+    $effect(() => {
+        console.log(monthName, yearName)
+    })
 
     onMount(() => {
         if ($transactions) {
@@ -131,7 +135,7 @@
                         <ChevronLeft/>
                     </button>
                     
-                    <p class="w-full font-medium text-lg text-center dark:text-zinc-50 text-zinc-900">{monthNames[monthName].full} {yearName}</p> 
+                    <p class="w-full font-medium text-lg text-center dark:text-zinc-50 text-zinc-900">{monthName !== '' && monthNames[monthName] ? monthNames[monthName].full : ''} {yearName}</p> 
                     
                     <button onclick={nextMonth} class="{isThereNextMonth ? '' : 'pointer-events-none opacity-0'} p-1.5 transition-all duration-100 ease-in-out dark:text-zinc-50 text-zinc-950 dark:hover:bg-zinc-900 hover:bg-zinc-200 dark:active:bg-zinc-850 active:bg-zinc-300 rounded-lg" aria-label='next month'>
                         <ChevronRight/>
@@ -151,7 +155,7 @@
                             <div class="flex flex-col items-start gap-2">
                                 <div class="flex flex-row justify-between items-center w-full px-2 text-xs text-zinc-500">
                                     <p>{dateString}</p>
-                                    <p>{dayTotal > 0 ? '+' : ''}{@html formatAmount(dayTotal, currencies[$activeAccount.currency])}</p>
+                                    <p>{dayTotal > 0 ? '+' : ''}{@html formatAmount(dayTotal, $activeAccount ? currencies[$activeAccount.currency] : 'EUR')}</p>
                                 </div>
                                 
                                 <div class="flex flex-col items-start w-full gap-1">

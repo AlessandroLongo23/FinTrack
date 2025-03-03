@@ -1,5 +1,5 @@
 <script>
-    import { themeStore } from '$lib/stores/theme.svelte.js';
+    import { themeStore } from '$lib/stores/theme.js';
     import { onMount } from 'svelte';
     let { children } = $props();
 

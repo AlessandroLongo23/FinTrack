@@ -1,8 +1,6 @@
-import { notificationPopup } from '$lib/stores/notificationPopup.js';
 import { supabase } from '$lib/supabase.js';
-import { writable } from 'svelte/store';
-
-export const transactions = writable([]);
+import { notificationPopup } from '$lib/stores/notificationPopup.js';
+import { transactions } from '$lib/stores/transactions.js';
 
 const updateAccountBalance = async (accountId) => {
     try {
@@ -45,9 +43,10 @@ export const loadTransactions = async (accountId) => {
     if (error) {
         console.error('Error fetching transactions:', error);
         notificationPopup.error('Error fetching transactions!');
+        return;
     }
 
-    transactions.set(data);
+    return data;
 }
 
 export const addTransaction = async (transaction) => {
@@ -56,7 +55,7 @@ export const addTransaction = async (transaction) => {
             .from('transactions')
             .insert({
                 account_id: transaction.account_id,
-                income: transaction.isIncome,
+                income: transaction.income,
                 amount: transaction.amount,
                 title: transaction.title,
                 date: transaction.date,
@@ -86,7 +85,16 @@ export const addTransaction = async (transaction) => {
 }
 
 export const updateTransaction = async (transaction) => {
-    try {
+    try {   
+        // Check if the transaction is being moved to a different account
+        const isMovingAccounts = transaction.originalAccountId && transaction.originalAccountId !== transaction.account_id;
+        
+        // Remove the originalAccountId property before sending to Supabase
+        const originalAccountId = transaction.originalAccountId;
+        if (isMovingAccounts) {
+            delete transaction.originalAccountId;
+        }
+        
         const { error } = await supabase
             .from('transactions')
             .update(transaction)
@@ -96,21 +104,22 @@ export const updateTransaction = async (transaction) => {
             console.error('Error updating transaction:', error);
             notificationPopup.error('Error updating transaction!');
         } else {
+            // Update the balance of the current account
             await updateAccountBalance(transaction.account_id);
+            
+            // If the transaction was moved from another account, update that account's balance too
+            if (isMovingAccounts) {
+                await updateAccountBalance(originalAccountId);
+                notificationPopup.success('Transaction moved successfully!');
+            } else {
+                notificationPopup.success('Transaction updated successfully!');
+            }
         }
-
-        transactions.update(currentTransactions => {
-            const newTransactions = currentTransactions.map(t => t.id === transaction.id ? transaction : t);
-            return newTransactions;
-        });
-
-        notificationPopup.success('Transaction updated successfully!');
     } catch (error) {
         console.error('Error updating transaction:', error);
         notificationPopup.error('Error updating transaction!');
     }
 }
-
 
 export const deleteTransaction = async (transaction) => {
     try {   

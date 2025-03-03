@@ -1,5 +1,5 @@
 <script>
-    import { preferences } from "$lib/stores/preferences.svelte";
+    import { preferences } from "$lib/stores/preferences.js";
 
     let {
         preference = {},

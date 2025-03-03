@@ -1,0 +1,78 @@
+<script>
+    import { widgetStyle, widgetTitleStyle, colors } from '$lib/stores/appearance.js';
+    import { editCategory } from '$lib/utils/categories.svelte.js';
+    import { categories } from '$lib/stores/categories.js';
+    import { Folder } from 'lucide-svelte';
+    
+    import ColorPicker from '$lib/components/ColorPicker.svelte';
+    import Modal from '$lib/components/Modal.svelte';
+
+    let items = $state([]);
+    let isModalOpen = $state(false);
+    let selectedCategory = $state(null);
+
+    $effect(() => {
+        items = $categories;
+    });
+
+    const toggleModal = (category = null) => {
+        selectedCategory = category;
+        isModalOpen = !isModalOpen;
+    }
+
+    const closeModal = () => {
+        isModalOpen = false;
+        selectedCategory = null;
+    }
+
+    const selectColor = async (hexColor) => {
+        if (selectedCategory) {
+            await editCategory({
+                ...selectedCategory,
+                hexColor
+            });
+            closeModal();
+        }
+    }
+</script>
+
+<div class="flex flex-col w-full transition-all duration-500 ease-in-out {widgetStyle}">
+    <div class="flex flex-row justify-between items-center gap-2 p-3 ps-6 border-b">
+        <div class="flex flex-row items-center gap-2">
+            <Folder class="w-5 h-5 {widgetTitleStyle}" />
+            <p class="{widgetTitleStyle}">Categories</p>
+        </div>
+    </div>
+
+    <div class="flex flex-col w-full gap-2 p-6">
+        {#each items as category (category.id)}
+            <button 
+                onclick={() => toggleModal(category)}
+                class="flex flex-row items-center justify-between w-full px-4 py-3 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+            >
+                <div class="flex flex-row items-center gap-3">
+                    <div class="size-4 rounded-full" style="background-color: {category.hexColor.replaceAll('0xff', '#')};"></div>
+                    <p class="text-sm font-medium">{category.name}</p>
+                </div>
+            </button>
+        {/each}
+    </div>
+</div>
+
+<Modal isOpen={isModalOpen} onClose={closeModal}>
+    <div class="flex flex-col">
+        <div class="flex flex-row items-center gap-4 px-6 py-4 border-b">
+            <Folder class="size-5"/>
+            <p class="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
+                Edit Category Color
+            </p>
+        </div>
+
+        <div class="flex flex-col gap-6 p-6">
+            <ColorPicker 
+                selectedColor={selectedCategory?.hexColor || colors[0].hex}
+                onColorSelect={selectColor}
+            />
+        </div>
+    </div>
+</Modal>

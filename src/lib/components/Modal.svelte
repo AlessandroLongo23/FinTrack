@@ -1,5 +1,5 @@
 <script>
-	import { fade } from 'svelte/transition';
+	import { fade, fly } from 'svelte/transition';
 	
 	let { 
 		isOpen = false, 
@@ -21,7 +21,13 @@
 		role="presentation"
 		transition:fade|local={{ duration: isInstantTransition ? 0 : 100 }}
 	>
-		<div class="fixed left-[50%] top-[50%] translate-x-[-50%] translate-y-[-50%] w-full max-w-lg">
+		<div 
+			class="fixed bg-zinc-50 dark:bg-zinc-900 rounded-lg left-[50%] top-[50%] translate-x-[-50%] translate-y-[-50%] w-full max-w-lg"
+			transition:fly|local={{
+				y: 50,
+				duration: isInstantTransition ? 0 : 400
+			}}
+		>
 			{@render children()}
 		</div>
 	</div>

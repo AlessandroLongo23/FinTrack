@@ -1,7 +1,7 @@
 <script>
-    import { loadAllTransactions, loadAllBudgets } from '$lib/stores/accountData.svelte.js';
-    import { initializeAccounts } from '$lib/stores/accounts.svelte.js';
-    import { accounts } from '$lib/stores/accounts.svelte.js';
+    import { loadAllTransactions, loadAllBudgets } from '$lib/stores/accountData.js';
+    import { initializeAccounts } from '$lib/utils/accounts.svelte.js';
+    import { accounts } from '$lib/stores/accounts.js';
     import { onMount } from 'svelte';
 
     import NotificationPopupContainer from '$lib/components/NotificationPopupContainer.svelte';
