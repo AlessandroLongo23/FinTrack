@@ -1,15 +1,18 @@
 <script>
+    import { formatDate, formatTime } from '$lib/utils/date.svelte.js';
+    import { activeAccount } from '$lib/stores/accounts.js';
     import { widgetStyle } from '$lib/stores/appearance.js';
     import { Clock, Calendar } from 'lucide-svelte';
     import { page } from '$app/stores';
     import { onDestroy } from 'svelte';
 
-    import AddNewTransaction from "$lib/components/AddNewTransaction.svelte";
+    import ActivityModal from "$lib/components/ActivityModal.svelte";
     import ThemeToggle from "$lib/components/ThemeToggle.svelte";
 
     let { user } = $props();
 
     let now = $state(new Date());
+    let currentTime = $derived(formatTime(now));
     let title = $derived($page.url.pathname.split('/').pop().charAt(0).toUpperCase() + $page.url.pathname.split('/').pop().slice(1));
     
     const interval = setInterval(() => {
@@ -21,29 +24,18 @@
     });
 </script>
 
-<div class="flex flex-row justify-between items-center p-4 ps-8 {widgetStyle}">
-    <div class="relative flex items-center gap-4">
-        <p class="text-2xl font-bold flex flex-row gap-0 transition-all duration-500 delay-100 ease-in-out">
-            <span class="m-0 text-zinc-900 dark:text-zinc-50">Fin</span>
-            <span class="m-0 text-indigo-500">Track</span>
-        </p>
-
-        <p class="text-zinc-500 text-2xl font-bold">/</p>
-
-        <p class="text-zinc-900 dark:text-zinc-100 text-2xl font-bold">{title}</p>
+<header class="flex flex-row items-center justify-between w-full px-6 py-4 border-b bg-white dark:bg-zinc-925">
+    <div class="flex flex-col">
+        <p class="text-sm text-zinc-500">{currentTime} · {formatDate(now)}</p>
+        <h1 class="text-xl font-semibold">{title}</h1>
     </div>
 
     <div class="flex flex-row items-center gap-4">
-        <p class="flex flex-row items-center gap-2 text-zinc-900 dark:text-zinc-100 text-lg font-medium">
-            <Clock class="size-5" />            
-            <span>{now.getHours()}:{now.getMinutes().toString().padStart(2, '0')}</span>
-        </p>
-
-        <p class="flex flex-row items-center gap-2 text-zinc-900 dark:text-zinc-100 text-lg font-medium">
-            <Calendar class="size-5" />            
-            <span>{now.toLocaleDateString('en-DK', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' })}</span>
-        </p>
         <ThemeToggle />
-        <AddNewTransaction user={user} />
+        <ActivityModal user={user} />
+        
+        <div class="size-10 rounded-full bg-zinc-200 dark:bg-zinc-800 flex items-center justify-center">
+            <p class="font-medium">{user?.email?.charAt(0).toUpperCase()}</p>
+        </div>
     </div>
-</div>
+</header>

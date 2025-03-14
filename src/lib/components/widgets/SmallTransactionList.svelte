@@ -2,7 +2,7 @@
     import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance.js';
     import { transactions } from '$lib/stores/transactions.js';
     import { ChevronLeft, ChevronRight, List } from 'lucide-svelte';
-    import { activeAccount } from '$lib/stores/accounts.js';
+    import { activeAccount, accounts } from '$lib/stores/accounts.js';
     import { currencies } from '$lib/stores/currency.js';
     import { monthNames, weekDays } from '$lib/data.svelte.js';
     import { formatAmount } from '$lib/utils/format.svelte.js';
@@ -11,8 +11,9 @@
     import { onMount } from 'svelte';
     
     import TransactionItem from '$lib/components/widgets/TransactionItem.svelte';
+    import TransferItem from '$lib/components/widgets/TransferItem.svelte';
     import Searchbar from '$lib/components/widgets/Searchbar.svelte';
-    
+
     let processedTransactions = $state({});
     let filteredTransactions = $derived.by(() => {
         if (!searchStore.query) {
@@ -66,10 +67,6 @@
     let isTherePrevMonth = $derived(!(isFirstYear && isFirstMonth));
     let isThereNextMonth = $derived(!(isLastYear && isLastMonth));
     let hasTransactions = $derived(years.length > 0);
-
-    $effect(() => {
-        console.log(monthName, yearName)
-    })
 
     onMount(() => {
         if ($transactions) {
@@ -142,6 +139,7 @@
                     </button>
                 </div>
 
+                <!-- Card View (Original) -->
                 <div class="flex flex-col gap-4">
                     {#if filteredTransactions[yearName]?.[monthName]}
                         {#each Object.keys(filteredTransactions[yearName][monthName]).sort((a, b) => b - a) as day}
@@ -160,7 +158,11 @@
                                 
                                 <div class="flex flex-col items-start w-full gap-1">
                                     {#each filteredTransactions[yearName][monthName][day] as transaction}
-                                        <TransactionItem transaction={transaction}/>
+                                        {#if transaction.category_name === 'Transfers' && (transaction.subcategory_name === 'Incoming' || transaction.subcategory_name === 'Outgoing')}
+                                            <TransferItem {transaction} />
+                                        {:else}
+                                            <TransactionItem {transaction} expanded={false} />
+                                        {/if}
                                     {/each}
                                 </div>
                             </div>
@@ -177,3 +179,14 @@
         {/if}
     </div>
 </div>
+
+<style>
+    .scroll-hidden::-webkit-scrollbar {
+        display: none;
+    }
+    
+    .scroll-hidden {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+    }
+</style> 

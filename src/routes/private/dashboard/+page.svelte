@@ -1,5 +1,5 @@
 <script>
-    import TransactionList from '$lib/components/widgets/TransactionList.svelte';
+    import SmallTransactionList from '$lib/components/widgets/SmallTransactionList.svelte';
     import AccountList from '$lib/components/widgets/AccountList.svelte';
     import TotalWorth from '$lib/components/widgets/TotalWorth.svelte';
     import PieChart from '$lib/components/widgets/PieChart.svelte';
@@ -8,7 +8,7 @@
     let { data } = $props();
 </script>
 
-<div class="flex flex-row w-full h-[calc(100vh-4.25rem)] p-4">
+<div class="flex flex-row w-full h-[calc(100vh-5.25rem)] p-4">
     <div class="w-1/4 flex flex-col h-full">
         <div class="p-4 flex-none">
             <TotalWorth />
@@ -30,6 +30,6 @@
     </div>
 
     <div class="w-3/8 p-4">
-        <TransactionList user={data.user}/>
+        <SmallTransactionList user={data.user}/>
     </div>
 </div>

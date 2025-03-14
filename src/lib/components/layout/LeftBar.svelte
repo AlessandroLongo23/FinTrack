@@ -17,7 +17,7 @@
 <div 
     role='button'
     tabindex='0'
-    class="absolute top-0 left-0 h-full {$isHovering ? 'w-52' : 'w-16'} flex flex-col justify-between p-2 transition-all duration-300 ease-in-out {widgetStyle} !rounded-none"
+    class="absolute top-0 left-0 h-full {$isHovering ? 'w-52' : 'w-16'} flex flex-col justify-between p-2 border-r transition-all duration-200 ease-out bg-white dark:bg-zinc-925 !rounded-none"
     onmouseenter={() => $isHovering = true}
     onmouseleave={() => $isHovering = false}
 >

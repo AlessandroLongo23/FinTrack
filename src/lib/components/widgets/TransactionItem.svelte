@@ -11,6 +11,7 @@
 
 	let { transaction } = $props();
 
+	let currency = $derived($accounts.find(a => a.id === transaction.account_id)?.currency);
 	let isDeleteConfirmationModalOpen = $state(false);
 	let isEditModalOpen = $state(false);
 	let categories = $state([]);
@@ -144,7 +145,7 @@
 
 	<div class="flex flex-row items-center gap-4">
 		<p class="text-sm font-medium {transaction.income ? 'text-green-500' : 'text-red-500'}">
-			{transaction.income ? '+' : '-'}{@html formatAmount(transaction.amount, currencies[transaction.currency])}
+			{transaction.income ? '+' : '-'}{@html formatAmount(transaction.amount, currencies[currency])}
 		</p>
 
 		<button 

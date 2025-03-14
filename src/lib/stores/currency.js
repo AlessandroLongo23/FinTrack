@@ -4,7 +4,13 @@ export const currencies = {
     'EUR': '€',
     'USD': '$',
     'GBP': '£',
-    'DKK': 'kr'
+    'DKK': 'kr',
+    'NOK': 'kr',
+    'SEK': 'kr',
+    'CHF': 'CHF',
+    'JPY': '¥',
+    'CNY': '¥',
+    'INR': '₹',
 };
 
 // Create a writable store for the base currency with EUR as default

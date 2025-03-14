@@ -1,6 +1,6 @@
 import { writable } from 'svelte/store';
 
-export const widgetStyle = 'bg-zinc-50 dark:bg-zinc-925 shadow-zinc-black/20 shadow-lg animate-appear rounded-lg';
+export const widgetStyle = 'bg-zinc-50 dark:bg-zinc-925 shadow-zinc-black/20 shadow-lg animate-appear rounded-lg border';
 export const widgetTitleStyle = 'text-zinc-900 dark:text-zinc-100 text-lg font-semibold';
 export const isHovering = writable(false);
 
