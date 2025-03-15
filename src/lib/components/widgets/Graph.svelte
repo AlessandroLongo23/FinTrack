@@ -2,11 +2,17 @@
     import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance.js';
     import { graphState } from '$lib/stores/graphState.svelte.js';
     import { Wallet } from 'lucide-svelte';
+    import { createEventDispatcher } from 'svelte';
 
     import SpendingGraph from './SpendingGraph.svelte';
     import BalanceGraph from './BalanceGraph.svelte';
 
     let { user } = $props();
+    const dispatch = createEventDispatcher();
+
+    function handleTimeFrameSelected(event) {
+        dispatch('timeFrameSelected', event.detail);
+    }
 </script>
 
 <div class="flex flex-col h-full transition-all duration-500 ease-in-out {widgetStyle}">
@@ -60,9 +66,9 @@
 
         <div class="h-full flex-1">
             {#if graphState.activeGraph === 'spending'}
-                <SpendingGraph {user} />
+                <SpendingGraph {user} on:timeFrameSelected={handleTimeFrameSelected} />
             {:else}
-                <BalanceGraph {user} />
+                <BalanceGraph {user} on:timeFrameSelected={handleTimeFrameSelected} />
             {/if}
         </div>
     </div>

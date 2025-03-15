@@ -343,7 +343,6 @@
     
     const toggleDeleteConfirmationModal = (transaction) => {
         // This is a placeholder - in a real implementation, you would need to handle this
-        // For now, we'll just use the component's own delete functionality
     }
 </script>
 
@@ -863,13 +862,6 @@
                     </div>
                 {/if}
             </div>
-            <!-- {:else}
-                <div class="flex items-center justify-center h-full">
-                    <p class="text-zinc-500">
-                        {searchStore.query ? 'No matching transactions' : 'No transactions'}
-                    </p>
-                </div>
-            {/if} -->
         {/if}
     </div>
 </div>

@@ -4,8 +4,18 @@
     import TotalWorth from '$lib/components/widgets/TotalWorth.svelte';
     import PieChart from '$lib/components/widgets/PieChart.svelte';
     import Graph from '$lib/components/widgets/Graph.svelte';
+    import { selectedTimeFrame } from '$lib/stores/filters.svelte.js';
 
     let { data } = $props();
+    let selectedCategory = $state(null);
+
+    function handleCategorySelected(event) {
+        selectedCategory = event.detail;
+    }
+
+    function handleTimeFrameSelected(event) {
+        selectedTimeFrame.set(event.detail);
+    }
 </script>
 
 <div class="flex flex-row w-full h-[calc(100vh-5.25rem)] p-4">
@@ -19,13 +29,13 @@
         </div>
     </div>
 
-    <div class="flex flex-col w-3/8 h-full justify-between">
+    <div class="flex flex-col h-full w-3/8 justify-between">
         <div class="w-full h-1/2 p-4">
-            <Graph user={data.user} />
+            <Graph user={data.user} on:timeFrameSelected={handleTimeFrameSelected} />
         </div>
 
         <div class="w-full h-1/2 p-4">
-            <PieChart pieSide='right' user={data.user}/>
+            <PieChart pieSide='right' user={data.user} on:categorySelected={handleCategorySelected}/>
         </div>
     </div>
 

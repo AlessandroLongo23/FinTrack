@@ -55,12 +55,12 @@
 </script>
 
 <Modal {isOpen} {onClose} {isInstantTransition} closeOnOutsideClick={false}>
-	<div class="flex flex-col space-y-2 text-center">
+	<div class="flex flex-col space-y-2 text-center px-6 py-4">
 		<p class="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Welcome back</p>
 		<p class="text-sm text-zinc-600 dark:text-zinc-400">Enter your credentials to sign in to your account</p>
 	</div>
 	
-	<form class="space-y-4" onsubmit={handleLogin}>
+	<form class="flex flex-col gap-4 px-6 py-4" onsubmit={handleLogin}>
 		{#if error}
 			<div class="p-3 text-sm text-red-500 bg-red-100 dark:bg-red-900/50 rounded" role="alert">
 				{error}

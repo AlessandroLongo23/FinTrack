@@ -1,13 +1,14 @@
 <script>
     import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance.js';
     import { transactions } from '$lib/stores/transactions.js';
-    import { ChevronLeft, ChevronRight, List } from 'lucide-svelte';
+    import { ChevronLeft, ChevronRight, List, Clock } from 'lucide-svelte';
     import { activeAccount, accounts } from '$lib/stores/accounts.js';
     import { currencies } from '$lib/stores/currency.js';
     import { monthNames, weekDays } from '$lib/data.svelte.js';
     import { formatAmount } from '$lib/utils/format.svelte.js';
     import { searchStore } from '$lib/stores/search.svelte.js';
     import { divideByDate } from '$lib/utils.svelte.js';
+    import { selectedTimeFrame } from '$lib/stores/filters.svelte.js';
     import { onMount } from 'svelte';
     
     import TransactionItem from '$lib/components/widgets/TransactionItem.svelte';
@@ -15,20 +16,85 @@
     import Searchbar from '$lib/components/widgets/Searchbar.svelte';
 
     let processedTransactions = $state({});
+    let timeFilteredTransactions = $state({});
+    let timeFrameFilter = $state(null);
+    
+    let isLoaded = $state(false);
+    let yearIndex = $state(0);
+    let monthIndex = $state(0);
+
+    // Process transactions only when transactions store changes
+    $effect.root(() => {
+        if ($transactions && $transactions.length > 0) {
+            processedTransactions = divideByDate($transactions);
+            if (isLoaded && !timeFrameFilter) {
+                timeFilteredTransactions = processedTransactions;
+            }
+        } else {
+            processedTransactions = {};
+            timeFilteredTransactions = {};
+        }
+    });
+
+    // Only handle selected time frame changes
+    $effect.root(() => {
+        timeFrameFilter = $selectedTimeFrame;
+        
+        if (timeFrameFilter && $transactions) {
+            // Filter transactions by the selected time frame
+            const filteredTxs = $transactions.filter(tx => {
+                const txDate = new Date(tx.date);
+                return txDate >= timeFrameFilter.start && txDate <= timeFrameFilter.end;
+            });
+            
+            // Process the filtered transactions
+            timeFilteredTransactions = divideByDate(filteredTxs);
+            
+            // Auto-navigate to the filtered time period if available
+            if (Object.keys(timeFilteredTransactions).length > 0) {
+                const selectedYear = timeFrameFilter.start.getFullYear().toString();
+                const selectedMonth = timeFrameFilter.start.getMonth().toString();
+                
+                // Find the year index
+                const filteredYears = Object.keys(timeFilteredTransactions);
+                yearIndex = filteredYears.indexOf(selectedYear);
+                if (yearIndex === -1) {
+                    yearIndex = filteredYears.length - 1;
+                }
+                
+                // Find the month index if year exists
+                const year = filteredYears[yearIndex];
+                if (year && timeFilteredTransactions[year]) {
+                    const months = Object.keys(timeFilteredTransactions[year]);
+                    monthIndex = months.indexOf(selectedMonth);
+                    if (monthIndex === -1) {
+                        monthIndex = months.length - 1;
+                    }
+                }
+            }
+        } else if (!timeFrameFilter && isLoaded) {
+            // Only update on timeFrameFilter change, not when timeFilteredTransactions changes
+            timeFilteredTransactions = processedTransactions;
+        }
+    });
+    
     let filteredTransactions = $derived.by(() => {
+        // Start with either time-filtered transactions or all processed transactions
+        const transactionsToFilter = timeFrameFilter ? timeFilteredTransactions : processedTransactions;
+        
         if (!searchStore.query) {
-            return processedTransactions;
+            return transactionsToFilter;
         }
 
         const filtered = {};
         const query = searchStore.query.toLowerCase();
         
-        for (const year in processedTransactions) {
+        for (const year in transactionsToFilter) {
             filtered[year] = {};
-            for (const month in processedTransactions[year]) {
+            for (const month in transactionsToFilter[year]) {
                 filtered[year][month] = {};
-                for (const day in processedTransactions[year][month]) {
-                    const matchingTransactions = processedTransactions[year][month][day].filter(transaction => 
+                for (const day in transactionsToFilter[year][month]) {
+                    const matchingTransactions = transactionsToFilter[year][month][day].filter(transaction => 
                         transaction.title?.toLowerCase().includes(query) ||
                         transaction.category_name?.toLowerCase().includes(query) ||
                         transaction.subcategory_name?.toLowerCase().includes(query) ||
@@ -53,10 +119,10 @@
         return filtered;
     });
     
-    let isLoaded = $state(false);
-    let yearIndex = $state(0);
-    let monthIndex = $state(0);
-
+    const clearTimeFrameFilter = () => {
+        selectedTimeFrame.set(null);
+    };
+    
     let yearName = $derived(Object.keys(filteredTransactions || {}).at(yearIndex) ?? '');
     let monthName = $derived(yearName ? Object.keys(filteredTransactions[yearName]).at(monthIndex): '');
     let years = $derived(Object.keys(filteredTransactions || {}));
@@ -71,6 +137,7 @@
     onMount(() => {
         if ($transactions) {
             processedTransactions = divideByDate($transactions);
+            timeFilteredTransactions = processedTransactions;
             
             if (hasTransactions) {
                 yearIndex = years.length - 1;
@@ -79,14 +146,6 @@
         }
         
         isLoaded = true;
-    });
-
-    $effect(() => {
-        if ($transactions) {
-            processedTransactions = divideByDate($transactions);
-        } else if ($transactions.length > 0) {
-            processedTransactions = [];
-        }
     });
 
     const prevMonth = () => {
@@ -124,7 +183,23 @@
         <Searchbar />
     </div>
 
-    <div class="flex flex-col gap-8 w-full h-full p-4 overflow-scroll scroll-hidden">
+    <div class="flex flex-col gap-4 w-full h-full p-4 overflow-scroll scroll-hidden">
+        {#if timeFrameFilter}
+            <div class="flex items-center">
+                <div class="flex items-center gap-2 px-3 py-1.5 rounded-md bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300">
+                    <Clock class="w-4 h-4" />
+                    <span class="text-sm font-medium">Time period: {timeFrameFilter.label}</span>
+                    <button 
+                        onclick={clearTimeFrameFilter}
+                        class="hover:text-blue-900 dark:hover:text-blue-100 transition-colors"
+                        aria-label="Clear time frame filter"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                    </button>
+                </div>
+            </div>
+        {/if}
+
         {#if isLoaded}
             {#if hasTransactions}
                 <div class="flex flex-row w-full justify-between items-center">
@@ -172,7 +247,7 @@
             {:else}
                 <div class="flex items-center justify-center h-full">
                     <p class="text-zinc-500">
-                        {searchStore.query ? 'No matching transactions' : 'No transactions'}
+                        {searchStore.query ? 'No matching transactions' : timeFrameFilter ? 'No transactions in this time period' : 'No transactions'}
                     </p>
                 </div>
             {/if}

@@ -8,8 +8,12 @@
     import { ArrowUp, ArrowDown, Equal } from 'lucide-svelte';
     import { monthNames } from '$lib/data.svelte.js';
     import { Chart } from 'chart.js/auto';
+    import { createEventDispatcher } from 'svelte';
+    import { selectedTimeFrame } from '$lib/stores/filters.svelte.js';
 
     import ChartTooltip from '$lib/components/ChartTooltip.svelte';
+
+    const dispatch = createEventDispatcher();
 
     let canvas;
     let chart;
@@ -19,9 +23,11 @@
         balance: 0,
         change: 0,
         x: 0,
-        y: 0
+        y: 0,
+        dataIndex: 0
     });
     let isAllAccountsView = $derived($activeAccount === null);
+    let selectedPointIndex = $state(null);
 
     $effect(() => {
         if ($transactions) {
@@ -70,8 +76,44 @@
         }
     };
 
+    const handleTimeFrameSelection = (index) => {
+        if (index === selectedPointIndex) {
+            // Deselect if already selected
+            selectedPointIndex = null;
+            selectedTimeFrame.set(null);
+            dispatch('timeFrameSelected', null);
+        } else {
+            selectedPointIndex = index;
+            const selectedDate = balanceData[index].date;
+            
+            // Create start and end dates based on the interval
+            let startDate, endDate;
+            if (graphState.selectedInterval === 'Daily') {
+                startDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate());
+                endDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate(), 23, 59, 59);
+            } else if (graphState.selectedInterval === 'Weekly') {
+                const weekStart = selectedDate.getDate() - selectedDate.getDay();
+                startDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), weekStart);
+                endDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), weekStart + 6, 23, 59, 59);
+            } else {
+                startDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
+                endDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 0, 23, 59, 59);
+            }
+            
+            const timeFrame = {
+                start: startDate,
+                end: endDate,
+                label: formatDateLabel(selectedDate, graphState.selectedInterval, true)
+            };
+            
+            selectedTimeFrame.set(timeFrame);
+            dispatch('timeFrameSelected', timeFrame);
+        }
+        
+        // renderChart(); // Update the chart to highlight the selected point
+    };
+
     const convertToBaseCurrency = (amount, currency) => {
-        console.log(amount, currency);
         if (currency === $baseCurrency) {
             return amount;
         }
@@ -209,9 +251,21 @@
                         },
                         fill: true,
                         tension: 0.4,
-                        pointRadius: balanceData.length > 50 ? 0 : 2,
+                        pointRadius: (context) => {
+                            return selectedPointIndex === context.dataIndex ? 6 : (balanceData.length > 50 ? 0 : 2);
+                        },
+                        pointBackgroundColor: (context) => {
+                            return selectedPointIndex === context.dataIndex ? 
+                                ($activeAccount ? $activeAccount.hexColor + 'FF' : '#000000FF') : 
+                                ($activeAccount ? $activeAccount.hexColor : '#000000');
+                        },
+                        pointBorderColor: (context) => {
+                            return selectedPointIndex === context.dataIndex ? '#ffffff' : 'transparent';
+                        },
+                        pointBorderWidth: (context) => {
+                            return selectedPointIndex === context.dataIndex ? 2 : 0;
+                        },
                         borderWidth: 2,
-                        pointBackgroundColor: $activeAccount ? $activeAccount.hexColor : '#000000'
                     }
                 ]
             },
@@ -221,6 +275,12 @@
                 interaction: {
                     intersect: false,
                     mode: 'index'
+                },
+                onClick: (event, elements) => {
+                    if (elements.length > 0) {
+                        const index = elements[0].index;
+                        handleTimeFrameSelection(index);
+                    }
                 },
                 plugins: {
                     legend: {
@@ -245,7 +305,8 @@
                                 balance: currentBalance,
                                 change: change,
                                 x: t.caretX,
-                                y: -120 + t.caretY
+                                y: -120 + t.caretY,
+                                dataIndex: dataIndex
                             };
 
                             tooltipVisible = true;
@@ -279,10 +340,21 @@
     };
 </script>
 
-<div class="relative flex flex-col h-full items-end">
-    <canvas bind:this={canvas}></canvas>
+<div class="relative flex flex-col h-full items-center">
+    {#if selectedPointIndex !== null}
+        <div class="absolute top-2 right-2 z-10">
+            <button 
+                class="text-xs text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300 px-2 py-1 rounded-md bg-zinc-100 dark:bg-zinc-800"
+                onclick={() => handleTimeFrameSelection(selectedPointIndex)}
+            >
+                Clear time filter
+            </button>
+        </div>
+    {/if}
 
-    <ChartTooltip visible={tooltipVisible} x={tooltipData.x} y={tooltipData.y} position="top">
+    <canvas bind:this={canvas}></canvas>
+    
+    <ChartTooltip visible={tooltipVisible} x={tooltipData.x} y={tooltipData.y} position="right">
         <div class="p-3">
             <p class="text-sm font-medium text-foreground">{tooltipData.title}</p>
         </div>
@@ -292,29 +364,28 @@
         <div class="flex flex-col gap-2 p-3">
             <div class="flex items-center justify-between gap-4">
                 <div class="flex items-center gap-2">
-                    <Equal class="size-3 text-zinc-900 dark:text-zinc-100"/>
+                    <Equal class="w-3 h-3 text-foreground"/>
                     <span class="text-xs text-muted-foreground">Balance</span>
                 </div>
 
-                <span class="text-sm font-medium {tooltipData.balance >= 0 ? 'text-green-500' : 'text-red-500'}">
-                    {@html formatAmount(tooltipData.balance, $activeAccount ? currencies[$activeAccount.currency] : currencies[$baseCurrency])}
+                <span class="text-sm font-medium text-foreground">
+                    {@html formatAmount(tooltipData.balance, currencies[$baseCurrency])}
                 </span>
             </div>
-            
+
             <div class="flex items-center justify-between gap-4">
                 <div class="flex items-center gap-2">
-                    {#if tooltipData.change > 0}
-                        <ArrowUp class="size-3 text-green-500"/>
-                    {:else if tooltipData.change < 0}
-                        <ArrowDown class="size-3 text-red-500"/>
+                    {#if tooltipData.change >= 0}
+                        <ArrowUp class="w-3 h-3 text-green-500"/>
+                        <span class="text-xs text-muted-foreground">Increase</span>
                     {:else}
-                        <Equal class="size-3 text-zinc-900 dark:text-zinc-100"/>
+                        <ArrowDown class="w-3 h-3 text-red-500"/>
+                        <span class="text-xs text-muted-foreground">Decrease</span>
                     {/if}
-                    <span class="text-xs text-muted-foreground">Change</span>
                 </div>
 
-                <span class="text-sm font-medium {tooltipData.change > 0 ? 'text-green-500' : tooltipData.change < 0 ? 'text-red-500' : 'text-zinc-500'}">
-                    {tooltipData.change > 0 ? '+' : ''}{@html formatAmount(tooltipData.change, $activeAccount ? currencies[$activeAccount.currency] : currencies[$baseCurrency])}
+                <span class="text-sm font-medium {tooltipData.change >= 0 ? 'text-green-500' : 'text-red-500'}">
+                    {@html formatAmount(Math.abs(tooltipData.change), currencies[$baseCurrency])}
                 </span>
             </div>
         </div>

@@ -7,10 +7,12 @@
     import { themeStore } from '$lib/stores/theme.js';
     import { ChartPie, Triangle } from 'lucide-svelte';
     import { Chart } from 'chart.js/auto';
+    import { createEventDispatcher } from 'svelte';
     
     import ChartTooltip from '$lib/components/ChartTooltip.svelte';
 
     const { pieSide } = $props();
+    const dispatch = createEventDispatcher();
 
     let canvas = $state(null);
     let chart;
@@ -18,6 +20,7 @@
     let views = ['income', 'expense'];
     let viewIndex = $state(1);
     let data = $state([]);
+    let selectedCategoryIndex = $state(null);
 
     let pieData = $derived.by(() => {
         return views.map(view => {
@@ -46,6 +49,12 @@
         renderChart();
     });
 
+    $effect(() => {
+        // When viewIndex changes, reset the selected category
+        selectedCategoryIndex = null;
+        dispatch('categorySelected', null);
+    });
+
     const renderChart = () => {
         const ctx = canvas.getContext('2d');
         
@@ -60,7 +69,10 @@
                 datasets: [{
                     data: currentData.length ? currentData.map(d => d.total) : [1],
                     backgroundColor: currentData.length ? 
-                        currentData.map(d => '#' + d.hexColor.slice(4)) :
+                        currentData.map((d, idx) => idx === selectedCategoryIndex ? 
+                            // Highlight selected category with slightly brighter color
+                            '#' + d.hexColor.slice(4) + 'DD' : 
+                            '#' + d.hexColor.slice(4)) :
                         [$themeStore === 'dark' ? 'rgba(39, 39, 42)' : '#d4d4d4'],
                     borderWidth: 0,
                     hoverOffset: currentData.length ? 10 : 0,
@@ -73,6 +85,19 @@
                 cutout: '60%',
                 layout: {
                     padding: 20
+                },
+                onClick: (event, elements) => {
+                    if (elements.length > 0 && currentData.length) {
+                        const index = elements[0].index;
+                        // Toggle selection
+                        if (selectedCategoryIndex === index) {
+                            selectedCategoryIndex = null;
+                            dispatch('categorySelected', null);
+                        } else {
+                            selectedCategoryIndex = index;
+                            dispatch('categorySelected', currentData[index]);
+                        }
+                    }
                 },
                 plugins: {
                     legend: {
@@ -137,7 +162,7 @@
     <div class="relative flex flex-row items-center overflow-visible p-6 w-full h-full transition duration-200 {pieSide === 'left' ? 'justify-start' : 'justify-end'}">
         <div class="flex flex-row justify-evenly items-center w-full h-full transition-all duration-500 ease-in-out">
             {#if pieSide === 'left'}
-                <div class="w-48 h-48">
+                <div class="w-48 h-48 cursor-pointer">
                     <canvas bind:this={canvas}></canvas>
                 </div>
             {/if}
@@ -146,7 +171,18 @@
                 <div class="flex flex-col gap-2 justify-start overflow-y-auto scroll-hidden max-h-48 {pieSide == 'right' ? 'items-start' : 'items-end'} min-w-48">
                     {#if currentData.length > 0}
                         {#each currentData.sort((a, b) => Math.abs(b.total) - Math.abs(a.total)) as data, i}
-                            <div class="group flex flex-row gap-2 items-center dark:text-zinc-50 text-zinc-950">
+                            <div 
+                                class="group flex flex-row gap-2 items-center dark:text-zinc-50 text-zinc-950 cursor-pointer hover:bg-zinc-100 dark:hover:bg-zinc-800 px-2 py-1 rounded-md {selectedCategoryIndex === i ? 'bg-zinc-100 dark:bg-zinc-800' : ''}"
+                                onclick={() => {
+                                    if (selectedCategoryIndex === i) {
+                                        selectedCategoryIndex = null;
+                                        dispatch('categorySelected', null);
+                                    } else {
+                                        selectedCategoryIndex = i;
+                                        dispatch('categorySelected', currentData[i]);
+                                    }
+                                }}
+                            >
                                 {#if pieSide === 'left'}
                                     <div class="flex flex-row gap-1 items-center">
                                         <p class="text-sm">{data.name}</p>
@@ -175,7 +211,7 @@
             </div>
 
             {#if pieSide === 'right'}
-                <div class="relative w-48 h-48">
+                <div class="relative w-48 h-48 cursor-pointer">
                     <canvas bind:this={canvas} class="pie-chart"></canvas>
 
                     {#if tooltipVisible}

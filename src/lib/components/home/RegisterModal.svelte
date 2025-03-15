@@ -58,7 +58,7 @@
 </script>
 
 <Modal {isOpen} {onClose} {isInstantTransition} closeOnOutsideClick={false}>
-    <div class="flex flex-col space-y-2 text-center">
+    <div class="flex flex-col space-y-2 text-center px-6 py-4">
         <p class="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">{accountCreated ? 'Account created' : 'Create an account'}</p>
         <p class="text-sm text-zinc-600 dark:text-zinc-400">{accountCreated ? '' : 'Enter your details to create your account'}</p>
     </div>
@@ -68,7 +68,7 @@
             Check your email for a verification link
         </div>
     {:else}
-        <form class="space-y-4" onsubmit={handleRegister}>
+        <form class="flex flex-col gap-4 px-6 py-4" onsubmit={handleRegister}>
             {#if errorMsg}
                 <div class="p-3 text-sm text-red-500 bg-red-100 dark:bg-red-900/50 rounded">
                     {errorMsg}
