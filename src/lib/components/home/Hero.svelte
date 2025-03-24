@@ -1,5 +1,33 @@
 <script>
 	import { themeStore } from '$lib/stores/theme.js';
+    import LoginModal from '$lib/components/home/LoginModal.svelte';
+	import RegisterModal from '$lib/components/home/RegisterModal.svelte';
+
+	let isLoginModalOpen = $state(false);
+	let isRegisterModalOpen = $state(false);
+	let isInstantTransition = $state(false);
+
+	const openLoginModal = () => {
+		isLoginModalOpen = true;
+	};
+
+	const closeLoginModal = () => {
+		isLoginModalOpen = false;
+	};
+
+	const switchToRegister = () => {
+		isLoginModalOpen = false;
+		isRegisterModalOpen = true;
+	};
+
+	const switchToLogin = () => {
+		isLoginModalOpen = true;
+		isRegisterModalOpen = false;
+	};
+
+	const closeRegisterModal = () => {
+		isRegisterModalOpen = false;
+	};
 </script>
 
 <section class="w-full py-12 md:py-24 lg:py-32 xl:py-48 dark:bg-zinc-950 light:bg-zinc-100">
@@ -16,12 +44,12 @@
 				</div>
 
 				<div class="flex flex-col gap-2 min-[400px]:flex-row">
-					<button class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-zinc-900 text-zinc-50 hover:bg-zinc-800 h-10 px-4 py-2">
+					<button onclick={openLoginModal} class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-zinc-900 text-zinc-50 hover:bg-zinc-800 h-10 px-4 py-2">
 						Start Tracking
 					</button>
-					<button class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input hover:bg-zinc-100 hover:text-zinc-900 h-10 px-4 py-2">
+					<!-- <button class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input hover:bg-zinc-100 hover:text-zinc-900 h-10 px-4 py-2">
 						View Demo
-					</button>
+					</button> -->
 				</div>
 			</div>
 			<div class="flex items-center justify-center">
@@ -35,4 +63,18 @@
 			</div>
 		</div>
 	</div>
+
+	<LoginModal 
+		isOpen={isLoginModalOpen} 
+		onClose={closeLoginModal}
+		onSwitchToRegister={switchToRegister}
+		{isInstantTransition}
+	/>
+
+    <RegisterModal 
+        isOpen={isRegisterModalOpen} 
+        onClose={closeRegisterModal}
+        onSwitchToLogin={switchToLogin}
+        {isInstantTransition}
+    />
 </section>
