@@ -52,14 +52,10 @@ export const loadAllBudgets = async (accounts) => {
 };
 
 export const switchActiveAccountData = (accountId) => {
-    // Update the active account, which will trigger the transactions and budgets stores
-    // to refresh via their subscriptions to activeAccount
     activeAccount.update(current => {
         if (current && current.id === accountId) {
-            return current; // No change needed
+            return current;
         }
-        // Find the account with this ID and set it as active
-        // This will be handled by the activeAccount subscribers
         return { ...current, id: accountId };
     });
 }; 

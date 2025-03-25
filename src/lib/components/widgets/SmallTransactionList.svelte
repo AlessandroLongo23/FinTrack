@@ -22,59 +22,54 @@
     let yearIndex = $state(0);
     let monthIndex = $state(0);
 
-    // Process transactions only when transactions store changes
-    $effect.root(() => {
-        if ($transactions && $activeAccount && $transactions.length > 0) {
+    let yearName = $derived(Object.keys(filteredTransactions || {}).at(yearIndex) ?? '');
+    let monthName = $derived(yearName ? Object.keys(filteredTransactions[yearName]).at(monthIndex): '');
+    let years = $derived(Object.keys(filteredTransactions || {}));
+    let isFirstYear = $derived(yearIndex === 0);
+    let isFirstMonth = $derived(monthIndex === 0);
+    let isLastYear = $derived(yearIndex === years.length - 1);
+    let isLastMonth = $derived(monthIndex === (yearName ? Object.keys(filteredTransactions[yearName] || {}).length - 1 : 0));
+    let isTherePrevMonth = $derived(!(isFirstYear && isFirstMonth));
+    let isThereNextMonth = $derived(!(isLastYear && isLastMonth));
+    let hasTransactions = $derived(years.length > 0);
+
+    onMount(() => {
+        if ($transactions) {
             processedTransactions = divideByDate($transactions);
-            if (isLoaded && !$selectedTimeFrame) {
-                timeFilteredTransactions = processedTransactions;
+            timeFilteredTransactions = processedTransactions;
+            
+            if (hasTransactions) {
+                yearIndex = years.length - 1;
+                monthIndex = Object.keys(filteredTransactions[years[yearIndex]] || {}).length - 1;
             }
-        } else {
-            processedTransactions = {};
-            timeFilteredTransactions = {};
+        }
+        
+        isLoaded = true;
+    });
+
+    $effect(() => {
+        processedTransactions = {};
+        if ($transactions) {
+            processedTransactions = divideByDate($transactions);
+
+            if (hasTransactions) {
+                yearIndex = years.length - 1;
+                monthIndex = Object.keys(filteredTransactions[years[yearIndex]] || {}).length - 1;
+            }
         }
     });
 
-    // Only handle selected time frame changes
-    $effect.root(() => {
+    $effect(() => {
         if ($selectedTimeFrame && $transactions) {
-            // Filter transactions by the selected time frame
             const filteredTxs = $transactions.filter(tx => {
                 const txDate = new Date(tx.date);
                 return txDate >= $selectedTimeFrame.start && txDate <= $selectedTimeFrame.end;
             });
             
-            // Process the filtered transactions
             timeFilteredTransactions = divideByDate(filteredTxs);
-            
-            // Auto-navigate to the filtered time period if available
-            if (Object.keys(timeFilteredTransactions).length > 0) {
-                const selectedYear = $selectedTimeFrame.start.getFullYear().toString();
-                const selectedMonth = $selectedTimeFrame.start.getMonth().toString();
-                
-                // Find the year index
-                const filteredYears = Object.keys(timeFilteredTransactions);
-                yearIndex = filteredYears.indexOf(selectedYear);
-                if (yearIndex === -1) {
-                    yearIndex = filteredYears.length - 1;
-                }
-                
-                // Find the month index if year exists
-                const year = filteredYears[yearIndex];
-                if (year && timeFilteredTransactions[year]) {
-                    const months = Object.keys(timeFilteredTransactions[year]);
-                    monthIndex = months.indexOf(selectedMonth);
-                    if (monthIndex === -1) {
-                        monthIndex = months.length - 1;
-                    }
-                }
-            }
-        } else if (!$selectedTimeFrame && isLoaded) {
-            // Only update on $selectedTimeFrame change, not when timeFilteredTransactions changes
-            timeFilteredTransactions = processedTransactions;
         }
     });
-    
+
     let filteredTransactions = $derived.by(() => {
         // Start with either time-filtered transactions or all processed transactions
         const transactionsToFilter = $selectedTimeFrame ? timeFilteredTransactions : processedTransactions;
@@ -119,31 +114,6 @@
     const clearTimeFrameFilter = () => {
         selectedTimeFrame.set(null);
     };
-    
-    let yearName = $derived(Object.keys(filteredTransactions || {}).at(yearIndex) ?? '');
-    let monthName = $derived(yearName ? Object.keys(filteredTransactions[yearName]).at(monthIndex): '');
-    let years = $derived(Object.keys(filteredTransactions || {}));
-    let isFirstYear = $derived(yearIndex === 0);
-    let isFirstMonth = $derived(monthIndex === 0);
-    let isLastYear = $derived(yearIndex === years.length - 1);
-    let isLastMonth = $derived(monthIndex === (yearName ? Object.keys(filteredTransactions[yearName] || {}).length - 1 : 0));
-    let isTherePrevMonth = $derived(!(isFirstYear && isFirstMonth));
-    let isThereNextMonth = $derived(!(isLastYear && isLastMonth));
-    let hasTransactions = $derived(years.length > 0);
-
-    onMount(() => {
-        if ($transactions) {
-            processedTransactions = divideByDate($transactions);
-            timeFilteredTransactions = processedTransactions;
-            
-            if (hasTransactions) {
-                yearIndex = years.length - 1;
-                monthIndex = Object.keys(filteredTransactions[years[yearIndex]] || {}).length - 1;
-            }
-        }
-        
-        isLoaded = true;
-    });
 
     const prevMonth = () => {
         if (isFirstYear && isFirstMonth) 

@@ -51,7 +51,6 @@ function createTransactionsStore() {
             .subscribe();
     };
 
-    // Initial fetch of transactions
     const fetchTransactions = async (accountId) => {
         if (!browser || !supabase || !accountId) return;
         
@@ -70,7 +69,6 @@ function createTransactionsStore() {
         setupRealtimeSubscription(accountId);
     };
     
-    // Fetch all transactions across all accounts
     const fetchAllTransactions = async () => {
         if (!browser || !supabase) return;
         
@@ -87,14 +85,12 @@ function createTransactionsStore() {
         set(data || []);
     };
 
-    // Subscribe to active account changes
     if (browser) {
         activeAccount.subscribe(account => {
             currentAccountId = account?.id;
             if (currentAccountId) {
                 fetchTransactions(currentAccountId);
             } else {
-                // When no account is selected, fetch all transactions
                 fetchAllTransactions();
                 if (subscription) {
                     subscription.unsubscribe();
@@ -106,7 +102,6 @@ function createTransactionsStore() {
 
     return {
         subscribe,
-        // Method to manually refresh transactions
         refresh: () => {
             if (!browser || !supabase) return;
             
@@ -116,7 +111,6 @@ function createTransactionsStore() {
                 fetchAllTransactions();
             }
         },
-        // Cleanup method
         destroy: () => {
             if (subscription) {
                 subscription.unsubscribe();
