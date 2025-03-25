@@ -2,30 +2,30 @@ import { writable } from 'svelte/store';
 
 export const budgetingCards = writable([
     {
-        title: "Expense Tracking",
-        description: "Track your spending habits and categorize expenses automatically"
+        title: "Expense Categorization",
+        description: "Automatically categorize your expenses and gain insights into your spending patterns"
     },
     {
-        title: "Budget Goals", 
-        description: "Set and monitor custom budget goals for different spending categories"
+        title: "Budget Alerts", 
+        description: "Set custom budget limits and receive notifications when you're approaching your thresholds"
     },
     {
-        title: "Savings Plans",
-        description: "Create personalized savings plans to reach your financial goals"
+        title: "Spending Analytics",
+        description: "Visualize your financial data with interactive charts and detailed reports"
     }
 ]);
 
 export const investingCards = writable([
     {
-        title: "Portfolio Management",
-        description: "Build and manage your investment portfolio with expert guidance"
+        title: "Multiple Accounts",
+        description: "Manage all your bank accounts, credit cards, and cash in one centralized dashboard"
     },
     {
-        title: "Market Analysis",
-        description: "Access real-time market data and comprehensive analysis tools"
+        title: "Currency Conversion",
+        description: "Track expenses across different currencies with automatic exchange rate calculations"
     },
     {
-        title: "Investment Education",
-        description: "Learn investing basics through interactive tutorials and resources"
+        title: "Account Transfers",
+        description: "Record transfers between accounts to maintain an accurate picture of your finances"
     }
 ]);

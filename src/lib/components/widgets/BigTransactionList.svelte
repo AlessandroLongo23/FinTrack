@@ -12,6 +12,17 @@
 
     let processedTransactions = $state({});
 
+    const datePresets = [
+        'today',
+        'yesterday',
+        'thisWeek',
+        'lastWeek',
+        'thisMonth',
+        'lastMonth',
+        'thisYear',
+        'lastYear'
+    ];
+
     let filters = $state({
         date: '',
         name: '',
@@ -45,22 +56,168 @@
         value: ''
     });
 
-    const formatDateForInput = (date) => {
-        if (!date) return '';
-        const d = new Date(date);
-        return d.toISOString().split('T')[0];
-    };
+    let isLoaded = $state(false);
+    let openFilterDropdown = $state(null);
 
-    const datePresets = [
-        'today',
-        'yesterday',
-        'thisWeek',
-        'lastWeek',
-        'thisMonth',
-        'lastMonth',
-        'thisYear',
-        'lastYear'
-    ];
+    let uniqueCategories = $derived.by(() => {
+        const categories = new Set();
+        $transactions?.forEach(t => {
+            if (t.category_name) categories.add(t.category_name);
+        });
+        return [...categories].sort();
+    });
+
+    let uniqueSubcategories = $derived.by(() => {
+        const subcategories = new Set();
+        $transactions?.forEach(t => {
+            if (t.subcategory_name) subcategories.add(t.subcategory_name);
+        });
+        return [...subcategories].sort();
+    });
+
+    let uniqueAccounts = $derived.by(() => {
+        return $accounts?.map(a => a.name) || [];
+    });
+
+    let filteredTransactions = $derived.by(() => {
+        if (!searchStore.query) {
+            return processedTransactions;
+        }
+
+        let filtered = [];
+        const query = searchStore.query.toLowerCase();
+        
+        const matchingTransactions = processedTransactions.filter(transaction => 
+            transaction.title?.toLowerCase().includes(query) ||
+            transaction.category_name?.toLowerCase().includes(query) ||
+            transaction.subcategory_name?.toLowerCase().includes(query) ||
+            transaction.amount.toString().includes(query)
+        );
+                
+        if (matchingTransactions.length > 0) {
+            filtered = matchingTransactions;
+        }
+        
+        return filtered;
+    });
+
+    let flattenedTransactions = $derived.by(() => {
+        if (!filteredTransactions) return [];
+        
+        const flattened = [];
+        for (const transaction of filteredTransactions) {
+            flattened.push({
+                ...transaction,
+                dateString: `${new Date(transaction.date).toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' })}`
+            });
+        }
+        
+        return flattened.sort((a, b) => new Date(b.date) - new Date(a.date));
+    });
+
+    let filteredFlattenedTransactions = $derived.by(() => {
+        if (!flattenedTransactions) return [];
+        
+        return flattenedTransactions.filter(transaction => {
+            if (filters.date) {
+                if (filters.date === 'custom-range') {
+                    const txDate = new Date(transaction.date);
+                    if (dateRange.start && txDate < dateRange.start) return false;
+                    if (dateRange.end && txDate > dateRange.end) return false;
+                } else if (filters.date.startsWith('preset-')) {
+                    const txDate = new Date(transaction.date);
+                    if (dateRange.start && txDate < dateRange.start) return false;
+                    if (dateRange.end && txDate > dateRange.end) return false;
+                } else if (filters.date.startsWith('=')) {
+                    const exactDateStr = filters.date.substring(1);
+                    const txDateStr = transaction.date.toLocaleDateString();
+                    if (txDateStr !== exactDateStr) return false;
+                } else if (!transaction.dateString.toLowerCase().includes(filters.date.toLowerCase())) {
+                    return false;
+                }
+            }
+            
+            if (filters.amount) {
+                const amount = parseFloat(transaction.amount);
+                if (filters.amount === 'custom-range') {
+                    if (amountRange.min && amount < parseFloat(amountRange.min)) return false;
+                    if (amountRange.max && amount > parseFloat(amountRange.max)) return false;
+                } else if (filters.amount.startsWith('=')) {
+                    const exactAmount = parseFloat(filters.amount.substring(1));
+                    if (amount !== exactAmount) return false;
+                } else if (filters.amount.startsWith('gt')) {
+                    const compareValue = parseFloat(filters.amount.substring(2));
+                    if (amount <= compareValue) return false;
+                } else if (filters.amount.startsWith('lt')) {
+                    const compareValue = parseFloat(filters.amount.substring(2));
+                    if (amount >= compareValue) return false;
+                } else if (!transaction.amount.toString().includes(filters.amount)) {
+                    return false;
+                }
+            }
+            
+            if (filters.name && !transaction.title.toLowerCase().includes(filters.name.toLowerCase())) {
+                return false;
+            }
+            
+            if (filters.category && transaction.category_name !== filters.category) {
+                return false;
+            }
+            
+            if (filters.subcategory && transaction.subcategory_name !== filters.subcategory) {
+                return false;
+            }
+            
+            if (filters.account) {
+                const accountName = getAccountName(transaction.account_id);
+                if (accountName !== filters.account) {
+                    return false;
+                }
+            }
+            
+            if (filters.type) {
+                if (filters.type === 'income' && !transaction.income) {
+                    return false;
+                }
+                if (filters.type === 'expense' && transaction.income) {
+                    return false;
+                }
+            }
+            
+            return true;
+        });
+    });
+
+    onMount(() => {
+        if ($transactions) {
+            processedTransactions = $transactions;
+        }
+        
+        isLoaded = true;
+    });
+
+    $effect(() => {
+        if ($transactions) {
+            processedTransactions = $transactions;
+        } else if ($transactions.length > 0) {
+            processedTransactions = [];
+        }
+    });
+    
+    $effect(() => {
+        if (typeof window !== 'undefined') {
+            window.addEventListener('click', handleClickOutside);
+            return () => {
+                window.removeEventListener('click', handleClickOutside);
+            };
+        }
+    });
+
+    // const formatDateForInput = (date) => {
+    //     if (!date) return '';
+    //     const d = new Date(date);
+    //     return d.toISOString().split('T')[0];
+    // };
 
     const getDateRangeFromPreset = (preset) => {
         const today = new Date();
@@ -142,139 +299,6 @@
             filters.amount = '';
         }
     };
-
-    let filteredFlattenedTransactions = $derived.by(() => {
-        if (!flattenedTransactions) return [];
-        
-        return flattenedTransactions.filter(transaction => {
-            if (filters.date) {
-                if (filters.date === 'custom-range') {
-                    const txDate = new Date(transaction.date);
-                    if (dateRange.start && txDate < dateRange.start) return false;
-                    if (dateRange.end && txDate > dateRange.end) return false;
-                } else if (filters.date.startsWith('preset-')) {
-                    const txDate = new Date(transaction.date);
-                    if (dateRange.start && txDate < dateRange.start) return false;
-                    if (dateRange.end && txDate > dateRange.end) return false;
-                } else if (filters.date.startsWith('=')) {
-                    const exactDateStr = filters.date.substring(1);
-                    const txDateStr = transaction.date.toLocaleDateString();
-                    if (txDateStr !== exactDateStr) return false;
-                } else if (!transaction.dateString.toLowerCase().includes(filters.date.toLowerCase())) {
-                    return false;
-                }
-            }
-            
-            if (filters.amount) {
-                const amount = parseFloat(transaction.amount);
-                if (filters.amount === 'custom-range') {
-                    if (amountRange.min && amount < parseFloat(amountRange.min)) return false;
-                    if (amountRange.max && amount > parseFloat(amountRange.max)) return false;
-                } else if (filters.amount.startsWith('=')) {
-                    const exactAmount = parseFloat(filters.amount.substring(1));
-                    if (amount !== exactAmount) return false;
-                } else if (filters.amount.startsWith('gt')) {
-                    const compareValue = parseFloat(filters.amount.substring(2));
-                    if (amount <= compareValue) return false;
-                } else if (filters.amount.startsWith('lt')) {
-                    const compareValue = parseFloat(filters.amount.substring(2));
-                    if (amount >= compareValue) return false;
-                } else if (!transaction.amount.toString().includes(filters.amount)) {
-                    return false;
-                }
-            }
-            
-            if (filters.name && !transaction.title.toLowerCase().includes(filters.name.toLowerCase())) {
-                return false;
-            }
-            
-            if (filters.category && transaction.category_name !== filters.category) {
-                return false;
-            }
-            
-            if (filters.subcategory && transaction.subcategory_name !== filters.subcategory) {
-                return false;
-            }
-            
-            if (filters.account) {
-                const accountName = getAccountName(transaction.account_id);
-                if (accountName !== filters.account) {
-                    return false;
-                }
-            }
-            
-            if (filters.type) {
-                if (filters.type === 'income' && !transaction.income) {
-                    return false;
-                }
-                if (filters.type === 'expense' && transaction.income) {
-                    return false;
-                }
-            }
-            
-            return true;
-        });
-    });
-        
-    let openFilterDropdown = $state(null);
-
-    let filteredTransactions = $derived.by(() => {
-        if (!searchStore.query) {
-            return processedTransactions;
-        }
-
-        let filtered = [];
-        const query = searchStore.query.toLowerCase();
-        
-        const matchingTransactions = processedTransactions.filter(transaction => 
-            transaction.title?.toLowerCase().includes(query) ||
-            transaction.category_name?.toLowerCase().includes(query) ||
-            transaction.subcategory_name?.toLowerCase().includes(query) ||
-            transaction.amount.toString().includes(query)
-        );
-                
-        if (matchingTransactions.length > 0) {
-            filtered = matchingTransactions;
-        }
-        
-        return filtered;
-    });
-    
-    let isLoaded = $state(false);
-
-    let flattenedTransactions = $derived.by(() => {
-        if (!filteredTransactions) return [];
-        
-        const flattened = [];
-        for (const transaction of filteredTransactions) {
-            flattened.push({
-                ...transaction,
-                dateString: `${new Date(transaction.date).toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' })}`
-            });
-        }
-        
-        return flattened.sort((a, b) => new Date(b.date) - new Date(a.date));
-    });
-
-    let uniqueCategories = $derived.by(() => {
-        const categories = new Set();
-        $transactions?.forEach(t => {
-            if (t.category_name) categories.add(t.category_name);
-        });
-        return [...categories].sort();
-    });
-    
-    let uniqueSubcategories = $derived.by(() => {
-        const subcategories = new Set();
-        $transactions?.forEach(t => {
-            if (t.subcategory_name) subcategories.add(t.subcategory_name);
-        });
-        return [...subcategories].sort();
-    });
-    
-    let uniqueAccounts = $derived.by(() => {
-        return $accounts?.map(a => a.name) || [];
-    });
     
     const toggleFilterDropdown = (column, event) => {
         if (event) {
@@ -310,31 +334,6 @@
             openFilterDropdown = null;
         }
     };
-    
-    $effect(() => {
-        if (typeof window !== 'undefined') {
-            window.addEventListener('click', handleClickOutside);
-            return () => {
-                window.removeEventListener('click', handleClickOutside);
-            };
-        }
-    });
-
-    onMount(() => {
-        if ($transactions) {
-            processedTransactions = $transactions;
-        }
-        
-        isLoaded = true;
-    });
-
-    $effect(() => {
-        if ($transactions) {
-            processedTransactions = $transactions;
-        } else if ($transactions.length > 0) {
-            processedTransactions = [];
-        }
-    });
 
     const getAccountName = (accountId) => {
         const account = $accounts.find(a => a.id === accountId);
@@ -867,14 +866,10 @@
 </div>
 
 <style>
-    /* Fix for dropdown positioning */
     .filter-dropdown {
         position: fixed;
-        /* Calculate position in JS or use a library like Popper.js for perfect positioning */
-        /* For now, we'll use fixed positioning to ensure they're not clipped */
     }
     
-    /* Hide scrollbar but allow scrolling */
     .scroll-hidden::-webkit-scrollbar {
         display: none;
     }

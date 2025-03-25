@@ -2,15 +2,15 @@ import { writable } from 'svelte/store';
 
 export const features = writable([
 	{ 
-		title: "Virtual Portfolio", 
-		description: "Practice investing with $100,000 in virtual money. Learn trading strategies without any real financial risk."
+		title: "Category Tracking", 
+		description: "Visualize your spending habits with intuitive charts and plots that break down expenses by category."
 	},
 	{ 
-		title: "Real-Time Market Data", 
-		description: "Access live stock market data and charts to make informed investment decisions in your practice portfolio."
+		title: "Shared Accounts", 
+		description: "Track common expenses with partners, family members, or friends for better financial transparency and planning."
 	},
 	{ 
-		title: "Investment Education", 
-		description: "Learn investing basics through interactive tutorials, market analysis tools, and personalized insights."
+		title: "Subscription Management", 
+		description: "Keep track of all your recurring payments in one place, from streaming services to gym memberships and more."
 	}
 ]); 

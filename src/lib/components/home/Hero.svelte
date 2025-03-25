@@ -15,6 +15,14 @@
 		isLoginModalOpen = false;
 	};
 
+	const openRegisterModal = () => {
+		isRegisterModalOpen = true;
+	};
+
+	const closeRegisterModal = () => {
+		isRegisterModalOpen = false;
+	};
+
 	const switchToRegister = () => {
 		isLoginModalOpen = false;
 		isRegisterModalOpen = true;
@@ -25,7 +33,8 @@
 		isRegisterModalOpen = false;
 	};
 
-	const closeRegisterModal = () => {
+	const closeAllModals = () => {
+		isLoginModalOpen = false;
 		isRegisterModalOpen = false;
 	};
 </script>
@@ -39,12 +48,12 @@
 						Track Your Expenses with Fin<span class="text-indigo-500">Track</span>
 					</p>
 					<p class="max-w-[600px] text-zinc-500 md:text-xl dark:text-zinc-400">
-						Take control of your finances with our intuitive expense tracking platform. Monitor your spending, create budgets, and achieve your financial goals with ease.
+						Take control of your finances with our comprehensive expense tracking platform. Categorize spending, manage shared accounts, track subscriptions, and get insights into your financial habits.
 					</p>
 				</div>
 
 				<div class="flex flex-col gap-2 min-[400px]:flex-row">
-					<button onclick={openLoginModal} class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-zinc-900 text-zinc-50 hover:bg-zinc-800 h-10 px-4 py-2">
+					<button onclick={openRegisterModal} class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-zinc-900 text-zinc-50 hover:bg-zinc-800 h-10 px-4 py-2">
 						Start Tracking
 					</button>
 					<!-- <button class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input hover:bg-zinc-100 hover:text-zinc-900 h-10 px-4 py-2">
@@ -64,14 +73,14 @@
 		</div>
 	</div>
 
-	<LoginModal 
+	<LoginModal
 		isOpen={isLoginModalOpen} 
 		onClose={closeLoginModal}
 		onSwitchToRegister={switchToRegister}
 		{isInstantTransition}
 	/>
 
-    <RegisterModal 
+    <RegisterModal
         isOpen={isRegisterModalOpen} 
         onClose={closeRegisterModal}
         onSwitchToLogin={switchToLogin}

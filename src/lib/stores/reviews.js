@@ -3,20 +3,20 @@ import { writable } from 'svelte/store';
 export const reviews = writable([
 	{
 		name: "Alex Johnson",
-		role: "New Investor",
+		role: "Young Professional",
 		rating: 5,
-		content: "FinTrack's practice investing feature helped me learn the stock market without risking real money. Now I invest with confidence!"
+		content: "FinTrack's category tracking has completely changed how I view my spending habits. I've saved hundreds by identifying unnecessary expenses!"
 	},
 	{
 		name: "Sarah Lee", 
-		role: "Student",
+		role: "Married Couple",
 		rating: 4,
-		content: "The simulated portfolio feature is amazing! I learned so much about investing strategies through hands-on practice."
+		content: "The shared accounts feature makes managing household expenses with my partner so much easier. No more spreadsheets or arguments about money!"
 	},
 	{
 		name: "Michael Chen",
-		role: "Recent Graduate", 
+		role: "Student", 
 		rating: 5,
-		content: "Thanks to FinTrack's risk-free investment simulator, I understand market dynamics and am ready to start real investing!"
+		content: "The subscription tracker helped me realize I was spending over $100 monthly on services I barely used. Canceling them was a game-changer for my budget."
 	}
 ]);

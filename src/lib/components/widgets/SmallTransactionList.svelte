@@ -2,7 +2,7 @@
     import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance.js';
     import { transactions } from '$lib/stores/transactions.js';
     import { ChevronLeft, ChevronRight, List, Clock } from 'lucide-svelte';
-    import { activeAccount, accounts } from '$lib/stores/accounts.js';
+    import { activeAccount } from '$lib/stores/accounts.js';
     import { currencies } from '$lib/stores/currency.js';
     import { monthNames, weekDays } from '$lib/data.svelte.js';
     import { formatAmount } from '$lib/utils/format.svelte.js';
@@ -17,7 +17,6 @@
 
     let processedTransactions = $state({});
     let timeFilteredTransactions = $state({});
-    let timeFrameFilter = $state(null);
     
     let isLoaded = $state(false);
     let yearIndex = $state(0);
@@ -25,9 +24,9 @@
 
     // Process transactions only when transactions store changes
     $effect.root(() => {
-        if ($transactions && $transactions.length > 0) {
+        if ($transactions && $activeAccount && $transactions.length > 0) {
             processedTransactions = divideByDate($transactions);
-            if (isLoaded && !timeFrameFilter) {
+            if (isLoaded && !$selectedTimeFrame) {
                 timeFilteredTransactions = processedTransactions;
             }
         } else {
@@ -38,13 +37,11 @@
 
     // Only handle selected time frame changes
     $effect.root(() => {
-        timeFrameFilter = $selectedTimeFrame;
-        
-        if (timeFrameFilter && $transactions) {
+        if ($selectedTimeFrame && $transactions) {
             // Filter transactions by the selected time frame
             const filteredTxs = $transactions.filter(tx => {
                 const txDate = new Date(tx.date);
-                return txDate >= timeFrameFilter.start && txDate <= timeFrameFilter.end;
+                return txDate >= $selectedTimeFrame.start && txDate <= $selectedTimeFrame.end;
             });
             
             // Process the filtered transactions
@@ -52,8 +49,8 @@
             
             // Auto-navigate to the filtered time period if available
             if (Object.keys(timeFilteredTransactions).length > 0) {
-                const selectedYear = timeFrameFilter.start.getFullYear().toString();
-                const selectedMonth = timeFrameFilter.start.getMonth().toString();
+                const selectedYear = $selectedTimeFrame.start.getFullYear().toString();
+                const selectedMonth = $selectedTimeFrame.start.getMonth().toString();
                 
                 // Find the year index
                 const filteredYears = Object.keys(timeFilteredTransactions);
@@ -72,15 +69,15 @@
                     }
                 }
             }
-        } else if (!timeFrameFilter && isLoaded) {
-            // Only update on timeFrameFilter change, not when timeFilteredTransactions changes
+        } else if (!$selectedTimeFrame && isLoaded) {
+            // Only update on $selectedTimeFrame change, not when timeFilteredTransactions changes
             timeFilteredTransactions = processedTransactions;
         }
     });
     
     let filteredTransactions = $derived.by(() => {
         // Start with either time-filtered transactions or all processed transactions
-        const transactionsToFilter = timeFrameFilter ? timeFilteredTransactions : processedTransactions;
+        const transactionsToFilter = $selectedTimeFrame ? timeFilteredTransactions : processedTransactions;
         
         if (!searchStore.query) {
             return transactionsToFilter;
@@ -184,11 +181,11 @@
     </div>
 
     <div class="flex flex-col gap-4 w-full h-full p-4 overflow-scroll scroll-hidden">
-        {#if timeFrameFilter}
+        {#if $selectedTimeFrame}
             <div class="flex items-center">
                 <div class="flex items-center gap-2 px-3 py-1.5 rounded-md bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300">
                     <Clock class="w-4 h-4" />
-                    <span class="text-sm font-medium">Time period: {timeFrameFilter.label}</span>
+                    <span class="text-sm font-medium">Time period: {$selectedTimeFrame.label}</span>
                     <button 
                         onclick={clearTimeFrameFilter}
                         class="hover:text-blue-900 dark:hover:text-blue-100 transition-colors"
@@ -247,7 +244,7 @@
             {:else}
                 <div class="flex items-center justify-center h-full">
                     <p class="text-zinc-500">
-                        {searchStore.query ? 'No matching transactions' : timeFrameFilter ? 'No transactions in this time period' : 'No transactions'}
+                        {searchStore.query ? 'No matching transactions' : $selectedTimeFrame ? 'No transactions in this time period' : 'No transactions'}
                     </p>
                 </div>
             {/if}
