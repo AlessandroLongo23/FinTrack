@@ -1,19 +1,34 @@
+import { categories } from '$lib/stores/categories.js';
+
 export const capitalize = (str) => {
     return str.charAt(0).toUpperCase() + str.slice(1);
 }
 
 export const groupTransactionsByCategory = (transactions) => {
+    let categoriesArray = [];
+    
+    const unsubscribe = categories.subscribe(value => {
+        categoriesArray = value;
+    });
+    unsubscribe();
+    
     const groupedByCategory = transactions.reduce((acc, transaction) => {
-        let category_name = transaction.category_name;
-        let subcategory_name = transaction.subcategory_name;
+        let category = categoriesArray.find(category => category.id === transaction.category_id);
+        
+        if (!category && transaction.category) {
+            category = transaction.category;
+        }
+        
+        let category_name = category?.name || 'Uncategorized';
+        let subcategory_name = category?.subcategory_name;
+        let hex_color = category?.hex_color || '#808080';
         let amount = parseFloat(transaction.amount);
-        let hexColor = transaction.hexColor;
         let income = transaction.income;
 
         if (!acc[category_name]) {
             acc[category_name] = {
                 total: 0,
-                hexColor: hexColor,
+                hex_color: hex_color,
                 subcategories: {},
                 income: income
             };
@@ -25,7 +40,7 @@ export const groupTransactionsByCategory = (transactions) => {
             if (!acc[category_name].subcategories[subcategory_name]) {
                 acc[category_name].subcategories[subcategory_name] = {
                     amount: 0,
-                    hexColor: hexColor,
+                    hex_color: hex_color,
                     income: income
                 };
             }
@@ -38,12 +53,12 @@ export const groupTransactionsByCategory = (transactions) => {
     return Object.entries(groupedByCategory).map(([name, data]) => ({
         name,
         total: data.total,
-        hexColor: data.hexColor,
+        hex_color: data.hex_color,
         income: data.income,
         subcategories: Object.entries(data.subcategories).map(([subName, subData]) => ({
             name: subName,
             amount: subData.amount,
-            hexColor: subData.hexColor,
+            hex_color: subData.hex_color,
             income: subData.income
         }))
     }));

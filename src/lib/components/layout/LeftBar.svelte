@@ -6,11 +6,11 @@
 
     let tabs = $state([
         { text: 'Dashboard', href: '/private/dashboard', pageicon: ls.LayoutDashboard },
-        { text: 'Wallet', href: '/private/wallet', pageicon: ls.Wallet },
         { text: 'Transactions', href: '/private/transactions', pageicon: ls.List },
-        { text: 'Subscriptions', href: '/private/subscriptions', pageicon: ls.CalendarSync },
         { text: 'Categories', href: '/private/categories', pageicon: ls.ChartPie },
+        { text: 'Subscriptions', href: '/private/subscriptions', pageicon: ls.CalendarSync },
         { text: 'Budgets', href: '/private/budgets', pageicon: ls.PiggyBank },
+        { text: 'Shared', href: '/private/shared', pageicon: ls.Users },
     ]);
 </script>
 

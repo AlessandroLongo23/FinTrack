@@ -1,8 +1,6 @@
 <script>
     import AccountList from '$lib/components/widgets/AccountList.svelte';
-    import BudgetList from '$lib/components/widgets/BudgetList.svelte';
     import TotalWorth from '$lib/components/widgets/TotalWorth.svelte';
-    import Graph from '$lib/components/widgets/Graph.svelte';
 
     let { data } = $props();
 </script>
@@ -14,11 +12,7 @@
         </div>
 
         <div class="p-4 flex-1 min-h-0">
-            <AccountList user={data.user}/>
+            <AccountList user={data.user} shared={true}/>
         </div>
-    </div>
-
-    <div class="flex flex-col w-3/4 h-full p-4">
-        <BudgetList user={data.user}/>
     </div>
 </div>

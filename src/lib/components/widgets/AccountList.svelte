@@ -9,7 +9,7 @@
     import Account from '$lib/components/widgets/Account.svelte';
     import Modal from '$lib/components/Modal.svelte';
 
-    let { user } = $props();
+    let { user, shared = false } = $props();
     
     let items = $state([]);
 
@@ -34,7 +34,7 @@
     let newAccount = $state({
         name: '',
         type: '',
-        hexColor: colors[0].hex,
+        hex_color: colors[0].hex,
         currency: 'EUR'
     });
 
@@ -46,8 +46,8 @@
         isModalOpen = false;
     }
 
-    const handleColorSelect = (hexColor) => {
-        newAccount.hexColor = hexColor;
+    const handleColorSelect = (hex_color) => {
+        newAccount.hex_color = hex_color;
     }
 
     const handleProceed = async () => {
@@ -56,8 +56,9 @@
         newAccount = {
             name: '',
             type: '',
-            hexColor: colors[0].hex,
-            currency: 'EUR'
+            hex_color: colors[0].hex,
+            currency: 'EUR',
+
         };
 
         closeModal();
@@ -143,7 +144,7 @@
             <div class="relative flex flex-col gap-2">
                 <label for="color" class="text-sm font-medium text-zinc-900 dark:text-zinc-100">Color</label>
                 <ColorPicker 
-                    selectedColor={newAccount.hexColor}
+                    selectedColor={newAccount.hex_color}
                     onColorSelect={handleColorSelect}
                 />
             </div>
@@ -151,7 +152,7 @@
 
         <button
             onclick={handleProceed}
-            disabled={!newAccount.name || !newAccount.type || !newAccount.hexColor}
+            disabled={!newAccount.name || !newAccount.type || !newAccount.hex_color}
             class="inline-flex w-full items-center justify-center rounded-lg h-10 px-4 py-2 text-sm font-medium 
             bg-zinc-900 dark:bg-zinc-50 text-zinc-50 dark:text-zinc-900
             hover:bg-zinc-800 dark:hover:bg-zinc-200

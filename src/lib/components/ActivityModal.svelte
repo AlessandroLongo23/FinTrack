@@ -2,26 +2,20 @@
     import { transactions } from '$lib/stores/transactions.js';
     import { addTransaction } from '$lib/utils/transactions.svelte.js';
     import { activeAccount, accounts } from '$lib/stores/accounts.js';
-    import { currencies, baseCurrency } from '$lib/stores/currency.js';
+    import { currencies } from '$lib/stores/currency.js';
     import { exchangeRates, fetchExchangeRates } from '$lib/stores/exchangeRates.js';
     import { Plus, X, Triangle, ArrowRightLeft } from 'lucide-svelte';
-    import { supabase } from '$lib/supabase.js';
+    import { categories } from '$lib/stores/categories.js';
     import { fade } from 'svelte/transition';
     import { onMount } from 'svelte';
 
     import Modal from '$lib/components/Modal.svelte';
 
-    // Props
-    let { user } = $props();
-
-    // Shared state
-    let isOpen = $state(false);
-    let activeTab = $state('transaction'); // 'transaction' or 'transfer'
     let isLoading = $state(false);
+    let isOpen = $state(false);
+    let activeTab = $state('transaction');
     let isLoadingRates = $state(false);
     
-    // Transaction state
-    let categories = $state([]);
     let suggestions = $state([]);
     let showSuggestions = $state(false);
     let showCategorySuggestions = $state(false);
@@ -31,10 +25,10 @@
     let title = $state('');
     let date = $state(new Date().toISOString().split('T')[0]);
     let isIncome = $state(false);
+    let category_id = $state('');
     let category_name = $state('');
     let subcategory_name = $state('');
 
-    // Transfer state
     let fromAccount = $state($activeAccount?.id || '');
     let toAccount = $state('');
     let transferAmount = $state('');
@@ -49,31 +43,26 @@
     let differentCurrencies = $derived(fromCurrency && toCurrency && fromCurrency !== toCurrency);
 
     let transaction = $derived({
-        account_id: $activeAccount?.id,
+        account_id: $activeAccount.id,
         amount: amount,
         title: title,
         date: date,
         income: isIncome,
-        category_name: category_name,
-        subcategory_name: subcategory_name,
-        hexColor: isIncome ? '#22c55e' : '#ef4444',
+        category_id: category_id,
+        hex_color: isIncome ? '#22c55e' : '#ef4444',
     });
 
     let filteredCategories = $derived(
-        categories
+        $categories
             .map(c => c.name)
             .filter(name => name.toLowerCase().includes(category_name.toLowerCase()))
     );
 
-    let selectedSubcategories = $derived.by(() => {
-        const category = categories.find(c => c.name === category_name);
-        return category?.subcategories || [];
-    });
-
     let filteredSubcategories = $derived(
-        selectedSubcategories.filter(name => 
-            name.toLowerCase().includes(subcategory_name.toLowerCase())
-        )
+        $categories
+            .filter(c => c.name === category_name)
+            .map(c => c.subcategory_name)
+            .filter(name => name.toLowerCase().includes(subcategory_name.toLowerCase()))
     );
 
     const handleTitleInput = (e) => {
@@ -100,8 +89,12 @@
         title = suggestion.title;
         amount = suggestion.amount;
         isIncome = suggestion.income;
-        category_name = suggestion.category_name;
-        subcategory_name = suggestion.subcategory_name;
+        category_id = suggestion.category_id;
+        
+        const cat = $categories.find(c => c.id === category_id);
+        console.log(cat);
+        category_name = cat.name;
+        subcategory_name = cat.subcategory_name;
         showSuggestions = false;
     };
 
@@ -163,7 +156,7 @@
             income: false,
             category_name: 'Transfers',
             subcategory_name: 'Outgoing',
-            hexColor: '#ef4444',
+            hex_color: '#ef4444',
         };
         
         // Create deposit transaction to destination account
@@ -175,7 +168,7 @@
             income: true,
             category_name: 'Transfers',
             subcategory_name: 'Incoming',
-            hexColor: '#22c55e',
+            hex_color: '#22c55e',
         };
         
         // Add both transactions
@@ -319,36 +312,11 @@
     });
 
     onMount(async () => {
-        // Fetch exchange rates if they haven't been fetched yet
         if (!$exchangeRates || Object.keys($exchangeRates).length === 0) {
             isLoadingRates = true;
             await fetchExchangeRates();
             isLoadingRates = false;
         }
-
-        const { data: transactionsData } = await supabase
-            .from('transactions')
-            .select('category_name, subcategory_name')
-            .eq('account_id', $activeAccount?.id);
-
-        const categoryMap = new Map();
-        
-        transactionsData?.forEach(transaction => {
-            if (!categoryMap.has(transaction.category_name)) {
-                categoryMap.set(transaction.category_name, new Set());
-            }
-
-            if (transaction.subcategory_name) {
-                categoryMap.get(transaction.category_name).add(transaction.subcategory_name);
-            }
-        });
-
-        categories = Array.from(categoryMap)
-            .filter(([name]) => name !== null)
-            .map(([name, subcategories]) => ({
-                name,
-                subcategories: Array.from(subcategories)
-            }));
     });
 </script>
 
@@ -402,6 +370,7 @@
                         transition:fade={{ duration: 100 }}
                     >
                         {#each suggestions as suggestion}
+                            {@const category = $categories.find(c => c.id === suggestion.category_id)}
                             <button
                                 type="button"
                                 onclick={() => selectSuggestion(suggestion)}
@@ -409,9 +378,9 @@
                             >
                                 <span class="font-medium">{suggestion.title}</span>
                                 <div class="flex flex-row items-center w-full justify-between text-sm text-zinc-900 dark:text-zinc-100">
-                                    <p>{suggestion.category_name}</p>
+                                    <p>{category?.name}</p>
                                     <p class={suggestion.income ? 'text-green-500' : 'text-red-500'}>
-                                        {suggestion.income ? '+' : '-'}{Math.abs(suggestion.amount).toFixed(2)} {currencies[$activeAccount?.currency]}
+                                        {suggestion.income ? '+' : '-'}{Math.abs(suggestion.amount).toFixed(2)} {currencies[$activeAccount.currency]}
                                     </p>
                                 </div>
                             </button>
@@ -487,16 +456,16 @@
                     
                     {#if showCategorySuggestions && filteredCategories.length > 0}
                         <div class="absolute z-10 w-full mt-1 bg-background border rounded-md shadow-lg max-h-48 overflow-y-auto">
-                            {#each filteredCategories as categoryName}
+                            {#each filteredCategories as category}
                                 <button
                                     type="button"
                                     onclick={() => {
-                                        category_name = categoryName;
+                                        category_name = category.name;
                                         showCategorySuggestions = false;
                                     }}
                                     class="w-full px-3 py-2 text-left hover:bg-muted transition-colors"
                                 >
-                                    {categoryName}
+                                    {category.name}
                                 </button>
                             {/each}
                         </div>

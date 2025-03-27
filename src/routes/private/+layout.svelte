@@ -1,5 +1,5 @@
 <script>
-    import { loadAllTransactions, loadAllBudgets } from '$lib/stores/accountData.js';
+    import { loadAllTransactions, loadAllBudgets, loadAllCategories } from '$lib/stores/accountData.js';
     import { initializeAccounts } from '$lib/utils/accounts.svelte.js';
     import { accounts } from '$lib/stores/accounts.js';
     import { onMount } from 'svelte';
@@ -17,7 +17,8 @@
 
         await Promise.all([
             loadAllTransactions($accounts),
-            loadAllBudgets($accounts)
+            loadAllBudgets($accounts),
+            loadAllCategories($accounts)
         ]);
 
         hasLoaded = true;

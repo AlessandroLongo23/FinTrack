@@ -1,6 +1,6 @@
 <script>
     import { transactions } from '$lib/stores/transactions.js';
-    import { activeAccount } from '$lib/stores/accounts.js';
+    import { activeAccount, accounts } from '$lib/stores/accounts.js';
     import { graphState } from '$lib/stores/graphState.svelte.js';
     import { currencies, baseCurrency } from '$lib/stores/currency.js';
     import { formatAmount } from '$lib/utils/format.svelte.js';
@@ -145,7 +145,7 @@
                 const transactionDate = new Date(t.date);
                 return transactionDate >= startDate && 
                        transactionDate <= today && 
-                       t.category_name === selectedCategory.name;
+                       t.category_id === selectedCategory.id;
             })
             .forEach(transaction => {
                 const date = new Date(transaction.date);
@@ -154,9 +154,8 @@
                 if (data[key]) {
                     let amount = Number(transaction.amount);
                     
-                    // Convert to base currency if in all accounts view
-                    if (isAllAccountsView && transaction.currency !== $baseCurrency) {
-                        amount = convertToBaseCurrency(amount, transaction.currency);
+                    if (isAllAccountsView && $accounts.find(a => a.id === transaction.account_id).currency !== $baseCurrency) {
+                        amount = convertToBaseCurrency(amount, $accounts.find(a => a.id === transaction.account_id).currency);
                     }
                     
                     data[key].amount += Math.abs(amount);
@@ -231,17 +230,17 @@
         // Generate colors for all points
         pointColors = categorySpendingData.map((_, index) => {
             if (index === selectedPointIndex) {
-                return '#' + (selectedCategory.hexColor ? selectedCategory.hexColor.slice(4) : '3b82f6');
+                return '#' + (selectedCategory.hex_color ? selectedCategory.hex_color.slice(4) : '3b82f6');
             }
-            return 'rgba' + (selectedCategory.hexColor ? '#' + selectedCategory.hexColor.slice(4, 10) : '59, 130, 246') + ', 0.3)';
+            return 'rgba' + (selectedCategory.hex_color ? '#' + selectedCategory.hex_color.slice(4, 10) : '59, 130, 246') + ', 0.3)';
         });
 
         if (chart) {
             chart.destroy();
         }
 
-        const categoryColor = selectedCategory.hexColor 
-            ? '#' + selectedCategory.hexColor.slice(4) 
+        const categoryColor = selectedCategory.hex_color 
+            ? '#' + selectedCategory.hex_color.slice(4) 
             : '#3b82f6';
 
         chart = new Chart(ctx, {
@@ -419,7 +418,7 @@
                 <div class="flex flex-col gap-2 p-3">
                     <div class="flex items-center justify-between gap-4">
                         <div class="flex items-center gap-2">
-                            <div class="size-3 rounded-full" style="background-color: {selectedCategory.hexColor ? '#' + selectedCategory.hexColor.slice(4) : '#3b82f6'}"></div>
+                            <div class="size-3 rounded-full" style="background-color: {selectedCategory.hex_color ? '#' + selectedCategory.hex_color.slice(4) : '#3b82f6'}"></div>
                             <span class="text-xs text-muted-foreground">{selectedCategory ? selectedCategory.name : 'Total'}</span>
                         </div>
         

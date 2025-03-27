@@ -106,7 +106,7 @@
         <div class="flex flex-col items-start">
             <p class="text-xs text-zinc-500 mb-1">From {sourceAccount.currency}</p>
             <div class="flex flex-row items-center gap-1.5">
-                <div class="size-2 rounded-full" style="background-color: {sourceAccount?.hexColor || '#6366f1'};"></div>
+                <div class="size-2 rounded-full" style="background-color: {sourceAccount?.hex_color || '#6366f1'};"></div>
                 <p class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{sourceAccount?.name || 'Unknown Account'}</p>
             </div>
         </div>
@@ -120,7 +120,7 @@
         <div class="flex flex-col items-end">
             <p class="text-xs text-zinc-500 mb-1">To {destinationAccount.currency}</p>
             <div class="flex flex-row items-center gap-1.5">
-                <div class="size-2 rounded-full" style="background-color: {destinationAccount?.hexColor || '#6366f1'};"></div>
+                <div class="size-2 rounded-full" style="background-color: {destinationAccount?.hex_color || '#6366f1'};"></div>
                 <p class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{destinationAccount?.name || 'Unknown Account'}</p>
             </div>
         </div>

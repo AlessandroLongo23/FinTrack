@@ -71,8 +71,8 @@
                     backgroundColor: currentData.length ? 
                         currentData.map((d, idx) => idx === selectedCategoryIndex ? 
                             // Highlight selected category with slightly brighter color
-                            '#' + d.hexColor.slice(4) + 'DD' : 
-                            '#' + d.hexColor.slice(4)) :
+                            '#' + d.hex_color.slice(4) + 'DD' : 
+                            '#' + d.hex_color.slice(4)) :
                         [$themeStore === 'dark' ? 'rgba(39, 39, 42)' : '#d4d4d4'],
                     borderWidth: 0,
                     hoverOffset: currentData.length ? 10 : 0,
@@ -119,7 +119,7 @@
                                 title: currentData[dataIndex].name,
                                 value: Math.abs(currentData[dataIndex].total),
                                 percentage: percentage,
-                                color: '#' + currentData[dataIndex].hexColor.slice(4),
+                                color: '#' + currentData[dataIndex].hex_color.slice(4),
                                 x: t.caretX,
                                 y: t.caretY - 120
                             };
@@ -192,7 +192,7 @@
                                     </div>
                                 {/if}
 
-                                <div class="size-3 rounded-full" style="background-color: {'#' + data.hexColor.slice(4)}"></div>
+                                <div class="size-3 rounded-full" style="background-color: {'#' + data.hex_color.slice(4)}"></div>
 
                                 {#if pieSide === 'right'}
                                     <div class="flex flex-row gap-1 items-center">

@@ -3,20 +3,18 @@
 	import { Trash2, Triangle, X, SquarePen, ArrowRightLeft } from 'lucide-svelte';
     import { activeAccount, accounts } from '$lib/stores/accounts.js';
 	import { formatAmount } from '$lib/utils/format.svelte.js';
+	import { categories } from '$lib/stores/categories.js';
 	import { currencies } from '$lib/stores/currency.js';
-	import { supabase } from '$lib/supabase.js';
-	import { onMount } from 'svelte';
 
 	import Modal from '$lib/components/Modal.svelte';
 
 	let { transaction } = $props();
 
-	let currency = $derived($accounts.find(a => a.id === transaction.account_id)?.currency);
 	let isDeleteConfirmationModalOpen = $state(false);
 	let isEditModalOpen = $state(false);
-	let categories = $state([]);
 	let editedTransaction = $state(null);
-	let userAccounts = $state([]);
+	let category_name = $state($categories.find(c => c.id === transaction.category_id)?.name);
+	let subcategory_name = $state($categories.find(c => c.id === transaction.category_id)?.subcategory_name);
 	let originalAccountId = $state(null);
 	let showAccountChangeWarning = $state(false);
 	let isAllAccountsView = $derived($activeAccount === null);
@@ -26,9 +24,8 @@
 		return account?.name || 'Unknown Account';
 	});
 
-	let selectedSubcategories = $derived.by(() => {
-		const category = categories.find(c => c.name === editedTransaction?.category_name || transaction.category_name);
-		return category?.subcategories || [];
+	let category = $derived.by(() => {
+		return $categories.find(c => c.id === transaction.category_id);
 	});
 
 	const toggleEditModal = () => {
@@ -64,11 +61,9 @@
 	const handleSubmit = (e) => {
 		e.preventDefault();
 		
-		// If account has changed, we need to update both accounts' balances
 		const accountChanged = originalAccountId !== editedTransaction.account_id;
 		
 		if (accountChanged) {
-			// Include the original account ID so we can update both accounts' balances
 			editedTransaction.originalAccountId = originalAccountId;
 		}
 		
@@ -89,36 +84,6 @@
 		const d = new Date(date);
 		return d.toISOString().split('T')[0];
 	}
-
-	onMount(async () => {
-		// Fetch categories
-		const { data: transactionsData } = await supabase
-			.from('transactions')
-			.select('category_name, subcategory_name')
-			.eq('account_id', transaction.account_id);
-
-		const categoryMap = new Map();
-		
-		transactionsData.forEach(transaction => {
-			if (!categoryMap.has(transaction.category_name)) {
-				categoryMap.set(transaction.category_name, new Set());
-			}
-
-			if (transaction.subcategory_name) {
-				categoryMap.get(transaction.category_name).add(transaction.subcategory_name);
-			}
-		});
-
-		categories = Array.from(categoryMap)
-			.filter(([name]) => name !== null)
-			.map(([name, subcategories]) => ({
-				name,
-				subcategories: Array.from(subcategories)
-			}));
-			
-		// Get all user accounts
-		userAccounts = $accounts;
-	});
 </script>
 
 <div 
@@ -130,12 +95,12 @@
 >
 	<div class="flex flex-col gap-1">
 		<div class="flex flex-row gap-2 items-center">
-			<div class="size-2 rounded-full" style="background-color: {transaction.hexColor.replaceAll('0xff', '#')};"></div>
+			<div class="size-2 rounded-full" style="background-color: {category?.hex_color.replaceAll('0xff', '#')};"></div>
 			<p class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{transaction.title}</p>
 		</div>
 
 		<div class="flex flex-col">
-			<p class="text-xs text-zinc-500">{transaction.category_name} {transaction.subcategory_name ? `- ${transaction.subcategory_name}` : ''}</p>
+			<p class="text-xs text-zinc-500">{category?.name} {category?.subcategory_name ? `- ${category.subcategory_name}` : ''}</p>
 			
 			{#if isAllAccountsView && accountName}
 				<p class="text-xs text-indigo-500 font-medium">{accountName}</p>
@@ -145,7 +110,7 @@
 
 	<div class="flex flex-row items-center gap-4">
 		<p class="text-sm font-medium {transaction.income ? 'text-green-500' : 'text-red-500'}">
-			{transaction.income ? '+' : '-'}{@html formatAmount(transaction.amount, currencies[currency])}
+			{transaction.income ? '+' : '-'}{@html formatAmount(transaction.amount, currencies[$accounts.find(a => a.id === transaction.account_id).currency])}
 		</p>
 
 		<button 
@@ -240,7 +205,7 @@
 						required
 						class="w-full px-3 py-2 text-right bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
 					/>
-					<p class="ms-2 font-medium">{currencies[transaction.currency]}</p>
+					<p class="ms-2 font-medium">{currencies[$accounts.find(a => a.id === editedTransaction.account_id).currency]}</p>
 				</div>
 			</div>
 		</div>
@@ -268,7 +233,7 @@
 				onchange={handleAccountChange}
 				class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
 			>
-				{#each userAccounts as account}
+				{#each $accounts as account}
 					<option value={account.id}>{account.name} ({currencies[account.currency]})</option>
 				{/each}
 			</select>
@@ -287,28 +252,33 @@
 				<label class="text-sm font-medium" for="category">Category</label>
 				<select 
 					id="category"
-					bind:value={editedTransaction.category_name}
+					bind:value={category_name}
 					class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
 				>
-					{#each categories as category}
-						<option value={category.name}>{category.name}</option>
+					{#each $categories as category}
+						<option value={category.name}>
+							{category.name || ''}
+						</option>
 					{/each}
 				</select>
 			</div>
 
-			<div class="space-y-2 w-full">
-				<label class="text-sm font-medium" for="subcategory">Subcategory</label>
-				<select 
-					id="subcategory"
-					bind:value={editedTransaction.subcategory_name}
-					class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
-				>
-					<option value={null}>None</option>
-					{#each selectedSubcategories as subcategory}
-						<option value={subcategory}>{subcategory}</option>
-					{/each}
-				</select>
-			</div>
+			{#if category_name}
+				<div class="space-y-2 w-full">
+					<label class="text-sm font-medium" for="category">Subcategory</label>
+					<select 
+						id="subcategory"
+						bind:value={subcategory_name}
+						class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
+					>
+						{#each $categories.filter(c => c.name === category_name && c.subcategory_name) as category}
+							<option value={category.subcategory_name}>
+								{category.subcategory_name || ''}
+							</option>
+						{/each}
+					</select>
+				</div>
+			{/if}
 		</div>
 
 		<div class="flex flex-row justify-end gap-2 text-sm font-medium [&_*]:transition-all [&_*]:duration-200">

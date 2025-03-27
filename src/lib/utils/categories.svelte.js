@@ -33,7 +33,8 @@ export const addCategory = async (category, user) => {
             .insert({
                 user_id: user.id,
                 name: category.name,
-                hexColor: category.hexColor,                
+                subcategory_name: category.subcategory_name,
+                hex_color: category.hex_color,                
                 currency: category.currency,
                 order: order
             })
@@ -67,7 +68,8 @@ export const editCategory = async (category) => {
             .from('categories')
             .update({
                 name: category.name,
-                hexColor: category.hexColor
+                subcategory_name: category.subcategory_name,
+                hex_color: category.hex_color
             })
             .eq('id', category.id);
 

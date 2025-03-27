@@ -11,12 +11,10 @@ function createTransactionsStore() {
     const setupRealtimeSubscription = (accountId) => {
         if (!browser || !supabase || !accountId) return;
         
-        // Clean up existing subscription if any
         if (subscription) {
             subscription.unsubscribe();
         }
 
-        // Set up new subscription
         subscription = supabase
             .channel('transactions_channel')
             .on(
@@ -28,7 +26,6 @@ function createTransactionsStore() {
                     filter: `account_id=eq.${accountId}`
                 },
                 async (payload) => {
-                    // Handle different types of changes
                     switch (payload.eventType) {
                         case 'INSERT':
                             update(transactions => [...transactions, payload.new]);

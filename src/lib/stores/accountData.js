@@ -1,11 +1,10 @@
 import { supabase } from '$lib/supabase.js';
 import { writable } from 'svelte/store';
-import { transactions } from '$lib/stores/transactions.js';
-import { budgets } from '$lib/stores/budgets.js';
 import { activeAccount } from '$lib/stores/accounts.js';
 
 export const allTransactions = writable({});
 export const allBudgets = writable({});
+export const allCategories = writable({});
 
 export const loadAllTransactions = async (accounts) => {
     const accountTransactions = {};
@@ -25,8 +24,6 @@ export const loadAllTransactions = async (accounts) => {
     }
 
     allTransactions.set(accountTransactions);
-    
-    // The transactions store will be updated via its subscription to activeAccount
 };
 
 export const loadAllBudgets = async (accounts) => {
@@ -47,8 +44,21 @@ export const loadAllBudgets = async (accounts) => {
     }
 
     allBudgets.set(accountBudgets);
+};
+
+export const loadAllCategories = async (accounts) => {
+    console.log(accounts)
     
-    // The budgets store will be updated via its subscription to activeAccount
+    const { data, error } = await supabase
+        .from('categories')
+        .select('*')
+
+    if (error)
+        console.error('Error fetching categories:', error);
+
+    console.log(data);
+
+    allCategories.set(data);
 };
 
 export const switchActiveAccountData = (accountId) => {

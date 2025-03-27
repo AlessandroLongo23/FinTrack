@@ -231,7 +231,7 @@
                     {
                         label: 'Balance',
                         data: balanceData.map(d => d.balance),
-                        borderColor: $activeAccount ? $activeAccount.hexColor : '#000000',
+                        borderColor: $activeAccount ? $activeAccount.hex_color : '#000000',
                         backgroundColor: (context) => {
                             const chart = context.chart;
                             const {ctx, chartArea, scales} = chart;
@@ -243,9 +243,9 @@
                             const zeroLinePosition = Math.min(1, Math.max(0, (chartArea.bottom - zeroLineY) / (chartArea.bottom - chartArea.top)));
                             
                             const gradient = ctx.createLinearGradient(0, chartArea.bottom, 0, chartArea.top);
-                            gradient.addColorStop(0, $activeAccount ? $activeAccount.hexColor + '30' : '#00000030');
-                            gradient.addColorStop(zeroLinePosition, $activeAccount ? $activeAccount.hexColor + '00' : '#00000000');
-                            gradient.addColorStop(1, $activeAccount ? $activeAccount.hexColor + '30' : '#00000030');
+                            gradient.addColorStop(0, $activeAccount ? $activeAccount.hex_color + '30' : '#00000030');
+                            gradient.addColorStop(zeroLinePosition, $activeAccount ? $activeAccount.hex_color + '00' : '#00000000');
+                            gradient.addColorStop(1, $activeAccount ? $activeAccount.hex_color + '30' : '#00000030');
                             
                             return gradient;
                         },
@@ -256,8 +256,8 @@
                         },
                         pointBackgroundColor: (context) => {
                             return selectedPointIndex === context.dataIndex ? 
-                                ($activeAccount ? $activeAccount.hexColor + 'FF' : '#000000FF') : 
-                                ($activeAccount ? $activeAccount.hexColor : '#000000');
+                                ($activeAccount ? $activeAccount.hex_color + 'FF' : '#000000FF') : 
+                                ($activeAccount ? $activeAccount.hex_color : '#000000');
                         },
                         pointBorderColor: (context) => {
                             return selectedPointIndex === context.dataIndex ? '#ffffff' : 'transparent';

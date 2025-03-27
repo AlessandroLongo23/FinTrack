@@ -15,7 +15,7 @@
 	
 	let updatedBudget = $state({
         ...budget,
-        hexColor: budget.hexColor || colors[0].hex
+        hex_color: budget.hex_color || colors[0].hex
     });
 
 	$effect(() => {
@@ -65,15 +65,15 @@
 		return date.toISOString().split('T')[0];
 	}
 
-    const handleColorSelect = (hexColor) => {
-        updatedBudget.hexColor = hexColor;
+    const handleColorSelect = (hex_color) => {
+        updatedBudget.hex_color = hex_color;
     }
 </script>
 
 <button onclick={toggleBudget} class="rounded-lg w-full p-6 cursor-pointer border">
 	<div class="flex items-center justify-between mb-2">
 		<div class="flex items-center gap-2">
-			<div class={'h-2 w-2 rounded-full'} style="background-color: {updatedBudget.hexColor}"></div>
+			<div class={'h-2 w-2 rounded-full'} style="background-color: {updatedBudget.hex_color}"></div>
 			<p class="font-medium text-zinc-900 dark:text-zinc-50">{updatedBudget.name}</p>
 			<div 
 				role="button"
@@ -171,7 +171,7 @@
                 <div class="flex flex-col items-center gap-2 relative px-4">
                     <label for="color" class="text-sm text-zinc-900 dark:text-zinc-50">Color</label>
                     <ColorPicker 
-                        selectedColor={updatedBudget.hexColor}
+                        selectedColor={updatedBudget.hex_color}
                         onColorSelect={handleColorSelect}
                     />
                 </div>
@@ -190,7 +190,7 @@
                 
                 <button
                     onclick={() => { updateBudget(updatedBudget); closeModal(); }}
-                    disabled={!updatedBudget.name || !updatedBudget.hexColor}
+                    disabled={!updatedBudget.name || !updatedBudget.hex_color}
                     class="inline-flex w-full items-center justify-center rounded-lg h-10 px-4 py-2 text-sm font-medium 
                     bg-zinc-900 dark:bg-zinc-50 text-zinc-50 dark:text-zinc-900
                     hover:bg-zinc-800 dark:hover:bg-zinc-200

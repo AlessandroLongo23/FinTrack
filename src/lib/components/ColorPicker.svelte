@@ -11,8 +11,8 @@
         isOpen = !isOpen;
     }
 
-    const selectColor = (hexColor) => {
-        onColorSelect(hexColor);
+    const selectColor = (hex_color) => {
+        onColorSelect(hex_color);
         isOpen = false;
     }
 </script>

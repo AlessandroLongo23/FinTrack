@@ -2,7 +2,6 @@ import { writable, get } from 'svelte/store';
 import { supabase } from '$lib/supabase';
 import { browser } from '$app/environment';
 
-// Active account store with initial null value
 export const activeAccount = writable(null);
 
 function createAccountsStore() {
@@ -13,12 +12,10 @@ function createAccountsStore() {
     const setupRealtimeSubscription = () => {
         if (!browser || !supabase) return;
         
-        // Clean up existing subscription if any
         if (subscription) {
             subscription.unsubscribe();
         }
 
-        // Set up new subscription
         subscription = supabase
             .channel('accounts_channel')
             .on(
@@ -29,12 +26,10 @@ function createAccountsStore() {
                     table: 'accounts'
                 },
                 async (payload) => {
-                    // Handle different types of changes
                     switch (payload.eventType) {
                         case 'INSERT':
                             update(accounts => {
                                 const newAccounts = [...accounts, payload.new];
-                                // If no active account, set the first one as active
                                 if (!get(activeAccount) && newAccounts.length === 1) {
                                     activeAccount.set(payload.new);
                                 }
@@ -47,7 +42,6 @@ function createAccountsStore() {
                                     a.id === payload.new.id ? payload.new : a
                                 )
                             );
-                            // Update active account if it was modified
                             activeAccount.update(current => 
                                 current?.id === payload.new.id ? payload.new : current
                             );
@@ -55,7 +49,6 @@ function createAccountsStore() {
                         case 'DELETE':
                             update(accounts => {
                                 const remainingAccounts = accounts.filter(a => a.id !== payload.old.id);
-                                // If active account was deleted, switch to another if available
                                 activeAccount.update(current => {
                                     if (current?.id === payload.old.id) {
                                         return remainingAccounts.length > 0 ? remainingAccounts[0] : null;
@@ -71,7 +64,6 @@ function createAccountsStore() {
             .subscribe();
     };
 
-    // Initial fetch of accounts
     const fetchAccounts = async () => {
         if (!browser || !supabase) return;
         
@@ -87,7 +79,6 @@ function createAccountsStore() {
 
         set(data || []);
         
-        // Set first account as active if no active account is set
         if (!get(activeAccount) && data && data.length > 0) {
             activeAccount.set(data[0]);
         }
@@ -96,7 +87,6 @@ function createAccountsStore() {
         initialized = true;
     };
 
-    // Initialize the store when in browser
     if (browser) {
         fetchAccounts();
     }

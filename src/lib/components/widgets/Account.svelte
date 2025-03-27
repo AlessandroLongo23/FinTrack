@@ -15,7 +15,7 @@
     let editableAccount = $state({
         name: account.name,
         type: account.type,
-        hexColor: account.hexColor,
+        hex_color: account.hex_color,
         currency: account.currency
     });
 
@@ -31,7 +31,7 @@
                     editableAccount = {
                         name: updatedAccount.name,
                         type: updatedAccount.type,
-                        hexColor: updatedAccount.hexColor,
+                        hex_color: updatedAccount.hex_color,
                         currency: updatedAccount.currency
                     };
                 }
@@ -52,7 +52,7 @@
         editableAccount = {
             name: currentAccount.name,
             type: currentAccount.type,
-            hexColor: currentAccount.hexColor,
+            hex_color: currentAccount.hex_color,
             currency: currentAccount.currency
         };
         isModalOpen = true;
@@ -67,7 +67,7 @@
             ...currentAccount,
             name: editableAccount.name,
             type: editableAccount.type,
-            hexColor: editableAccount.hexColor,
+            hex_color: editableAccount.hex_color,
             currency: editableAccount.currency,
         };
 
@@ -80,8 +80,8 @@
         closeModal();
     }
 
-    const handleColorSelect = (hexColor) => {
-        editableAccount.hexColor = hexColor;
+    const handleColorSelect = (hex_color) => {
+        editableAccount.hex_color = hex_color;
     }
 </script>
 
@@ -91,12 +91,12 @@
     type="button"
     class="flex flex-row w-full h-full rounded-lg animate-appear border cursor-pointer bg-zinc-50 dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all duration-200"
 >
-    <div class="{currentAccount.id === $activeAccount?.id ? 'w-[8px]' : 'w-0'} h-full transition-all duration-200 rounded-l-lg" style="background-color: {currentAccount.hexColor};"></div>
+    <div class="{currentAccount.id === $activeAccount?.id ? 'w-[8px]' : 'w-0'} h-full transition-all duration-200 rounded-l-lg" style="background-color: {currentAccount.hex_color};"></div>
 
     <div class="flex flex-col items-start gap-3 w-full p-4">
         <div class="flex items-center justify-between w-full">
             <div class="flex flex-row items-center gap-2">
-                <div class="size-3 rounded-full" style="background-color: {currentAccount.hexColor};"></div>
+                <div class="size-3 rounded-full" style="background-color: {currentAccount.hex_color};"></div>
                 <p class="text-lg font-semibold text-zinc-900 dark:text-zinc-100">{currentAccount.name}</p>
             </div>
 
@@ -113,16 +113,16 @@
         
         <div class="flex flex-row items-center justify-between w-full">
             <div class="flex flex-row items-center gap-2 rounded-full px-3 py-1" style="
-                border: {currentAccount.id === $activeAccount?.id ? currentAccount.hexColor : 'rgb(113 113 122)'} 1px solid;
-                background-color: {currentAccount.id === $activeAccount?.id ? currentAccount.hexColor : 'rgb(113 113 122)'}10;
+                border: {currentAccount.id === $activeAccount?.id ? currentAccount.hex_color : 'rgb(113 113 122)'} 1px solid;
+                background-color: {currentAccount.id === $activeAccount?.id ? currentAccount.hex_color : 'rgb(113 113 122)'}10;
             ">
                 {#if currentAccount.type === 'Bank'}
-                    <Landmark class="size-3" style="color: {currentAccount.id === $activeAccount?.id ? currentAccount.hexColor : 'rgb(113 113 122)'}"/>
+                    <Landmark class="size-3" style="color: {currentAccount.id === $activeAccount?.id ? currentAccount.hex_color : 'rgb(113 113 122)'}"/>
                 {/if}
                 {#if currentAccount.type === 'Mobile'}
-                    <TabletSmartphone class="size-3" style="color: {currentAccount.id === $activeAccount?.id ? currentAccount.hexColor : 'rgb(113 113 122)'}"/>
+                    <TabletSmartphone class="size-3" style="color: {currentAccount.id === $activeAccount?.id ? currentAccount.hex_color : 'rgb(113 113 122)'}"/>
                 {/if}
-                <p class="text-xs" style="color: {currentAccount.id === $activeAccount?.id ? currentAccount.hexColor : 'rgb(113 113 122)'}">{currentAccount.type}</p>
+                <p class="text-xs" style="color: {currentAccount.id === $activeAccount?.id ? currentAccount.hex_color : 'rgb(113 113 122)'}">{currentAccount.type}</p>
             </div>
             
             <div class="flex flex-row items-center gap-1">
@@ -190,7 +190,7 @@
                 <div class="relative flex flex-col items-center gap-2">
                     <label for="color" class="text-sm font-medium text-zinc-900 dark:text-zinc-100">Color</label>
                     <ColorPicker 
-                        selectedColor={editableAccount.hexColor}
+                        selectedColor={editableAccount.hex_color}
                         onColorSelect={handleColorSelect}
                     />
                 </div>
@@ -209,7 +209,7 @@
 
                 <button
                     onclick={handleSave}
-                    disabled={!editableAccount.name || !editableAccount.type || !editableAccount.hexColor}
+                    disabled={!editableAccount.name || !editableAccount.type || !editableAccount.hex_color}
                     class="inline-flex w-full items-center justify-center rounded-lg h-10 px-4 py-2 text-sm font-medium 
                     bg-zinc-900 dark:bg-zinc-50 text-zinc-50 dark:text-zinc-900
                     hover:bg-zinc-800 dark:hover:bg-zinc-200

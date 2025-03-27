@@ -32,7 +32,7 @@
 
     let newBudget = $state({
         name: '',
-        hexColor: colors[0].hex,
+        hex_color: colors[0].hex,
         startDate: new Date(),
         endDate: new Date(),
         amount: 0
@@ -46,8 +46,8 @@
         isModalOpen = false;
     }
 
-    const selectColor = (hexColor) => {
-        newBudget.hexColor = hexColor;
+    const selectColor = (hex_color) => {
+        newBudget.hex_color = hex_color;
     }
 
     const handleSubmit = async (e) => {
@@ -140,7 +140,7 @@
                 <div class="flex flex-col items-center gap-2 relative px-4">
                     <label for="color" class="text-zinc-900 dark:text-zinc-50">Color</label>
                     <ColorPicker 
-                        selectedColor={newBudget.hexColor}
+                        selectedColor={newBudget.hex_color}
                         onColorSelect={selectColor}
                     />
                 </div>
@@ -148,7 +148,7 @@
 
             <button
                 type="submit"
-                disabled={!newBudget.name || !newBudget.hexColor}
+                disabled={!newBudget.name || !newBudget.hex_color}
                 class="inline-flex w-full items-center justify-center rounded-lg h-10 px-4 py-2 text-sm font-medium 
                 bg-zinc-900 dark:bg-zinc-50 text-zinc-50 dark:text-zinc-900
                 hover:bg-zinc-800 dark:hover:bg-zinc-200

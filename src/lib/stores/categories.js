@@ -6,10 +6,10 @@ import { writable } from 'svelte/store';
 function createCategoriesStore() {
     const { subscribe, set, update } = writable([]);
     let subscription = null;
-    let currentAccountId = null;
+    let currentUserId = null;
 
-    const setupRealtimeSubscription = (accountId) => {
-        if (!browser || !supabase || !accountId) return;
+    const setupRealtimeSubscription = (UserId) => {
+        if (!browser || !supabase || !UserId) return;
         
         if (subscription) {
             subscription.unsubscribe();
@@ -23,7 +23,7 @@ function createCategoriesStore() {
                     event: '*',
                     schema: 'public',
                     table: 'categories',
-                    filter: `account_id=eq.${accountId}`
+                    filter: `user_id=eq.${UserId}`
                 },
                 async (payload) => {
                     switch (payload.eventType) {
@@ -48,13 +48,13 @@ function createCategoriesStore() {
             .subscribe();
     };
 
-    const fetchCategories = async (accountId) => {
-        if (!browser || !supabase || !accountId) return;
+    const fetchCategories = async (UserId) => {
+        if (!browser || !supabase || !UserId) return;
         
         const { data, error } = await supabase
             .from('categories')
             .select('*')
-            .eq('account_id', accountId)
+            .eq('user_id', UserId)
             .order('created_at', { ascending: true });
 
         if (error) {
@@ -63,7 +63,7 @@ function createCategoriesStore() {
         }
 
         set(data || []);
-        setupRealtimeSubscription(accountId);
+        setupRealtimeSubscription(UserId);
     };
 
     const fetchAllCategories = async () => {
@@ -84,9 +84,9 @@ function createCategoriesStore() {
 
     if (browser) {
         activeAccount.subscribe(account => {
-            currentAccountId = account?.id;
-            if (currentAccountId) {
-                fetchCategories(currentAccountId);
+            currentUserId = account?.user_id;
+            if (currentUserId) {
+                fetchCategories(currentUserId);
             } else {
                 fetchAllCategories();
                 if (subscription) {
@@ -102,8 +102,8 @@ function createCategoriesStore() {
         refresh: () => {
             if (!browser || !supabase) return;
             
-            if (currentAccountId) {
-                fetchCategories(currentAccountId);
+            if (currentUserId) {
+                fetchCategories(currentUserId);
             } else {
                 fetchAllCategories();
             }

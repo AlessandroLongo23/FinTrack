@@ -35,10 +35,20 @@ const updateAccountBalance = async (accountId) => {
 };
 
 export const loadTransactions = async (accountId) => {
-    const { data, error } = await supabase
+    // If accountId is not provided, fetch all transactions
+    const query = supabase
         .from('transactions')
-        .select('*')
-        .eq('account_id', accountId);
+        .select(`
+            *,
+            category:categories(*)
+        `);
+        
+    // If accountId is provided, filter by account
+    if (accountId) {
+        query.eq('account_id', accountId);
+    }
+    
+    const { data, error } = await query;
 
     if (error) {
         console.error('Error fetching transactions:', error);
@@ -46,7 +56,15 @@ export const loadTransactions = async (accountId) => {
         return;
     }
 
-    return data;
+    // Transform data to maintain compatibility with old format
+    const transformedData = data.map(transaction => ({
+        ...transaction,
+        category_name: transaction.category?.name,
+        subcategory_name: transaction.category?.subcategory_name,
+        hex_color: transaction.category?.hex_color
+    }));
+
+    return transformedData;
 }
 
 export const addTransaction = async (transaction) => {
@@ -59,9 +77,7 @@ export const addTransaction = async (transaction) => {
                 amount: transaction.amount,
                 title: transaction.title,
                 date: transaction.date,
-                hexColor: transaction.hexColor,
-                category_name: transaction.category_name,
-                subcategory_name: transaction.subcategory_name,
+                category_id: transaction.category_id,
             })
             .select();
 
@@ -86,10 +102,8 @@ export const addTransaction = async (transaction) => {
 
 export const updateTransaction = async (transaction) => {
     try {   
-        // Check if the transaction is being moved to a different account
         const isMovingAccounts = transaction.originalAccountId && transaction.originalAccountId !== transaction.account_id;
         
-        // Remove the originalAccountId property before sending to Supabase
         const originalAccountId = transaction.originalAccountId;
         if (isMovingAccounts) {
             delete transaction.originalAccountId;
@@ -104,10 +118,8 @@ export const updateTransaction = async (transaction) => {
             console.error('Error updating transaction:', error);
             notificationPopup.error('Error updating transaction!');
         } else {
-            // Update the balance of the current account
             await updateAccountBalance(transaction.account_id);
             
-            // If the transaction was moved from another account, update that account's balance too
             if (isMovingAccounts) {
                 await updateAccountBalance(originalAccountId);
                 notificationPopup.success('Transaction moved successfully!');

@@ -3,7 +3,7 @@
     import { transactions } from '$lib/stores/transactions.js';
     import { accounts, activeAccount } from '$lib/stores/accounts.js';
     import { formatAmount } from '$lib/utils/format.svelte.js';
-    import { currencies, baseCurrency } from '$lib/stores/currency.js';
+    import { currencies } from '$lib/stores/currency.js';
     import { selectedTimeFrame } from '$lib/stores/filters.svelte.js';
     import { ListFilter, Receipt } from 'lucide-svelte';
 
@@ -52,29 +52,23 @@
     let filteredTransactions = $derived(() => {
         if (!selectedCategory) return [];
         
-        console.log("Full transactions sample:", $transactions.slice(0, 3));
-        console.log("Selected category:", selectedCategory);
-        
-        let filtered = $transactions.filter(transaction => {
-            return (transaction.categoryId === selectedCategory.id) || 
-                   (transaction.category_id === selectedCategory.id) ||
-                   (transaction.category_name === selectedCategory.name);
-        });
-        
-        console.log(`Found ${filtered.length} transactions for category: ${selectedCategory.name}`);
-        console.log("Sample transaction dates:", filtered.slice(0, 3).map(t => t.date));
+        // Filter by category_id
+        let filtered = $transactions.filter(transaction => 
+            transaction.category_id === selectedCategory.id
+        );
         
         // Filter by active account if one is selected
         if ($activeAccount) {
-            console.log(`Filtering by account: ${$activeAccount.name}`);
-            
-            filtered = filtered.filter(transaction => {
-                return (transaction.accountId === $activeAccount.id) || 
-                       (transaction.account_id === $activeAccount.id);
-            });
-            
-            console.log(`After account filtering: ${filtered.length} transactions remain`);
+            filtered = filtered.filter(transaction => 
+                transaction.account_id === $activeAccount.id
+            );
         }
+        
+        console.log("Full transactions sample:", $transactions.slice(0, 3));
+        console.log("Selected category:", selectedCategory);
+        
+        console.log(`Found ${filtered.length} transactions for category: ${selectedCategory.name}`);
+        console.log("Sample transaction dates:", filtered.slice(0, 3).map(t => t.date));
         
         // Filter by time frame if one is selected
         if ($selectedTimeFrame) {
@@ -185,7 +179,7 @@
                         </div>
                         
                         <p class="text-sm font-medium {transaction.amount < 0 ? 'text-red-600 dark:text-red-500' : 'text-green-600 dark:text-green-500'}">
-                            {@html formatAmount(transaction.amount, currencies[transaction.currency || $baseCurrency])}
+                            {@html formatAmount(transaction.amount, currencies[$accounts.find(a => a.id === transaction.account_id).currency])}
                         </p>
                     </div>
                 {/each}

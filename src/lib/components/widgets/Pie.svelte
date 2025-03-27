@@ -35,7 +35,7 @@
                         .data(pie(currentData.map(v => v.total)))
                         .enter()
                         .append("path")
-                        .attr("fill", (d, i) => '#' + colors[categories.find(c => c.name == currentData[i].name).hexColor])
+                        .attr("fill", (d, i) => '#' + colors[categories.find(c => c.name == currentData[i].name).hex_color])
                         .attr("d", arc)
                         .each(function(d) { this._current = d; });
         }
@@ -62,7 +62,7 @@
             // Handle enter selection (new arcs)
             const enterArcs = arcs.enter()
                 .append("path")
-                .attr("fill", (d, i) => '#' + colors[categories.find(c => c.name == currentData[i].name).hexColor])
+                .attr("fill", (d, i) => '#' + colors[categories.find(c => c.name == currentData[i].name).hex_color])
                 // Start from 0 degrees
                 .each(function(d) {
                     this._current = { 

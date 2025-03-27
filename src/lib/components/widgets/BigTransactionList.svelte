@@ -1,11 +1,12 @@
 <script>
     import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance.js';
+    import { accounts, activeAccount } from '$lib/stores/accounts.js';
     import { transactions } from '$lib/stores/transactions.js';
-    import { List, Triangle, Trash2 } from 'lucide-svelte';
-    import { accounts } from '$lib/stores/accounts.js';
-    import { currencies } from '$lib/stores/currency.js';
     import { formatAmount } from '$lib/utils/format.svelte.js';
     import { searchStore } from '$lib/stores/search.svelte.js';
+    import { categories } from '$lib/stores/categories.js';
+    import { List, Triangle, Trash2 } from 'lucide-svelte';
+    import { currencies } from '$lib/stores/currency.js';
     import { onMount } from 'svelte';
     
     import Searchbar from '$lib/components/widgets/Searchbar.svelte';
@@ -59,22 +60,6 @@
     let isLoaded = $state(false);
     let openFilterDropdown = $state(null);
 
-    let uniqueCategories = $derived.by(() => {
-        const categories = new Set();
-        $transactions?.forEach(t => {
-            if (t.category_name) categories.add(t.category_name);
-        });
-        return [...categories].sort();
-    });
-
-    let uniqueSubcategories = $derived.by(() => {
-        const subcategories = new Set();
-        $transactions?.forEach(t => {
-            if (t.subcategory_name) subcategories.add(t.subcategory_name);
-        });
-        return [...subcategories].sort();
-    });
-
     let uniqueAccounts = $derived.by(() => {
         return $accounts?.map(a => a.name) || [];
     });
@@ -89,8 +74,8 @@
         
         const matchingTransactions = processedTransactions.filter(transaction => 
             transaction.title?.toLowerCase().includes(query) ||
-            transaction.category_name?.toLowerCase().includes(query) ||
-            transaction.subcategory_name?.toLowerCase().includes(query) ||
+            $categories.find(c => c.id === transaction.category_id)?.name?.toLowerCase().includes(query) ||
+            $categories.find(c => c.id === transaction.category_id)?.subcategory_name?.toLowerCase().includes(query) ||
             transaction.amount.toString().includes(query)
         );
                 
@@ -160,11 +145,11 @@
                 return false;
             }
             
-            if (filters.category && transaction.category_name !== filters.category) {
+            if (filters.category && $categories.find(c => c.id === transaction.category_id)?.name !== filters.category) {
                 return false;
             }
             
-            if (filters.subcategory && transaction.subcategory_name !== filters.subcategory) {
+            if (filters.subcategory && $categories.find(c => c.id === transaction.category_id)?.subcategory_name !== filters.subcategory) {
                 return false;
             }
             
@@ -212,12 +197,6 @@
             };
         }
     });
-
-    // const formatDateForInput = (date) => {
-    //     if (!date) return '';
-    //     const d = new Date(date);
-    //     return d.toISOString().split('T')[0];
-    // };
 
     const getDateRangeFromPreset = (preset) => {
         const today = new Date();
@@ -349,7 +328,7 @@
     <div class="flex flex-row items-center justify-between p-3 border-b">
         <div class="flex flex-row items-center gap-2 ps-2">
             <List class="w-5 h-5 {widgetTitleStyle}" />
-            <p class="{widgetTitleStyle}">Transactions</p>
+            <p class="{widgetTitleStyle}">{activeFilters.length > 0 ? 'Filtered' : $activeAccount ? $activeAccount.name : 'All'} transactions {isLoaded ? `(${filteredFlattenedTransactions.length})` : ''}</p>
         </div>
 
         <Searchbar />
@@ -543,7 +522,8 @@
                                     </button>
                                     
                                     {#if openFilterDropdown === 'category'}
-                                    <div class="filter-dropdown fixed mt-1 w-72 bg-white dark:bg-zinc-900 shadow-lg rounded-md border border-zinc-200 dark:border-zinc-700 z-50">                                                <div class="p-2 flex flex-col gap-1">
+                                        <div class="filter-dropdown fixed mt-1 w-72 bg-white dark:bg-zinc-900 shadow-lg rounded-md border border-zinc-200 dark:border-zinc-700 z-50">
+                                            <div class="p-2 flex flex-col gap-1">
                                                 <button 
                                                     onclick={(e) => {
                                                         e.stopPropagation();
@@ -553,7 +533,7 @@
                                                 >
                                                     All categories
                                                 </button>
-                                                {#each uniqueCategories as category}
+                                                {#each Array.from(new Set($categories.map(c => c.name))) as category}
                                                     <button 
                                                         onclick={(e) => {
                                                             e.stopPropagation();
@@ -581,7 +561,8 @@
                                     </button>
                                     
                                     {#if openFilterDropdown === 'subcategory'}
-                                    <div class="filter-dropdown fixed mt-1 w-72 bg-white dark:bg-zinc-900 shadow-lg rounded-md border border-zinc-200 dark:border-zinc-700 z-50">                                                <div class="p-2 flex flex-col gap-1">
+                                        <div class="filter-dropdown fixed mt-1 w-72 bg-white dark:bg-zinc-900 shadow-lg rounded-md border border-zinc-200 dark:border-zinc-700 z-50">
+                                            <div class="p-2 flex flex-col gap-1">
                                                 <button 
                                                     onclick={(e) => {
                                                         e.stopPropagation();
@@ -591,7 +572,7 @@
                                                 >
                                                     All subcategories
                                                 </button>
-                                                {#each uniqueSubcategories as subcategory}
+                                                {#each Array.from(new Set($categories.filter(c => c.name === filters.category).map(c => c.subcategory_name))) as subcategory}
                                                     <button 
                                                         onclick={(e) => {
                                                             e.stopPropagation();
@@ -607,44 +588,46 @@
                                     {/if}
                                 </div>
                             </th>
-                            <th class="px-4 py-2 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
-                                <div class="flex items-center gap-1 relative">
-                                    <span>Account</span>
-                                    <button 
-                                        onclick={(e) => toggleFilterDropdown('account', e)}
-                                        class="filter-button p-0.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors {filters.account ? 'text-indigo-500' : 'text-zinc-400'}"
-                                        aria-label="Filter by account"
-                                    >
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
-                                    </button>
-                                    
-                                    {#if openFilterDropdown === 'account'}
-                                    <div class="filter-dropdown fixed mt-1 w-72 bg-white dark:bg-zinc-900 shadow-lg rounded-md border border-zinc-200 dark:border-zinc-700 z-50">                                                <div class="p-2 flex flex-col gap-1">
-                                                <button 
-                                                    onclick={(e) => {
-                                                        e.stopPropagation();
-                                                        filters.account = '';
-                                                    }}
-                                                    class="w-full px-2 py-1.5 text-left text-sm rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors {filters.account === '' ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300' : 'text-zinc-700 dark:text-zinc-300'}"
-                                                >
-                                                    All accounts
-                                                </button>
-                                                {#each uniqueAccounts as account}
+                            {#if !$activeAccount}
+                                <th class="px-4 py-2 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
+                                    <div class="flex items-center gap-1 relative">
+                                        <span>Account</span>
+                                        <button 
+                                            onclick={(e) => toggleFilterDropdown('account', e)}
+                                            class="filter-button p-0.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors {filters.account ? 'text-indigo-500' : 'text-zinc-400'}"
+                                            aria-label="Filter by account"
+                                        >
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                                        </button>
+                                        
+                                        {#if openFilterDropdown === 'account'}
+                                        <div class="filter-dropdown fixed mt-1 w-72 bg-white dark:bg-zinc-900 shadow-lg rounded-md border border-zinc-200 dark:border-zinc-700 z-50">                                                <div class="p-2 flex flex-col gap-1">
                                                     <button 
                                                         onclick={(e) => {
                                                             e.stopPropagation();
-                                                            filters.account = account;
+                                                            filters.account = '';
                                                         }}
-                                                        class="w-full px-2 py-1.5 text-left text-sm rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors {filters.account === account ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300' : 'text-zinc-700 dark:text-zinc-300'}"
+                                                        class="w-full px-2 py-1.5 text-left text-sm rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors {filters.account === '' ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300' : 'text-zinc-700 dark:text-zinc-300'}"
                                                     >
-                                                        {account}
+                                                        All accounts
                                                     </button>
-                                                {/each}
+                                                    {#each uniqueAccounts as account}
+                                                        <button 
+                                                            onclick={(e) => {
+                                                                e.stopPropagation();
+                                                                filters.account = account;
+                                                            }}
+                                                            class="w-full px-2 py-1.5 text-left text-sm rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors {filters.account === account ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300' : 'text-zinc-700 dark:text-zinc-300'}"
+                                                        >
+                                                            {account}
+                                                        </button>
+                                                    {/each}
+                                                </div>
                                             </div>
-                                        </div>
-                                    {/if}
-                                </div>
-                            </th>
+                                        {/if}
+                                    </div>
+                                </th>
+                            {/if}
                             <th class="px-4 py-2 text-right text-xs font-medium text-zinc-500 uppercase tracking-wider">
                                 <div class="flex items-center justify-end gap-1 relative">
                                     <span>Amount</span>
@@ -819,13 +802,15 @@
                                 <td class="px-4 py-3 text-sm text-zinc-500">{transaction.dateString}</td>
                                 <td class="px-4 py-3">
                                     <div class="flex items-center">
-                                        <div class="size-2 rounded-full mr-2" style="background-color: {transaction.hexColor.replaceAll('0xff', '#')};"></div>
+                                        <div class="size-2 rounded-full mr-2" style="background-color: {$categories.find(c => c.id === transaction.category_id)?.hex_color.replaceAll('0xff', '#')};"></div>
                                         <span class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{transaction.title}</span>
                                     </div>
                                 </td>
-                                <td class="px-4 py-3 text-sm text-zinc-700 dark:text-zinc-300">{transaction.category_name}</td>
-                                <td class="px-4 py-3 text-sm text-zinc-500">{transaction.subcategory_name || '-'}</td>
-                                <td class="px-4 py-3 text-sm ">{getAccountName(transaction.account_id)}</td>
+                                <td class="px-4 py-3 text-sm text-zinc-700 dark:text-zinc-300">{$categories.find(c => c.id === transaction.category_id)?.name}</td>
+                                <td class="px-4 py-3 text-sm text-zinc-500">{$categories.find(c => c.id === transaction.category_id)?.subcategory_name || '-'}</td>
+                                {#if !$activeAccount}
+                                    <td class="px-4 py-3 text-sm text-zinc-700">{getAccountName(transaction.account_id)}</td>
+                                {/if}
                                 <td class="px-4 py-3 text-sm text-right {transaction.income ? 'text-green-500' : 'text-red-500'}">
                                     {transaction.income ? '+' : '-'}{@html formatAmount(transaction.amount, currencies[accountCurrency])}
                                 </td>

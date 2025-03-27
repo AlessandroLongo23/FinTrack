@@ -25,11 +25,11 @@
         selectedCategory = null;
     }
 
-    const selectColor = async (hexColor) => {
+    const selectColor = async (hex_color) => {
         if (selectedCategory) {
             await editCategory({
                 ...selectedCategory,
-                hexColor
+                hex_color
             });
             closeModal();
         }
@@ -51,8 +51,13 @@
                 class="flex flex-row items-center justify-between w-full px-4 py-3 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
             >
                 <div class="flex flex-row items-center gap-3">
-                    <div class="size-4 rounded-full" style="background-color: {category.hexColor.replaceAll('0xff', '#')};"></div>
-                    <p class="text-sm font-medium">{category.name}</p>
+                    <div class="size-4 rounded-full" style="background-color: {category.hex_color.replaceAll('0xff', '#')};"></div>
+                    <div class="flex flex-col items-start">
+                        <p class="text-sm font-medium">{category.name}</p>
+                        {#if category.subcategory_name}
+                            <p class="text-xs text-zinc-500">{category.subcategory_name}</p>
+                        {/if}
+                    </div>
                 </div>
             </button>
         {/each}
@@ -70,7 +75,7 @@
 
         <div class="flex flex-col gap-6 p-6">
             <ColorPicker 
-                selectedColor={selectedCategory?.hexColor || colors[0].hex}
+                selectedColor={selectedCategory?.hex_color || colors[0].hex}
                 onColorSelect={selectColor}
             />
         </div>
