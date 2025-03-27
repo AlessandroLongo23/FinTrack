@@ -47,16 +47,12 @@ export const loadAllBudgets = async (accounts) => {
 };
 
 export const loadAllCategories = async (accounts) => {
-    console.log(accounts)
-    
     const { data, error } = await supabase
         .from('categories')
         .select('*')
 
     if (error)
         console.error('Error fetching categories:', error);
-
-    console.log(data);
 
     allCategories.set(data);
 };

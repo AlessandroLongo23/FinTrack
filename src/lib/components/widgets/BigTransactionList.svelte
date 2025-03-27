@@ -1,15 +1,18 @@
 <script>
     import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance.js';
     import { accounts, activeAccount } from '$lib/stores/accounts.js';
+    import { deleteTransaction } from '$lib/utils/transactions.svelte.js';
     import { transactions } from '$lib/stores/transactions.js';
     import { formatAmount } from '$lib/utils/format.svelte.js';
     import { searchStore } from '$lib/stores/search.svelte.js';
     import { categories } from '$lib/stores/categories.js';
     import { List, Triangle, Trash2 } from 'lucide-svelte';
     import { currencies } from '$lib/stores/currency.js';
+    import { fly, fade } from 'svelte/transition';
     import { onMount } from 'svelte';
-    
+
     import Searchbar from '$lib/components/widgets/Searchbar.svelte';
+    import Modal from '$lib/components/Modal.svelte';
 
     let processedTransactions = $state({});
 
@@ -318,9 +321,13 @@
         const account = $accounts.find(a => a.id === accountId);
         return account?.name || 'Unknown Account';
     }
+
+    let isDeleteConfirmationModalOpen = $state(false);
+    let deleteConfirmationModalTransaction = $state(null);
     
     const toggleDeleteConfirmationModal = (transaction) => {
-        // This is a placeholder - in a real implementation, you would need to handle this
+        deleteConfirmationModalTransaction = transaction;
+        isDeleteConfirmationModalOpen = !isDeleteConfirmationModalOpen;
     }
 </script>
 
@@ -795,10 +802,12 @@
                         </tr>
                     </thead>
                     <tbody>
-                        {#each filteredFlattenedTransactions as transaction}
+                        {#each filteredFlattenedTransactions as transaction, index}
                             {@const accountCurrency = $accounts.find(a => a.id === transaction.account_id)?.currency || 'EUR'}
-                            
-                            <tr class="border-b border-zinc-100 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
+                            <tr 
+                                in:fly={{ y: 100, duration: 500, delay: index * 30 }}
+                                class="border-b border-zinc-100 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors"
+                            >
                                 <td class="px-4 py-3 text-sm text-zinc-500">{transaction.dateString}</td>
                                 <td class="px-4 py-3">
                                     <div class="flex items-center">
@@ -864,3 +873,27 @@
         scrollbar-width: none;
     }
 </style>
+
+<Modal isOpen={isDeleteConfirmationModalOpen} onClose={toggleDeleteConfirmationModal}>
+	<div class="flex flex-col p-6">
+		<div class="flex flex-col gap-4">
+			<p class="text-lg font-medium">Delete Transaction</p>
+			<p class="text-zinc-500">Are you sure you want to delete this transaction? This action cannot be undone.</p>
+		</div>
+
+		<div class="flex flex-row justify-end gap-2">
+			<button
+				onclick={toggleDeleteConfirmationModal}
+				class="px-4 py-2 rounded-md text-sm font-medium text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-900 hover:text-zinc-900 transition-colors duration-200"
+			>
+				Cancel
+			</button>
+			<button
+				onclick={() => deleteTransaction(deleteConfirmationModalTransaction)}
+				class="px-4 py-2 rounded-md text-sm font-medium bg-red-500 text-white hover:bg-red-600 transition-colors duration-200"
+			>
+				Delete
+			</button>
+		</div>
+	</div>
+</Modal>

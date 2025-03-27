@@ -6,6 +6,7 @@
     import { currencies } from '$lib/stores/currency.js';
     import { selectedTimeFrame } from '$lib/stores/filters.svelte.js';
     import { ListFilter, Receipt } from 'lucide-svelte';
+    import { categories } from '$lib/stores/categories.js';
 
     let { selectedCategory } = $props();
     
@@ -54,7 +55,10 @@
         
         // Filter by category_id
         let filtered = $transactions.filter(transaction => 
-            transaction.category_id === selectedCategory.id
+            $categories
+                .filter(c => c.name === selectedCategory.name)
+                .map(c => c.id)
+                .includes(transaction.category_id)
         );
         
         // Filter by active account if one is selected
@@ -63,12 +67,6 @@
                 transaction.account_id === $activeAccount.id
             );
         }
-        
-        console.log("Full transactions sample:", $transactions.slice(0, 3));
-        console.log("Selected category:", selectedCategory);
-        
-        console.log(`Found ${filtered.length} transactions for category: ${selectedCategory.name}`);
-        console.log("Sample transaction dates:", filtered.slice(0, 3).map(t => t.date));
         
         // Filter by time frame if one is selected
         if ($selectedTimeFrame) {
@@ -98,8 +96,6 @@
             if (startDate && endDate && isValidDate(startDate) && isValidDate(endDate)) {
                 const startStr = startDate.toISOString().split('T')[0]; // Convert to YYYY-MM-DD
                 const endStr = endDate.toISOString().split('T')[0];     // Convert to YYYY-MM-DD
-
-                console.log(`Filtering transactions from ${startStr} to ${endStr}`);
                 
                 filtered = filtered.filter(transaction => {
                     // Transaction dates are stored as YYYY-MM-DD strings
@@ -109,8 +105,6 @@
                     const isInRange = transactionDateStr >= startStr && transactionDateStr <= endStr;
                     return isInRange;
                 });
-                
-                console.log(`After time filtering: ${filtered.length} transactions remain`);
             }
         }
         

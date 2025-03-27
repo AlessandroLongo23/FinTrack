@@ -19,14 +19,14 @@
 
     let views = ['income', 'expense'];
     let viewIndex = $state(1);
-    let data = $state([]);
+    let transactionGroups = $derived(groupTransactionsByCategory($transactions));
     let selectedCategoryIndex = $state(null);
 
     let pieData = $derived.by(() => {
         return views.map(view => {
-            const filtered = data.filter(transaction => 
-                transaction.income && view === 'income' || 
-                !transaction.income && view === 'expense'
+            const filtered = transactionGroups.filter(group => 
+                group.income && view === 'income' || 
+                !group.income && view === 'expense'
             );
             return filtered.sort((a, b) => Math.abs(b.total) - Math.abs(a.total));
         });
@@ -45,12 +45,12 @@
     });
 
     $effect(() => {
-        data = groupTransactionsByCategory($transactions);
-        renderChart();
+        if (transactionGroups) {
+            renderChart();
+        }
     });
 
     $effect(() => {
-        // When viewIndex changes, reset the selected category
         selectedCategoryIndex = null;
         dispatch('categorySelected', null);
     });
@@ -170,7 +170,7 @@
             <div class="flex flex-col justify-start h-full gap-4">
                 <div class="flex flex-col gap-2 justify-start overflow-y-auto scroll-hidden max-h-48 {pieSide == 'right' ? 'items-start' : 'items-end'} min-w-48">
                     {#if currentData.length > 0}
-                        {#each currentData.sort((a, b) => Math.abs(b.total) - Math.abs(a.total)) as data, i}
+                        {#each currentData.sort((a, b) => Math.abs(b.total) - Math.abs(a.total)) as cd, i}
                             <div 
                                 class="group flex flex-row gap-2 items-center dark:text-zinc-50 text-zinc-950 cursor-pointer hover:bg-zinc-100 dark:hover:bg-zinc-800 px-2 py-1 rounded-md {selectedCategoryIndex === i ? 'bg-zinc-100 dark:bg-zinc-800' : ''}"
                                 onclick={() => {
@@ -185,20 +185,20 @@
                             >
                                 {#if pieSide === 'left'}
                                     <div class="flex flex-row gap-1 items-center">
-                                        <p class="text-sm">{data.name}</p>
+                                        <p class="text-sm">{cd.name}</p>
                                         <p class="text-sm text-zinc-500 opacity-0 group-hover:opacity-100 transition-opacity">
-                                            ({Math.round((Math.abs(data.total) / currentData.reduce((acc, curr) => acc + Math.abs(curr.total), 0)) * 100)}%)
+                                            ({Math.round((Math.abs(cd.total) / currentData.reduce((acc, curr) => acc + Math.abs(curr.total), 0)) * 100)}%)
                                         </p>
                                     </div>
                                 {/if}
 
-                                <div class="size-3 rounded-full" style="background-color: {'#' + data.hex_color.slice(4)}"></div>
+                                <div class="size-3 rounded-full" style="background-color: {'#' + cd.hex_color.slice(4)}"></div>
 
                                 {#if pieSide === 'right'}
                                     <div class="flex flex-row gap-1 items-center">
-                                        <p class="text-sm">{data.name}</p>
+                                        <p class="text-sm">{cd.name}</p>
                                         <p class="text-sm text-zinc-500 opacity-0 group-hover:opacity-100 transition-opacity">
-                                            ({Math.round((Math.abs(data.total) / currentData.reduce((acc, curr) => acc + Math.abs(curr.total), 0)) * 100)}%)
+                                            ({Math.round((Math.abs(cd.total) / currentData.reduce((acc, curr) => acc + Math.abs(curr.total), 0)) * 100)}%)
                                         </p>
                                     </div>
                                 {/if}

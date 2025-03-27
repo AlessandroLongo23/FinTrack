@@ -47,5 +47,3 @@ writeFileSync(
   JSON.stringify(transactions, null, 2),
   'utf-8'
 );
-
-console.log(`Successfully converted ${transactions.length} transactions to JSON`); 

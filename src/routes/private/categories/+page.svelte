@@ -1,5 +1,4 @@
 <script>
-    // import CategoriesList from '$lib/components/widgets/CategoriesList.svelte';
     import CategoryTransactionList from '$lib/components/widgets/CategoryTransactionList.svelte';
     import CategorySpendingGraph from '$lib/components/widgets/CategorySpendingGraph.svelte';
     import AccountList from '$lib/components/widgets/AccountList.svelte';
@@ -12,6 +11,7 @@
     let selectedCategory = $state(null);
 
     function handleCategorySelected(event) {
+        console.log(event.detail);
         selectedCategory = event.detail;
     }
 

@@ -25,7 +25,19 @@
     let title = $state('');
     let date = $state(new Date().toISOString().split('T')[0]);
     let isIncome = $state(false);
-    let category_id = $state('');
+    let category_id = $derived.by(() => {
+        if (category_name && subcategory_name) {
+            const cat = $categories
+                .find(
+                    c => c.name.toLowerCase() === category_name.toLowerCase() && 
+                    (c.subcategory_name?.toLowerCase() === subcategory_name.toLowerCase() || ''));
+            return cat?.id || '';
+        } else if (category_name) {
+            return $categories
+                .find(c => c.name.toLowerCase() === category_name.toLowerCase())?.id || '';
+        }
+        return '';
+    });
     let category_name = $state('');
     let subcategory_name = $state('');
 
@@ -53,16 +65,13 @@
     });
 
     let filteredCategories = $derived(
-        $categories
-            .map(c => c.name)
-            .filter(name => name.toLowerCase().includes(category_name.toLowerCase()))
+        $categories.filter(c => c.name.toLowerCase().includes(category_name.toLowerCase()))
     );
 
     let filteredSubcategories = $derived(
         $categories
-            .filter(c => c.name === category_name)
-            .map(c => c.subcategory_name)
-            .filter(name => name.toLowerCase().includes(subcategory_name.toLowerCase()))
+            .filter(c => c.name.toLowerCase().includes(category_name.toLowerCase()))
+            .filter(c => c.subcategory_name?.toLowerCase().includes(subcategory_name.toLowerCase()))
     );
 
     const handleTitleInput = (e) => {
@@ -89,12 +98,10 @@
         title = suggestion.title;
         amount = suggestion.amount;
         isIncome = suggestion.income;
-        category_id = suggestion.category_id;
         
-        const cat = $categories.find(c => c.id === category_id);
-        console.log(cat);
-        category_name = cat.name;
-        subcategory_name = cat.subcategory_name;
+        const cat = $categories.find(c => c.id === suggestion.category_id);
+        category_name = cat?.name || '';
+        subcategory_name = cat?.subcategory_name || '';
         showSuggestions = false;
     };
 
@@ -487,16 +494,16 @@
                         
                         {#if showSubcategorySuggestions && filteredSubcategories.length > 0}
                             <div class="absolute z-10 w-full mt-1 bg-background border rounded-md shadow-lg max-h-48 overflow-y-auto">
-                                {#each filteredSubcategories as subcategoryName}
+                                {#each filteredSubcategories as category}
                                     <button
                                         type="button"
                                         onclick={() => {
-                                            subcategory_name = subcategoryName;
+                                            subcategory_name = category.subcategory_name;
                                             showSubcategorySuggestions = false;
                                         }}
                                         class="w-full px-3 py-2 text-left hover:bg-muted transition-colors"
                                     >
-                                        {subcategoryName}
+                                        {category.subcategory_name}
                                     </button>
                                 {/each}
                             </div>

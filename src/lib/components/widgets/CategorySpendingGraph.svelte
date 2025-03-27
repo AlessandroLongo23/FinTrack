@@ -4,6 +4,7 @@
     import { graphState } from '$lib/stores/graphState.svelte.js';
     import { currencies, baseCurrency } from '$lib/stores/currency.js';
     import { formatAmount } from '$lib/utils/format.svelte.js';
+    import { categories } from '$lib/stores/categories.js';
     import { monthNames } from '$lib/data.svelte.js';
     import { TrendingUp, Equal } from 'lucide-svelte';
     import { Chart } from 'chart.js/auto';
@@ -145,7 +146,10 @@
                 const transactionDate = new Date(t.date);
                 return transactionDate >= startDate && 
                        transactionDate <= today && 
-                       t.category_id === selectedCategory.id;
+                       $categories
+                            .filter(c => c.name === selectedCategory.name)
+                            .map(c => c.id)
+                            .includes(t.category_id);
             })
             .forEach(transaction => {
                 const date = new Date(transaction.date);

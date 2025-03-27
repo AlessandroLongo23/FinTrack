@@ -67,17 +67,44 @@ export const loadTransactions = async (accountId) => {
     return transformedData;
 }
 
-export const addTransaction = async (transaction) => {
+export const addTransaction = async (t) => {
     try {
+        let categoryId = t.category_id;
+
+        // Check if category_id is empty
+        if (!categoryId || categoryId === '') {
+            // Generate a random hex color
+            const randomHexColor = `0xff${Math.floor(Math.random()*16777215).toString(16).padStart(6, '0')}`;
+            
+            // Create a new category
+            const { data: newCategory, error: categoryError } = await supabase
+                .from('categories')
+                .insert({
+                    name: t.category_name || 'Uncategorized',
+                    subcategory_name: t.subcategory_name || '',
+                    hex_color: randomHexColor
+                })
+                .select();
+
+            if (categoryError) {
+                console.error('Error creating new category:', categoryError);
+                notificationPopup.error('Error creating new category!');
+                return;
+            }
+
+            // Use the new category ID
+            categoryId = newCategory[0].id;
+        }
+
         const { data, error } = await supabase
             .from('transactions')
             .insert({
-                account_id: transaction.account_id,
-                income: transaction.income,
-                amount: transaction.amount,
-                title: transaction.title,
-                date: transaction.date,
-                category_id: transaction.category_id,
+                account_id: t.account_id,
+                income: t.income,
+                amount: t.amount,
+                title: t.title,
+                date: t.date,
+                category_id: categoryId,
             })
             .select();
 
@@ -85,11 +112,11 @@ export const addTransaction = async (transaction) => {
             console.error('Error adding transaction:', error);
             notificationPopup.error('Error adding transaction!');
         } else {
-            await updateAccountBalance(transaction.account_id);
+            await updateAccountBalance(t.account_id);
         }
 
         transactions.update(currentTransactions => {
-            const newTransactions = [...currentTransactions, transaction];
+            const newTransactions = [...currentTransactions, t];
             return newTransactions;
         });
 

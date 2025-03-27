@@ -108,6 +108,7 @@ function createTransactionsStore() {
                 fetchAllTransactions();
             }
         },
+        update,
         destroy: () => {
             if (subscription) {
                 subscription.unsubscribe();
