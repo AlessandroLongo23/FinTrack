@@ -2,15 +2,15 @@
     import * as ls from 'lucide-svelte';
     import { isHovering, widgetStyle } from '$lib/stores/appearance.js';
 
-    import NavigationButton from '$lib/components/NavigationButton.svelte';
+    import NavigationButton from '$lib/components/layout/NavigationButton.svelte';
 
     let tabs = $state([
-        { text: 'Dashboard', href: '/private/dashboard', pageicon: ls.LayoutDashboard },
-        { text: 'Transactions', href: '/private/transactions', pageicon: ls.List },
-        { text: 'Categories', href: '/private/categories', pageicon: ls.ChartPie },
-        { text: 'Subscriptions', href: '/private/subscriptions', pageicon: ls.CalendarSync },
-        { text: 'Budgets', href: '/private/budgets', pageicon: ls.PiggyBank },
-        { text: 'Shared', href: '/private/shared', pageicon: ls.Users },
+        { text: 'Dashboard', href: '/private/dashboard', icon: ls.LayoutDashboard },
+        { text: 'Transactions', href: '/private/transactions', icon: ls.List },
+        { text: 'Categories', href: '/private/categories', icon: ls.ChartPie },
+        { text: 'Subscriptions', href: '/private/subscriptions', icon: ls.CalendarSync },
+        { text: 'Budgets', href: '/private/budgets', icon: ls.PiggyBank },
+        { text: 'Shared', href: '/private/shared', icon: ls.Users },
     ]);
 </script>
 
@@ -21,14 +21,14 @@
     onmouseenter={() => $isHovering = true}
     onmouseleave={() => $isHovering = false}
 >
-    <div class="flex flex-col gap-2">
+    <div class="flex flex-col gap-2 ps-1">
         {#each tabs as tab}
-            <NavigationButton href={tab.href} text={tab.text} pageicon={tab.pageicon}/>
+            <NavigationButton href={tab.href} text={tab.text} icon={tab.icon}/>
         {/each}
     </div>
 
     <div class="flex flex-col gap-4 w-full">
-        <NavigationButton href="/private/settings" text="Settings" pageicon={ls.Settings}/>
+        <NavigationButton href="/private/settings" text="Settings" icon={ls.Settings}/>
     </div>
 </div>
 

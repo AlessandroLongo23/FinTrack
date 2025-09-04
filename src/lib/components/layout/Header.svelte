@@ -1,8 +1,5 @@
 <script>
     import { formatDate, formatTime } from '$lib/utils/date.svelte.js';
-    import { activeAccount } from '$lib/stores/accounts.js';
-    import { widgetStyle } from '$lib/stores/appearance.js';
-    import { Clock, Calendar } from 'lucide-svelte';
     import { page } from '$app/stores';
     import { onDestroy } from 'svelte';
 

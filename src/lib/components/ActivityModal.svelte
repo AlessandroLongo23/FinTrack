@@ -332,7 +332,7 @@
     <Plus class="size-5"/>
 </button>
 
-<Modal {isOpen} onClose={toggleModal}>
+<Modal isOpen={isOpen} onClose={toggleModal}>
     <div class="flex items-center justify-between px-6 py-4 border-b">
         <p class="text-lg font-semibold">New Activity</p>
         <button onclick={toggleModal} class="rounded-full p-2.5 hover:bg-muted transition-colors">

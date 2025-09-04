@@ -1,15 +1,15 @@
 <script>
-    import { accounts, activeAccount } from '$lib/stores/accounts.js';
     import { currencies, baseCurrency } from '$lib/stores/currency.js';
+    import { accounts, activeAccount } from '$lib/stores/accounts.js';
+    import { selectedTimeFrame } from '$lib/stores/filters.svelte.js';
     import { graphState } from '$lib/stores/graphState.svelte.js';
     import { exchangeRates } from '$lib/stores/exchangeRates.js';
     import { transactions } from '$lib/stores/transactions.js';
     import { formatAmount } from '$lib/utils/format.svelte.js';
     import { ArrowUp, ArrowDown, Equal } from 'lucide-svelte';
     import { monthNames } from '$lib/data.svelte.js';
-    import { Chart } from 'chart.js/auto';
     import { createEventDispatcher } from 'svelte';
-    import { selectedTimeFrame } from '$lib/stores/filters.svelte.js';
+    import { Chart } from 'chart.js/auto';
 
     import ChartTooltip from '$lib/components/ChartTooltip.svelte';
 
