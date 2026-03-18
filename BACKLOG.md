@@ -7,11 +7,12 @@
 
 ## Priority Order
 1. TypeScript Migration
-2. Nav & Layout Refactor
-3. Category Icons
-4. Subscriptions Page
-5. House Page
-6. Shared / Joined Accounts
+2. Design System
+3. Nav & Layout Refactor
+4. Category Icons
+5. Subscriptions Page
+6. House Page
+7. Shared / Joined Accounts
 
 ---
 
@@ -36,7 +37,42 @@
 
 ---
 
-## 2. Nav & Layout Refactor 🔴
+## 2. Design System 🔴
+
+**Goal:** Establish a single source of truth for all visual tokens — color, typography, spacing, radius, shadows, motion — so every page and component is consistent and non-generic.
+
+### Workflow (user-driven)
+1. Gather visual inspiration from Dribbble / design references
+2. Extract a design system via Nano Banana → produces token file + reference image
+3. Bring both assets back to Claude to integrate into the codebase
+
+### Integration Steps (to do once assets arrive)
+- [ ] Create `brand_assets/` directory with reference image + raw token file
+- [ ] Audit current `src/app.css` CSS variables vs new tokens; update all HSL values
+- [ ] Update `tailwind.config.js` theme extension to reflect new palette
+- [ ] Remove all hardcoded default Tailwind colors (`indigo-500`, `blue-*`, etc.) from components:
+  - `NavigationButton.svelte` (active accent color)
+  - `TotalWorth.svelte` (badge colors)
+  - `NotificationPopup.svelte` (status colors)
+  - Any others found during audit
+- [ ] Add custom easing/spring values to Tailwind config (`transitionTimingFunction`)
+- [ ] Update `src/lib/stores/appearance.js` — `widgetStyle`, `widgetTitleStyle`, color palette array
+- [ ] Remove deprecated `--primary-500/600/700` blue vars from `src/styles/style.css`
+- [ ] Document finalized tokens in `brand_assets/tokens.md` for future reference
+
+### Files
+- `src/app.css`
+- `tailwind.config.js`
+- `src/styles/style.css`
+- `src/lib/stores/appearance.js`
+- `src/lib/components/layout/NavigationButton.svelte`
+- `src/lib/components/widgets/TotalWorth.svelte`
+- `src/lib/components/widgets/NotificationPopup.svelte`
+- `brand_assets/` (new directory)
+
+---
+
+## 3. Nav & Layout Refactor 🔴
 
 **Goal:** Free up horizontal space on all pages, make the header leaner, and move account management to a navbar dropdown.
 
