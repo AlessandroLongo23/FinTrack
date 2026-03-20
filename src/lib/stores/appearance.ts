@@ -1,10 +1,19 @@
 import { writable } from 'svelte/store';
 import type { ColorOption } from '$lib/types';
 
-export const widgetStyle = 'bg-zinc-50 dark:bg-zinc-925 shadow-zinc-black/20 shadow-lg animate-appear rounded-lg border';
-export const widgetTitleStyle = 'text-zinc-900 dark:text-zinc-100 text-lg font-semibold';
+// ── Widget defaults ──────────────────────────────────────────────────────────
+// Use the .card component class (defined in app.css @layer components)
+// so all widgets inherit the design system automatically.
+export const widgetStyle = 'card animate-appear';
+export const widgetTitleStyle = 'section-title';
+
+// ── Sidebar hover state ──────────────────────────────────────────────────────
 export const isHovering = writable<boolean>(false);
 
+// ── Category / budget color palette ─────────────────────────────────────────
+// These are used for user-assigned category/account colors.
+// They are intentional literal hex values — not design tokens —
+// because they represent user-visible color choices, not UI chrome.
 export const colors: ColorOption[] = [
     { hex: '#ef4444', name: 'Red' },
     { hex: '#f97316', name: 'Orange' },

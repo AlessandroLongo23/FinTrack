@@ -62,11 +62,7 @@
   width: 62.5%;
 }
 
-:root {
-  --primary-500: #3b82f6;
-  --primary-600: #2563eb;
-  --primary-700: #1d4ed8;
-}
+/* Legacy blue variables removed — use design tokens from app.css instead */
 
 .fixed {
   position: fixed;

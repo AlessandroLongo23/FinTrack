@@ -11,18 +11,32 @@ export const loadAllTransactions = async (accounts: Account[]): Promise<void> =>
     if (!supabase) return;
     const accountTransactions: Record<string, Transaction[]> = {};
 
-    for (const account of accounts) {
-        const { data, error } = await supabase
-            .from('transactions')
-            .select('*')
-            .eq('account_id', account.id);
+    const PAGE_SIZE = 1000;
 
-        if (error) {
-            console.error('Error fetching transactions:', error);
-            continue;
+    for (const account of accounts) {
+        const allData: Transaction[] = [];
+        let from = 0;
+        let fetchError = false;
+
+        while (true) {
+            const { data, error } = await supabase
+                .from('transactions')
+                .select('*')
+                .eq('account_id', account.id)
+                .range(from, from + PAGE_SIZE - 1);
+
+            if (error) {
+                console.error('Error fetching transactions:', error);
+                fetchError = true;
+                break;
+            }
+
+            allData.push(...(data as Transaction[]));
+            if (data.length < PAGE_SIZE) break;
+            from += PAGE_SIZE;
         }
 
-        accountTransactions[account.id] = data as Transaction[];
+        if (!fetchError) accountTransactions[account.id] = allData;
     }
 
     allTransactions.set(accountTransactions);

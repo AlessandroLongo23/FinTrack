@@ -81,6 +81,7 @@ src/
 
 ### Always Do First
 - **Invoke the `frontend-design` skill** before writing any frontend code, every session.
+- **Invoke the `design-system` skill** when auditing components, generating new ones, or enforcing token/a11y rules.
 - Check `brand_assets/` for logos, colors, or style guides before designing anything.
 
 ### Anti-Generic Guardrails

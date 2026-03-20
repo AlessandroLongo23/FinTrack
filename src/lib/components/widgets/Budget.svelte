@@ -1,204 +1,168 @@
 <script lang="ts">
-	import { updateBudget, deleteBudget } from '$lib/utils/budgets.svelte';
-	import { EllipsisVertical, X, SquarePen } from 'lucide-svelte';
-	import { transactions } from '$lib/stores/transactions';
+    import { updateBudget, deleteBudget } from '$lib/utils/budgets.svelte';
+    import { EllipsisVertical, X, SquarePen } from 'lucide-svelte';
+    import { transactions } from '$lib/stores/transactions';
     import { activeAccount } from '$lib/stores/accounts';
     import { currencySymbolsMap } from '$lib/stores/currency';
     import { budgets } from '$lib/stores/budgets';
 
-	import ProgressBar from '$lib/components/widgets/ProgressBar.svelte';
-	import ColorPicker from '$lib/components/ColorPicker.svelte';
-	import Pie from '$lib/components/widgets/Pie.svelte';
-	import Modal from '$lib/components/Modal.svelte';
+    import ProgressBar from '$lib/components/widgets/ProgressBar.svelte';
+    import ColorPicker from '$lib/components/ColorPicker.svelte';
+    import Pie from '$lib/components/widgets/Pie.svelte';
+    import Modal from '$lib/components/Modal.svelte';
 
-	import { Currency } from '$lib/types';
-	import type { Budget as BudgetType, Transaction } from '$lib/types';
+    import { Currency } from '$lib/types';
+    import type { Budget as BudgetType, Transaction } from '$lib/types';
 
-	let { budget }: { budget: BudgetType } = $props();
+    let { budget }: { budget: BudgetType } = $props();
 
-	let updatedBudget: BudgetType = $state({
-        ...budget,
-        hex_color: budget.hex_color || '#6366f1'
+    let updatedBudget: BudgetType = $state({ ...budget, hex_color: budget.hex_color || '#10b981' });
+
+    $effect(() => {
+        const unsubscribe = budgets.subscribe(currentBudgets => {
+            const found = currentBudgets.find(b => b.id === budget.id);
+            if (found) updatedBudget = found;
+        });
+        return () => unsubscribe();
     });
 
-	$effect(() => {
-		const unsubscribe = budgets.subscribe(currentBudgets => {
-			const found = currentBudgets.find(b => b.id === budget.id);
-			if (found) {
-				updatedBudget = found;
-			}
-		});
+    let transactionsInRange: Transaction[] = $state([]);
+    let isModalOpen: boolean = $state(false);
+    let isExpanded: boolean = $state(false);
 
-		return () => unsubscribe();
-	});
+    let spent = $derived(transactionsInRange.reduce((total, t) => {
+        if (!t.income) return total + Math.abs(parseFloat(String(t.amount)));
+        return total;
+    }, 0));
 
-	let transactionsInRange: Transaction[] = $state([]);
-	let isModalOpen: boolean = $state(false);
-	let isExpanded: boolean = $state(false);
+    $effect(() => {
+        transactionsInRange = $transactions.filter(t =>
+            new Date(t.date) >= new Date(updatedBudget.startDate) &&
+            new Date(t.date) <= new Date(updatedBudget.endDate)
+        );
+    });
 
-	let spent = $derived(transactionsInRange.reduce((total, t) => {
-		if (!t.income)
-			return total + Math.abs(parseFloat(String(t.amount)))
+    const toggleBudget = () => { isExpanded = !isExpanded; };
+    const closeModal   = () => { isModalOpen = false; };
+    const editBudget   = (e: Event) => { e.stopPropagation(); isModalOpen = true; };
+    const handleColorSelect = (hex_color: string) => { updatedBudget.hex_color = hex_color; };
 
-		return total
-    }, 0))
+    const formatDateForInput = (dateString: string): string =>
+        new Date(dateString).toISOString().split('T')[0];
 
-	$effect(() => {
-		transactionsInRange = $transactions.filter(t =>
-			new Date(t.date) >= new Date(updatedBudget.startDate) &&
-			new Date(t.date) <= new Date(updatedBudget.endDate)
-		);
-	});
-
-	const toggleBudget = () => {
-		isExpanded = !isExpanded;
-	}
-
-    const closeModal = () => {
-        isModalOpen = false;
-    }
-
-	const editBudget = (e: Event) => {
-        e.stopPropagation();
-		isModalOpen = true;
-	}
-
-	const formatDateForInput = (dateString: string): string => {
-		const date = new Date(dateString);
-		return date.toISOString().split('T')[0];
-	}
-
-    const handleColorSelect = (hex_color: string) => {
-        updatedBudget.hex_color = hex_color;
-    }
+    const remaining = $derived(Math.abs(updatedBudget.amount - spent).toFixed(2));
+    const symbol = $derived(currencySymbolsMap[($activeAccount?.currency as Currency) ?? Currency.EUR]);
+    const isOver = $derived(spent > updatedBudget.amount);
 </script>
 
-<button onclick={toggleBudget} class="rounded-lg w-full p-6 cursor-pointer border">
-	<div class="flex items-center justify-between mb-2">
-		<div class="flex items-center gap-2">
-			<div class={'h-2 w-2 rounded-full'} style="background-color: {updatedBudget.hex_color}"></div>
-			<p class="font-medium text-zinc-900 dark:text-zinc-50">{updatedBudget.name}</p>
-			<div 
-				role="button"
-				tabindex="0"
-				onclick={editBudget}
-				onkeydown={(e) => e.key === 'Enter' && editBudget(e)}
-			>
-				<EllipsisVertical class="text-zinc-900 dark:text-zinc-50 size-5 p-1 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all duration-200 ease-in-out"/>
-			</div>
-		</div>
-		<p>
-			<span class="text-sm text-zinc-900 dark:text-zinc-50">{Math.abs(updatedBudget.amount - spent).toFixed(2)} {currencySymbolsMap[($activeAccount?.currency as Currency) ?? Currency.EUR]}</span>
-			<span class="text-sm text-zinc-500">{spent <= updatedBudget.amount ? 'left ' : 'over '}</span>
-			<span class="text-sm text-zinc-500">{spent <= updatedBudget.amount ? 'of ' : ''} {updatedBudget.amount.toFixed(2)} {currencySymbolsMap[($activeAccount?.currency as Currency) ?? Currency.EUR]}</span>
-		</p>
-	</div>
-
-	<ProgressBar spent={spent} max={updatedBudget.amount} start={updatedBudget.startDate} end={updatedBudget.endDate}/>
-
-	{#if isExpanded}
-		<Pie spent={spent} max={updatedBudget.amount} start={updatedBudget.startDate} end={updatedBudget.endDate}/>
-	{/if}
-</button>
-
-<Modal isOpen={isModalOpen} onClose={closeModal}>
-	<div class="flex flex-col w-full bg-zinc-50 dark:bg-zinc-900 rounded-lg shadow-lg shadow-black/10 dark:shadow-black/20">
-        <div class="flex flex-row justify-between items-center px-6 py-4 border-b">
-            <div class="flex flex-row items-center gap-3">
-                <SquarePen class="size-5 text-zinc-900 dark:text-zinc-50" />
-                <p class="text-lg font-semibold text-zinc-900 dark:text-zinc-50">Edit Budget</p>
-            </div>
-            
-            <button onclick={closeModal} class="rounded-full p-2 hover:bg-muted transition-colors">
-                <X class="size-4 text-zinc-900 dark:text-zinc-100" />
+<div
+    onclick={toggleBudget}
+    onkeydown={(e) => e.key === 'Enter' && toggleBudget()}
+    role="button"
+    tabindex="0"
+    class="card w-full p-5 cursor-pointer text-left transition-colors"
+    onmouseenter={(e) => (e.currentTarget as HTMLElement).style.backgroundColor = 'oklch(var(--surface-hover))'}
+    onmouseleave={(e) => (e.currentTarget as HTMLElement).style.backgroundColor = 'oklch(var(--card))'}
+    aria-expanded={isExpanded}
+>
+    <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+            <div class="size-2 rounded-full" style="background-color: {updatedBudget.hex_color};" aria-hidden="true"></div>
+            <p class="text-sm font-semibold" style="color: oklch(var(--foreground));">{updatedBudget.name}</p>
+            <button
+                type="button"
+                onclick={editBudget}
+                onkeydown={(e) => e.key === 'Enter' && editBudget(e)}
+                class="btn-icon size-6 p-0"
+                aria-label="Edit {updatedBudget.name} budget"
+            >
+                <EllipsisVertical class="size-4" aria-hidden="true" />
             </button>
         </div>
 
-        <div class="flex flex-col gap-6 p-6">
-            <div class="flex flex-col gap-2">
-                <label for="name" class="text-sm text-zinc-900 dark:text-zinc-100">Name</label>
-                <input 
-                    type="text" 
-                    bind:value={updatedBudget.name} 
-                    class="text-sm border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 p-2 rounded 
-                    text-zinc-900 dark:text-zinc-50 placeholder:text-zinc-500 dark:placeholder:text-zinc-400
-                    focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400" 
-                    placeholder="Insert Budget Name"
-                />
+        <p class="text-sm">
+            <span class="{isOver ? 'amount-expense' : ''}" style="{!isOver ? 'color: oklch(var(--foreground));' : ''}">{remaining} {symbol}</span>
+            <span style="color: oklch(var(--muted-foreground));">{isOver ? 'over' : 'left of'} {updatedBudget.amount.toFixed(2)} {symbol}</span>
+        </p>
+    </div>
+
+    <ProgressBar {spent} max={updatedBudget.amount} start={updatedBudget.startDate} end={updatedBudget.endDate} />
+
+    {#if isExpanded}
+        <Pie {spent} max={updatedBudget.amount} start={updatedBudget.startDate} end={updatedBudget.endDate} />
+    {/if}
+</div>
+
+<!-- Edit modal -->
+<Modal isOpen={isModalOpen} onClose={closeModal}>
+    <div class="card w-full max-w-lg" style="box-shadow: var(--shadow-lg);">
+        <div class="card-header">
+            <div class="flex items-center gap-2">
+                <SquarePen class="size-5" style="color: oklch(var(--foreground));" aria-hidden="true" />
+                <p class="section-title">Edit Budget</p>
+            </div>
+            <button onclick={closeModal} class="btn-icon" aria-label="Close modal">
+                <X class="size-4" aria-hidden="true" />
+            </button>
+        </div>
+
+        <div class="card-body flex flex-col gap-5">
+            <div class="form-group">
+                <label for="budget-name" class="label-base">Name</label>
+                <input type="text" id="budget-name" bind:value={updatedBudget.name} class="input-base" placeholder="Budget name" />
             </div>
 
-            <div class="flex flex-row gap-2">
-                <div class="flex flex-col gap-2 flex-1">
-                    <label for="startDate" class="text-sm text-zinc-900 dark:text-zinc-100">Start Date</label>
-                    <input 
-                        type="date" 
-                        value={formatDateForInput(updatedBudget.startDate)} 
+            <div class="flex gap-3">
+                <div class="form-group flex-1">
+                    <label for="budget-start" class="label-base">Start Date</label>
+                    <input
+                        type="date"
+                        id="budget-start"
+                        value={formatDateForInput(updatedBudget.startDate)}
                         oninput={(e) => updatedBudget.startDate = (e.target as HTMLInputElement).value}
-                        class="text-sm border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 p-2 rounded 
-                        text-zinc-900 dark:text-zinc-50 placeholder:text-zinc-500 dark:placeholder:text-zinc-400
-                        focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400" 
-                        placeholder="Insert Start Date" 
+                        class="input-base"
                     />
                 </div>
-
-                <div class="flex flex-col gap-2 flex-1">
-                    <label for="endDate" class="text-sm text-zinc-900 dark:text-zinc-100">End Date</label>
-                    <input 
-                        type="date" 
-                        value={formatDateForInput(updatedBudget.endDate)} 
+                <div class="form-group flex-1">
+                    <label for="budget-end" class="label-base">End Date</label>
+                    <input
+                        type="date"
+                        id="budget-end"
+                        value={formatDateForInput(updatedBudget.endDate)}
                         oninput={(e) => updatedBudget.endDate = (e.target as HTMLInputElement).value}
-                        class="text-sm border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 p-2 rounded 
-                        text-zinc-900 dark:text-zinc-50 placeholder:text-zinc-500 dark:placeholder:text-zinc-400
-                        focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400" 
-                        placeholder="Insert End Date" 
+                        class="input-base"
                     />
                 </div>
             </div>
-            
-            <div class="flex flex-row gap-2">
-                <div class="flex flex-col gap-2 flex-1">
-                    <label for="amount" class="text-sm text-zinc-900 dark:text-zinc-100">Amount</label>
-                    <div class="flex flex-row items-center w-full gap-2">
+
+            <div class="flex gap-3 items-end">
+                <div class="form-group flex-1">
+                    <label for="budget-amount" class="label-base">Amount</label>
+                    <div class="flex items-center gap-2">
                         <input
                             type="number"
+                            id="budget-amount"
                             bind:value={updatedBudget.amount}
-                            class="text-right text-sm border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 p-2 rounded 
-                            text-zinc-900 dark:text-zinc-50 w-full
-                            focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400"
-                            placeholder="Insert Budget Amount"
+                            class="input-base text-right"
+                            placeholder="0.00"
                         />
-                        <p class="text-zinc-900 dark:text-zinc-100 ms-2">{currencySymbolsMap[($activeAccount?.currency as Currency) ?? Currency.EUR]}</p>
+                        <span class="text-sm font-medium" style="color: oklch(var(--muted-foreground));">{symbol}</span>
                     </div>
                 </div>
-                
-                <div class="flex flex-col items-center gap-2 relative px-4">
-                    <label for="color" class="text-sm text-zinc-900 dark:text-zinc-50">Color</label>
-                    <ColorPicker 
-                        selectedColor={updatedBudget.hex_color}
-                        onColorSelect={handleColorSelect}
-                    />
+                <div class="form-group items-center pb-0.5">
+                    <label class="label-base">Color</label>
+                    <ColorPicker selectedColor={updatedBudget.hex_color} onColorSelect={handleColorSelect} />
                 </div>
             </div>
 
-            <div class="flex flex-row justify-between items-center gap-4">
-                <button
-                    onclick={() => { deleteBudget(updatedBudget); closeModal(); }}
-                    class="inline-flex w-full items-center justify-center rounded-lg h-10 px-4 py-2 text-sm font-medium 
-                    bg-red-500 hover:bg-red-600 text-zinc-50
-                    transition-colors focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400
-                    disabled:pointer-events-none disabled:opacity-50"
-                >
+            <div class="flex gap-3 pt-1">
+                <button onclick={() => { deleteBudget(updatedBudget); closeModal(); }} class="btn-danger flex-1">
                     Delete Budget
                 </button>
-                
                 <button
                     onclick={() => { updateBudget(updatedBudget); closeModal(); }}
                     disabled={!updatedBudget.name || !updatedBudget.hex_color}
-                    class="inline-flex w-full items-center justify-center rounded-lg h-10 px-4 py-2 text-sm font-medium 
-                    bg-zinc-900 dark:bg-zinc-50 text-zinc-50 dark:text-zinc-900
-                    hover:bg-zinc-800 dark:hover:bg-zinc-200
-                    transition-colors focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400
-                    disabled:pointer-events-none disabled:opacity-50"
+                    class="btn-secondary flex-1"
                 >
                     Save Changes
                 </button>

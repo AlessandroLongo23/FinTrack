@@ -37,38 +37,23 @@
 
 ---
 
-## 2. Design System 🔴
+## 2. Design System 🟢
 
 **Goal:** Establish a single source of truth for all visual tokens — color, typography, spacing, radius, shadows, motion — so every page and component is consistent and non-generic.
 
-### Workflow (user-driven)
-1. Gather visual inspiration from Dribbble / design references
-2. Extract a design system via Nano Banana → produces token file + reference image
-3. Bring both assets back to Claude to integrate into the codebase
-
-### Integration Steps (to do once assets arrive)
-- [ ] Create `brand_assets/` directory with reference image + raw token file
-- [ ] Audit current `src/app.css` CSS variables vs new tokens; update all HSL values
-- [ ] Update `tailwind.config.js` theme extension to reflect new palette
-- [ ] Remove all hardcoded default Tailwind colors (`indigo-500`, `blue-*`, etc.) from components:
-  - `NavigationButton.svelte` (active accent color)
-  - `TotalWorth.svelte` (badge colors)
-  - `NotificationPopup.svelte` (status colors)
-  - Any others found during audit
-- [ ] Add custom easing/spring values to Tailwind config (`transitionTimingFunction`)
-- [ ] Update `src/lib/stores/appearance.js` — `widgetStyle`, `widgetTitleStyle`, color palette array
-- [ ] Remove deprecated `--primary-500/600/700` blue vars from `src/styles/style.css`
-- [ ] Document finalized tokens in `brand_assets/tokens.md` for future reference
-
-### Files
-- `src/app.css`
-- `tailwind.config.js`
-- `src/styles/style.css`
-- `src/lib/stores/appearance.js`
-- `src/lib/components/layout/NavigationButton.svelte`
-- `src/lib/components/widgets/TotalWorth.svelte`
-- `src/lib/components/widgets/NotificationPopup.svelte`
-- `brand_assets/` (new directory)
+### Integration Steps
+- [x] Create `brand_assets/` directory with reference image + raw token file
+- [x] Rewrite `src/app.css` — oklch CSS variables for all tokens (light + dark), full `@layer components` semantic class library
+- [x] Update `tailwind.config.js` — all colors mapped to CSS vars with alpha modifier support
+- [x] Remove all hardcoded default Tailwind colors (`indigo-500`, `blue-*`, etc.) from all components and pages
+- [x] Add custom easing/motion values to Tailwind config
+- [x] Update `src/lib/stores/appearance.ts` — `widgetStyle`, `widgetTitleStyle`
+- [x] Remove deprecated `--primary-500/600/700` blue vars from `src/styles/style.css`
+- [x] Document finalized tokens in `brand_assets/design-tokens.md`
+- [x] Rewrite all layout components (Header, LeftBar, NavigationButton, +layout.svelte)
+- [x] Rewrite all widget components (KpiCard, TotalWorth, Account, AccountList, SmallTransactionList, TransactionItem, Budget, BudgetList, ProgressBar)
+- [x] Rewrite Modal, ActivityModal, ThemeToggle, NotificationPopup, LoginModal, RegisterModal
+- [x] Rewrite all private pages (dashboard, transactions, budgets, categories, settings, shared)
 
 ---
 

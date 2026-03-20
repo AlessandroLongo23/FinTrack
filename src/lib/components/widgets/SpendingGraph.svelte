@@ -28,7 +28,7 @@
         y: 0,
         dataIndex: 0
     });
-    let isAllAccountsView = $derived($activeAccount === null);
+    let isAllAccountsView = $derived(!$activeAccount);
     let selectedPointIndex: number | null = $state(null);
 
     onMount(() => {
@@ -411,7 +411,7 @@
     };
 </script>
 
-<div class="relative flex flex-col h-full items-center">
+<div class="relative w-full h-full">
     {#if selectedPointIndex !== null}
         <div class="absolute top-2 right-2 z-10">
             <button 

@@ -57,65 +57,68 @@
 </script>
 
 <Modal {isOpen} {onClose} {isInstantTransition} closeOnOutsideClick={false}>
-	<div class="flex flex-col space-y-2 text-center px-6 py-4">
-		<p class="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Welcome back</p>
-		<p class="text-sm text-zinc-600 dark:text-zinc-400">Enter your credentials to sign in to your account</p>
-	</div>
-	
-	<form class="flex flex-col gap-4 px-6 py-4" onsubmit={handleLogin}>
-		{#if error}
-			<div class="p-3 text-sm text-red-500 bg-red-100 dark:bg-red-900/50 rounded" role="alert">
-				{error}
-			</div>
-		{/if}
-		
-		<div class="space-y-2">
-			<label for="email" class="text-sm font-medium leading-none text-zinc-900 dark:text-zinc-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Email</label>
-			<input
-				type="email"
-				id="email"
-				bind:value={email}
-				placeholder="m@example.com"
-				class="flex rounded h-10 w-full border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-50 placeholder:text-zinc-500 dark:placeholder:text-zinc-400 ring-offset-zinc-50 dark:ring-offset-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 dark:focus-visible:ring-zinc-400 disabled:cursor-not-allowed disabled:opacity-50"
-				disabled={loading}
-				required
-				autocomplete="email"
-			/>
+	<div class="card overflow-hidden">
+		<div class="flex flex-col space-y-2 text-center px-6 py-5 card-header">
+			<p class="section-title text-lg">Welcome back</p>
+			<p class="text-sm" style="color: oklch(var(--muted-foreground));">Enter your credentials to sign in to your account</p>
 		</div>
-		<div class="space-y-2">
-			<label for="password" class="text-sm font-medium leading-none text-zinc-900 dark:text-zinc-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Password</label>
-			<input
-				type="password"
-				id="password"
-				bind:value={password}
-				placeholder="••••••••"
-				class="flex rounded h-10 w-full border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-50 placeholder:text-zinc-500 dark:placeholder:text-zinc-400 ring-offset-zinc-50 dark:ring-offset-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 dark:focus-visible:ring-zinc-400 disabled:cursor-not-allowed disabled:opacity-50"
-				disabled={loading}
-				required
-				autocomplete="current-password"
-			/>
-		</div>
-		<button 
-			type="submit" 
-			class="w-full flex flex-row justify-center items-center bg-zinc-900 dark:bg-zinc-50 hover:bg-zinc-800 dark:hover:bg-zinc-200 text-zinc-50 dark:text-zinc-900 h-10 px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 dark:focus-visible:ring-zinc-400 disabled:pointer-events-none disabled:opacity-50 rounded"
-			disabled={loading}
-		>
-			{#if loading}
-				<span class="inline-block animate-spin mr-2">↻</span> Signing in...
-			{:else}
-				Sign in
-			{/if}
-		</button>
 
-		<div class="text-center text-sm">
-			<button 
-				type="button" 
-				class="text-zinc-900 dark:text-zinc-50 hover:underline" 
-				onclick={onSwitchToRegister}
+		<form class="flex flex-col gap-4 p-6" onsubmit={handleLogin}>
+			{#if error}
+				<div class="warning-box" style="background-color: oklch(var(--danger-bg)); border-color: oklch(var(--danger) / 0.3); color: oklch(var(--danger-foreground));" role="alert">
+					{error}
+				</div>
+			{/if}
+
+			<div class="form-group">
+				<label for="email" class="label-base">Email</label>
+				<input
+					type="email"
+					id="email"
+					bind:value={email}
+					placeholder="m@example.com"
+					class="input-base"
+					disabled={loading}
+					required
+					autocomplete="email"
+				/>
+			</div>
+			<div class="form-group">
+				<label for="password" class="label-base">Password</label>
+				<input
+					type="password"
+					id="password"
+					bind:value={password}
+					placeholder="••••••••"
+					class="input-base"
+					disabled={loading}
+					required
+					autocomplete="current-password"
+				/>
+			</div>
+			<button
+				type="submit"
+				class="btn-brand w-full justify-center"
 				disabled={loading}
 			>
-				Don't have an account? Sign up
+				{#if loading}
+					<span class="inline-block animate-spin mr-2">↻</span> Signing in...
+				{:else}
+					Sign in
+				{/if}
 			</button>
-		</div>
-	</form>
+
+			<div class="text-center text-sm" style="color: oklch(var(--muted-foreground));">
+				<button
+					type="button"
+					class="hover:underline"
+					style="color: oklch(var(--foreground));"
+					onclick={onSwitchToRegister}
+					disabled={loading}
+				>
+					Don't have an account? Sign up
+				</button>
+			</div>
+		</form>
+	</div>
 </Modal> 

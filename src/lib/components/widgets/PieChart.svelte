@@ -2,8 +2,9 @@
     import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance';
     import { groupTransactionsByCategory } from '$lib/utils.svelte';
     import { transactions } from '$lib/stores/transactions';
-    import { activeAccount } from '$lib/stores/accounts';
-    import { currencySymbolsMap } from '$lib/stores/currency';
+    import { accounts, activeAccount } from '$lib/stores/accounts';
+    import { currencySymbolsMap, baseCurrency } from '$lib/stores/currency';
+    import { exchangeRates } from '$lib/stores/exchangeRates';
     import { Currency } from '$lib/types';
     import { themeStore } from '$lib/stores/theme';
     import { ChartPie, Triangle } from 'lucide-svelte';
@@ -11,6 +12,7 @@
     import { createEventDispatcher } from 'svelte';
 
     import ChartTooltip from '$lib/components/ChartTooltip.svelte';
+    import { formatAmount } from '$lib/utils/format.svelte';
 
     const { pieSide }: { pieSide: string } = $props();
     const dispatch = createEventDispatcher();
@@ -18,9 +20,27 @@
     let canvas: HTMLCanvasElement | null = $state(null);
     let chart: Chart | undefined;
 
+    function toBase(amount: number, currency: string): number {
+        if (currency === $baseCurrency) return amount;
+        if ($baseCurrency === Currency.EUR) return amount / $exchangeRates[currency];
+        if (currency === Currency.EUR) return amount * $exchangeRates[$baseCurrency];
+        return amount / $exchangeRates[currency] * $exchangeRates[$baseCurrency];
+    }
+
     let views: string[] = ['income', 'expense'];
     let viewIndex: number = $state(1);
-    let transactionGroups = $derived(groupTransactionsByCategory($transactions));
+
+    // When in All Accounts mode, convert each transaction's amount to baseCurrency before grouping
+    let transactionGroups = $derived.by(() => {
+        const txs = !$activeAccount
+            ? $transactions.map(t => {
+                const acct = $accounts.find(a => a.id === t.account_id);
+                if (!acct || acct.currency === $baseCurrency) return t;
+                return { ...t, amount: toBase(Number(t.amount), acct.currency) };
+            })
+            : $transactions;
+        return groupTransactionsByCategory(txs);
+    });
     let selectedCategoryIndex: number | null = $state(null);
 
     let pieData = $derived.by(() => {
@@ -162,7 +182,7 @@
         </div>
     </div>
 
-    <div class="relative flex flex-row items-center overflow-visible p-6 w-full h-full transition duration-200 {pieSide === 'left' ? 'justify-start' : 'justify-end'}">
+    <div class="relative flex flex-row items-center overflow-visible p-6 w-full flex-1 min-h-0 transition duration-200 {pieSide === 'left' ? 'justify-start' : 'justify-end'}">
         <div class="flex flex-row justify-evenly items-center w-full h-full transition-all duration-500 ease-in-out">
             {#if pieSide === 'left'}
                 <div class="w-48 h-48 cursor-pointer">
@@ -231,7 +251,7 @@
                             <div class="flex flex-col gap-2 p-3">
                                 <div class="flex items-center justify-between gap-4">
                                     <p class="text-sm text-zinc-500">Amount</p>
-                                    <p class="text-sm font-medium text-zinc-900 dark:text-zinc-50">{tooltipData.value.toLocaleString()} {currencySymbolsMap[$activeAccount ? $activeAccount.currency as Currency : Currency.EUR]}</p>
+                                    <p class="text-sm font-medium text-zinc-900 dark:text-zinc-50">{@html formatAmount(tooltipData.value, currencySymbolsMap[($activeAccount?.currency as Currency) ?? ($baseCurrency as Currency)])}</p>
                                 </div>
                                 <div class="flex items-center justify-between gap-4">
                                     <p class="text-sm text-zinc-500">Percentage</p>

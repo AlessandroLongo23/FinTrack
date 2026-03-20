@@ -30,7 +30,7 @@
         y: 0,
         dataIndex: 0
     });
-    let isAllAccountsView = $derived($activeAccount === null);
+    let isAllAccountsView = $derived(!$activeAccount);
     let selectedPointIndex: number | null = $state(null);
     let pointColors: string[] = $state([]);
 
@@ -360,7 +360,7 @@
                             color: '#71717a',
                             callback: function(value) {
                                 // Use simple number formatting for axis labels
-                                return value.toLocaleString() + ' ' + currencySymbolsMap[$baseCurrency as Currency];
+                                return value.toLocaleString() + ' ' + currencySymbolsMap[($activeAccount?.currency as Currency) ?? ($baseCurrency as Currency)];
                             }
                         }
                     }
@@ -393,7 +393,7 @@
         {/if}
     </div>
 
-    <div class="relative flex flex-col h-full items-center p-4">
+    <div class="relative flex flex-col flex-1 min-h-0 p-4">
         {#if selectedCategory}
             <div class="absolute top-2 right-2 z-10 flex items-center gap-2 px-3 py-1.5 rounded-md bg-white/80 dark:bg-zinc-800/80 backdrop-blur-sm border border-zinc-200 dark:border-zinc-700 shadow-sm">
                 <div class="flex items-center gap-2">
@@ -402,9 +402,9 @@
                 </div>
                 <span class="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
                     {#if categorySpendingData && categorySpendingData.length > 0}
-                        {@html formatAmount(categorySpendingData.reduce((acc, item) => acc + item.amount, 0) / categorySpendingData.length, currencySymbolsMap[$baseCurrency as Currency])}
+                        {@html formatAmount(categorySpendingData.reduce((acc, item) => acc + item.amount, 0) / categorySpendingData.length, currencySymbolsMap[($activeAccount?.currency as Currency) ?? ($baseCurrency as Currency)])}
                     {:else}
-                        {@html formatAmount(0, currencySymbolsMap[$baseCurrency as Currency])}
+                        {@html formatAmount(0, currencySymbolsMap[($activeAccount?.currency as Currency) ?? ($baseCurrency as Currency)])}
                     {/if}
                 </span>
             </div>
@@ -426,7 +426,7 @@
                         </div>
         
                         <span class="text-sm font-medium text-foreground">
-                            {@html formatAmount(tooltipData.amount, currencySymbolsMap[$baseCurrency as Currency])}
+                            {@html formatAmount(tooltipData.amount, currencySymbolsMap[($activeAccount?.currency as Currency) ?? ($baseCurrency as Currency)])}
                         </span>
                     </div>
 
@@ -445,7 +445,7 @@
                         </div>
 
                         <span class="text-sm font-medium {tooltipData.change > 0 ? 'text-green-500' : tooltipData.change < 0 ? 'text-red-500' : 'text-zinc-500'}">
-                            {@html formatAmount(Math.abs(tooltipData.change), currencySymbolsMap[$baseCurrency as Currency])}
+                            {@html formatAmount(Math.abs(tooltipData.change), currencySymbolsMap[($activeAccount?.currency as Currency) ?? ($baseCurrency as Currency)])}
                         </span>
                     </div>
                 </div>

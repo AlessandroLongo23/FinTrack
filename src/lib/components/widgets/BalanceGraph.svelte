@@ -28,7 +28,7 @@
         y: 0,
         dataIndex: 0
     });
-    let isAllAccountsView = $derived($activeAccount === null);
+    let isAllAccountsView = $derived(!$activeAccount);
     let selectedPointIndex: number | null = $state(null);
 
     $effect(() => {
@@ -48,23 +48,6 @@
             renderChart();
         }
     });
-
-    const getDateKey = (date: Date, interval: GraphInterval): string => {
-        const year: number = date.getFullYear();
-        const month: number = date.getMonth();
-        const day: number = date.getDate();
-        const week: number = Math.floor(day / 7);
-
-        switch (interval) {
-            case GraphInterval.Daily:
-                return `${year}-${month}-${day}`;
-            case GraphInterval.Weekly:
-                return `${year}-${month}-${week}`;
-            case GraphInterval.Monthly:
-            default:
-                return `${year}-${month}`;
-        }
-    };
 
     const formatDateLabel = (date: Date, interval: GraphInterval, isFull: boolean = false): string => {
         switch (interval) {
@@ -163,9 +146,8 @@
             initialBalance += transaction.income ? amount : -amount;
         });
 
-        const data: Record<string, { balance: number; date: Date }> = {};
-        let runningBalance: number = initialBalance;
-
+        // Build periods array in chronological order (oldest → newest)
+        const periodsArray: { balance: number; date: Date }[] = [];
         for (let i = periods - 1; i >= 0; i--) {
             let date: Date;
             if (graphState.selectedInterval === GraphInterval.Daily) {
@@ -175,12 +157,7 @@
             } else {
                 date = new Date(today.getFullYear(), today.getMonth() - i, 1);
             }
-            
-            const key = getDateKey(date, graphState.selectedInterval);
-            data[key] = {
-                balance: runningBalance,
-                date: date
-            };
+            periodsArray.push({ balance: initialBalance, date });
         }
 
         const periodTransactions: Transaction[] = $transactions
@@ -190,30 +167,37 @@
             })
             .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
-        for (let transaction of periodTransactions) {
-            const date = new Date(transaction.date);
-            const key = getDateKey(date, graphState.selectedInterval);
-            
-            if (data[key]) {
-                let amount = Number(transaction.amount);
-                let currency = $accounts.find(a => a.id === transaction.account_id)!.currency;
-                
-                if (isAllAccountsView && currency !== $baseCurrency) {
-                    amount = convertToBaseCurrency(amount, currency);
+        // Assign each transaction to the period it falls in using date boundaries,
+        // not string keys. This avoids silent drops when a transaction's date doesn't
+        // align with the period grid (the root cause of the interval discrepancy).
+        let runningBalance: number = initialBalance;
+        let txIndex = 0;
+
+        for (let i = 0; i < periodsArray.length; i++) {
+            const periodEnd = i < periodsArray.length - 1
+                ? periodsArray[i + 1].date
+                : new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+
+            while (txIndex < periodTransactions.length) {
+                const txDate = new Date(periodTransactions[txIndex].date);
+                if (txDate < periodEnd) {
+                    const tx = periodTransactions[txIndex];
+                    let amount = Number(tx.amount);
+                    const currency = $accounts.find(a => a.id === tx.account_id)!.currency;
+                    if (isAllAccountsView && currency !== $baseCurrency) {
+                        amount = convertToBaseCurrency(amount, currency);
+                    }
+                    runningBalance += tx.income ? amount : -amount;
+                    txIndex++;
+                } else {
+                    break;
                 }
-
-                runningBalance += transaction.income ? amount : -amount;
-
-                data[key].balance = runningBalance;
-
-                const keys = Object.keys(data);
-                const currentIndex = keys.indexOf(key);
-                for (let i = currentIndex + 1; i < keys.length; i++)
-                    data[keys[i]].balance = runningBalance;
             }
+
+            periodsArray[i].balance = runningBalance;
         }
 
-        return Object.values(data).sort((a, b) => a.date.getTime() - b.date.getTime());
+        return periodsArray;
     });
 
     const renderChart = (): void => {
@@ -340,7 +324,7 @@
     };
 </script>
 
-<div class="relative flex flex-col h-full items-center">
+<div class="relative w-full h-full">
     {#if selectedPointIndex !== null}
         <div class="absolute top-2 right-2 z-10">
             <button 
@@ -369,7 +353,7 @@
                 </div>
 
                 <span class="text-sm font-medium text-foreground">
-                    {@html formatAmount(tooltipData.balance, currencySymbolsMap[$baseCurrency])}
+                    {@html formatAmount(tooltipData.balance, currencySymbolsMap[$activeAccount ? ($activeAccount.currency as Currency) : ($baseCurrency as Currency)])}
                 </span>
             </div>
 
@@ -385,7 +369,7 @@
                 </div>
 
                 <span class="text-sm font-medium {tooltipData.change >= 0 ? 'text-green-500' : 'text-red-500'}">
-                    {@html formatAmount(Math.abs(tooltipData.change), currencySymbolsMap[$baseCurrency])}
+                    {@html formatAmount(Math.abs(tooltipData.change), currencySymbolsMap[$activeAccount ? ($activeAccount.currency as Currency) : ($baseCurrency as Currency)])}
                 </span>
             </div>
         </div>

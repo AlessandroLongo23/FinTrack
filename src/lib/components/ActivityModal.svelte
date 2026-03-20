@@ -8,90 +8,78 @@
     import { categories } from '$lib/stores/categories';
     import { fade } from 'svelte/transition';
     import { onMount } from 'svelte';
-    import { Currency } from '$lib/types'
+    import { Currency } from '$lib/types';
     import type { Transaction } from '$lib/types';
-
     import Modal from '$lib/components/Modal.svelte';
 
     let isLoading: boolean = $state(false);
     let isOpen: boolean = $state(false);
     let activeTab: string = $state('transaction');
     let isLoadingRates: boolean = $state(false);
-    
+
     let suggestions: Transaction[] = $state([]);
     let showSuggestions: boolean = $state(false);
     let showCategorySuggestions = $state(false);
     let showSubcategorySuggestions: boolean = $state(false);
-    
+
     let amount: number = $state(0);
+    let amountRaw: string = $state('');
     let title: string = $state('');
     let date: string = $state(new Date().toISOString().split('T')[0]);
     let isIncome: boolean = $state(false);
+    let category_name: string = $state('');
+    let subcategory_name: string = $state('');
+
     let category_id: string = $derived.by(() => {
         if (category_name && subcategory_name) {
-            const cat = $categories
-                .find(
-                    c => c.name.toLowerCase() === category_name.toLowerCase() && 
-                    (c.subcategory_name?.toLowerCase() === subcategory_name.toLowerCase() || ''));
+            const cat = $categories.find(c =>
+                c.name.toLowerCase() === category_name.toLowerCase() &&
+                (c.subcategory_name?.toLowerCase() === subcategory_name.toLowerCase() || '')
+            );
             return cat?.id || '';
         } else if (category_name) {
-            return $categories
-                .find(c => c.name.toLowerCase() === category_name.toLowerCase())?.id || '';
+            return $categories.find(c => c.name.toLowerCase() === category_name.toLowerCase())?.id || '';
         }
         return '';
     });
-    let category_name: string = $state('');
-    let subcategory_name: string = $state('');
 
     let fromAccount: string = $state($activeAccount?.id || '');
     let toAccount: string = $state('');
     let transferAmount: number = $state(0);
+    let transferRaw: string = $state('');
     let receivingAmount: number = $state(0);
+    let receivingRaw: string = $state('');
     let transferDate: string = $state(new Date().toISOString().split('T')[0]);
     let transferNote: string = $state('');
     let availableAccounts = $derived($accounts.filter(a => a.id !== fromAccount));
     let isEditingReceivingAmount: boolean = $state(false);
 
     let fromCurrency: Currency = $derived(fromAccount ? $accounts.find(a => a.id === fromAccount)?.currency as Currency : Currency.EUR);
-    let toCurrency: Currency = $derived(toAccount ? $accounts.find(a => a.id === toAccount)?.currency as Currency : Currency.EUR);
+    let toCurrency: Currency   = $derived(toAccount   ? $accounts.find(a => a.id === toAccount)?.currency   as Currency : Currency.EUR);
     let differentCurrencies: boolean = $derived(fromCurrency && toCurrency && fromCurrency !== toCurrency);
 
     let transaction: Transaction = $derived({
         id: '',
         account_id: $activeAccount?.id || '',
-        amount: amount,
-        title: title,
-        date: date,
+        amount,
+        title,
+        date,
         income: isIncome,
-        category_id: category_id,
+        category_id,
         hex_color: isIncome ? '#22c55e' : '#ef4444',
     });
 
-    let filteredCategories = $derived(
-        $categories.filter(c => c.name.toLowerCase().includes(category_name.toLowerCase()))
-    );
-
-    let filteredSubcategories = $derived(
-        $categories
-            .filter(c => c.name.toLowerCase().includes(category_name.toLowerCase()))
-            .filter(c => c.subcategory_name?.toLowerCase().includes(subcategory_name.toLowerCase()))
+    let filteredCategories    = $derived($categories.filter(c => c.name.toLowerCase().includes(category_name.toLowerCase())));
+    let filteredSubcategories = $derived($categories
+        .filter(c => c.name.toLowerCase().includes(category_name.toLowerCase()))
+        .filter(c => c.subcategory_name?.toLowerCase().includes(subcategory_name.toLowerCase()))
     );
 
     const handleTitleInput = (e: Event) => {
         title = (e.target as HTMLInputElement).value;
-
         if (title.length >= 3) {
-            const uniqueSuggestions = [...new Set(
-                $transactions
-                    .filter(t => t.title.toLowerCase().includes(title.toLowerCase()))
-                    .map(t => t.title)
-            )];
-
-            suggestions = uniqueSuggestions
-                .map(title => $transactions.find(t => t.title === title))
-                .filter(t => t !== undefined)
-                .slice(0, 5);
-
+            const uniqueSuggestions = [...new Set($transactions.filter(t => t.title.toLowerCase().includes(title.toLowerCase())).map(t => t.title))];
+            suggestions = uniqueSuggestions.map(t => $transactions.find(tx => tx.title === t)).filter(Boolean).slice(0, 5) as Transaction[];
             showSuggestions = suggestions.length > 0;
         } else {
             showSuggestions = false;
@@ -101,37 +89,24 @@
     const selectSuggestion = (suggestion: Transaction) => {
         title = suggestion.title;
         amount = suggestion.amount;
+        amountRaw = String(suggestion.amount);
         isIncome = suggestion.income;
-        
         const cat = $categories.find(c => c.id === suggestion.category_id);
         category_name = cat?.name || '';
         subcategory_name = cat?.subcategory_name || '';
         showSuggestions = false;
     };
 
-    const toggleModal = () => {
-        isOpen = !isOpen;
-        resetForms();
-    };
+    const toggleModal = () => { isOpen = !isOpen; resetForms(); };
 
     const resetForms = () => {
-        // Reset transaction form
         showSuggestions = false;
-        amount = 0;
-        title = '';
-        date = new Date().toISOString().split('T')[0];
-        isIncome = false;
-        category_name = '';
-        subcategory_name = '';
-        
-        // Reset transfer form
+        amount = 0; amountRaw = ''; title = ''; date = new Date().toISOString().split('T')[0];
+        isIncome = false; category_name = ''; subcategory_name = '';
         fromAccount = $activeAccount?.id || '';
-        toAccount = '';
-        transferAmount = 0;
-        receivingAmount = 0;
+        toAccount = ''; transferAmount = 0; transferRaw = ''; receivingAmount = 0; receivingRaw = '';
         transferDate = new Date().toISOString().split('T')[0];
-        transferNote = '';
-        isEditingReceivingAmount = false;
+        transferNote = ''; isEditingReceivingAmount = false;
     };
 
     const handleTransactionSubmit = async (e: Event) => {
@@ -146,181 +121,54 @@
     const handleTransferSubmit = async (e: Event) => {
         e.preventDefault();
         isLoading = true;
-        
-        // Get account names for better readability
-        const fromAccountName: string | undefined = $accounts.find(a => a.id === fromAccount)?.name;
-        const toAccountName: string | undefined = $accounts.find(a => a.id === toAccount)?.name;
-        
-        // Create title with optional note
-        const baseOutgoingTitle: string = `Transfer to ${toAccountName}`;
-        const baseIncomingTitle: string = `Transfer from ${fromAccountName}`;
-        
-        const outgoingTitle: string = transferNote ? `${baseOutgoingTitle} - Note: ${transferNote}` : baseOutgoingTitle;
-        const incomingTitle: string = transferNote ? `${baseIncomingTitle} - Note: ${transferNote}` : baseIncomingTitle;
-        
-        // Create withdrawal transaction from source account
-        const withdrawalTransaction: Transaction = {
-            id: '',
-            account_id: fromAccount,
-            amount: transferAmount,
-            title: outgoingTitle,
-            date: transferDate,
-            income: false,
-            category_id: $categories.find(c => c.name === 'Transfers')?.id || '',
-        };
-        
-        const depositTransaction: Transaction = {
-            id: '',
-            account_id: toAccount,
-            amount: differentCurrencies ? receivingAmount : transferAmount,
-            title: incomingTitle,
-            date: transferDate,
-            income: true,
-            category_id: $categories.find(c => c.name === 'Transfers')?.id || '',
-        };
-        
-        // Add both transactions
-        await addTransaction(withdrawalTransaction);
-        await addTransaction(depositTransaction);
-        
+        const fromAccountName = $accounts.find(a => a.id === fromAccount)?.name;
+        const toAccountName   = $accounts.find(a => a.id === toAccount)?.name;
+        const outgoingTitle = transferNote ? `Transfer to ${toAccountName} - Note: ${transferNote}` : `Transfer to ${toAccountName}`;
+        const incomingTitle = transferNote ? `Transfer from ${fromAccountName} - Note: ${transferNote}` : `Transfer from ${fromAccountName}`;
+        const transfersCategoryId = $categories.find(c => c.name === 'Transfers')?.id || '';
+        await addTransaction({ account_id: fromAccount, amount: transferAmount, title: outgoingTitle, date: transferDate, income: false, category_id: transfersCategoryId });
+        await addTransaction({ account_id: toAccount, amount: differentCurrencies ? receivingAmount : transferAmount, title: incomingTitle, date: transferDate, income: true, category_id: transfersCategoryId });
         isLoading = false;
         isOpen = false;
         resetForms();
     };
 
-    const formatAmount = (e: Event, field = 'transaction') => {
-        let value = (e.target as HTMLInputElement).value;
-        value = value.replace(/[^\d.,]/g, '');
-        value = value.replace(',', '.');
-
-        const parts = value.split('.');
-        if (parts.length > 2) {
-            value = parts[0] + '.' + parts.slice(1).join('');
-        }
-
-        if (parts[1]?.length > 2) {
-            value = parts[0] + '.' + parts[1].slice(0, 2);
-        }
-
-        if (field === 'transaction') {
-            amount = parseFloat(value);
-        } else if (field === 'transfer') {
-            transferAmount = parseFloat(value);
-            if (differentCurrencies && !isEditingReceivingAmount) {
-                updateReceivingAmount();
-            }
-        } else if (field === 'receiving') {
-            receivingAmount = parseFloat(value);
-            if (differentCurrencies) {
-                updateTransferAmount();
-            }
-        }
+    const sanitizeAmount = (raw: string): string => {
+        let v = raw.replace(/[^\d.,]/g, '').replace(',', '.');
+        const p = v.split('.');
+        if (p.length > 2) v = p[0] + '.' + p.slice(1).join('');
+        if (p[1]?.length > 2) v = p[0] + '.' + p[1].slice(0, 2);
+        return v;
     };
 
-    const convertCurrency = (amount: number, fromCurrency: Currency, toCurrency: Currency) => {
-        if (!amount || fromCurrency === toCurrency) {
-            return amount;
-        }
-        
-        // If we don't have exchange rates yet, return the original amount
-        if (!$exchangeRates || Object.keys($exchangeRates).length === 0) {
-            return amount;
-        }
-
-        // Check if we have rates for both currencies
-        if (!$exchangeRates[fromCurrency] && fromCurrency !== Currency.EUR) {
-            console.warn(`Exchange rate not available for ${fromCurrency}`);
-            return amount;
-        }
-
-        if (!$exchangeRates[toCurrency] && toCurrency !== Currency.EUR) {
-            console.warn(`Exchange rate not available for ${toCurrency}`);
-            return amount;
-        }
-
-        // The API uses EUR as the base currency
-        if (toCurrency === Currency.EUR) {
-            return amount / $exchangeRates[fromCurrency];
-        }
-        
-        if (fromCurrency === Currency.EUR) {
-            return amount * $exchangeRates[toCurrency];
-        }
-        
-        // Convert from source currency to EUR, then from EUR to target currency
-        const amountInEUR = amount / $exchangeRates[fromCurrency];
-        return amountInEUR * $exchangeRates[toCurrency];
+    const handleAmountInput = (e: Event, setNum: (n: number) => void, setStr: (s: string) => void) => {
+        const input = e.target as HTMLInputElement;
+        const sanitized = sanitizeAmount(input.value);
+        input.value = sanitized;
+        setStr(sanitized);
+        setNum(parseFloat(sanitized) || 0);
     };
 
-    const updateReceivingAmount = () => {
-        if (!fromCurrency || !toCurrency || !transferAmount) {
-            receivingAmount = 0;
-            return;
-        }
-
-        const converted = convertCurrency(transferAmount, fromCurrency, toCurrency);
-        receivingAmount = converted || 0;
+    const convertCurrency = (amt: number, from: Currency, to: Currency): number => {
+        if (!amt || from === to || !$exchangeRates || !Object.keys($exchangeRates).length) return amt;
+        if (to === Currency.EUR)   return amt / $exchangeRates[from];
+        if (from === Currency.EUR) return amt * $exchangeRates[to];
+        return (amt / $exchangeRates[from]) * $exchangeRates[to];
     };
 
-    const updateTransferAmount = () => {
-        if (!fromCurrency || !toCurrency || !receivingAmount) {
-            transferAmount = 0;
-            return;
-        }
-
-        const converted = convertCurrency(receivingAmount, toCurrency, fromCurrency);
-        transferAmount = converted || 0;
+    const getExchangeRate = (from: Currency, to: Currency): number | null => {
+        if (from === to) return 1;
+        if (!$exchangeRates || !Object.keys($exchangeRates).length) return null;
+        if (to === Currency.EUR)   return 1 / $exchangeRates[from];
+        if (from === Currency.EUR) return $exchangeRates[to];
+        return (1 / $exchangeRates[from]) * $exchangeRates[to];
     };
 
-    const setEditingField = (field: string, value: boolean) => {
-        isEditingReceivingAmount = field === 'receiving';
-    };
-
-    const switchTab = (tab: string) => {
-        activeTab = tab;
-    };
-
-    const getExchangeRate = (fromCurrency: Currency, toCurrency: Currency): number | null => {
-        if (fromCurrency === toCurrency) return 1;
-        if (!$exchangeRates || Object.keys($exchangeRates).length === 0) return null;
-        
-        // Check if we have rates for both currencies
-        if (!$exchangeRates[fromCurrency] && fromCurrency !== Currency.EUR) {
-            return null;
-        }
-
-        if (!$exchangeRates[toCurrency] && toCurrency !== Currency.EUR) {
-            return null;
-        }
-        
-        if (toCurrency === Currency.EUR) {
-            return 1 / $exchangeRates[fromCurrency];
-        }
-        
-        if (fromCurrency === Currency.EUR) {
-            return $exchangeRates[toCurrency];
-        }
-        
-        // Convert from source currency to EUR, then from EUR to target currency
-        const rateToEUR = 1 / $exchangeRates[fromCurrency];
-        const rateFromEURToTarget = $exchangeRates[toCurrency];
-        return rateToEUR * rateFromEURToTarget;
-    };
-
-    $effect(() => {
-        if (differentCurrencies && transferAmount && !isEditingReceivingAmount) {
-            updateReceivingAmount();
-        }
-    });
-
-    $effect(() => {
-        if (differentCurrencies && receivingAmount && isEditingReceivingAmount) {
-            updateTransferAmount();
-        }
-    });
+    $effect(() => { if (differentCurrencies && transferAmount && !isEditingReceivingAmount) { receivingAmount = convertCurrency(transferAmount, fromCurrency, toCurrency) || 0; receivingRaw = receivingAmount.toFixed(2); } });
+    $effect(() => { if (differentCurrencies && receivingAmount && isEditingReceivingAmount)  { transferAmount  = convertCurrency(receivingAmount, toCurrency, fromCurrency) || 0; transferRaw = transferAmount.toFixed(2); } });
 
     onMount(async () => {
-        if (!$exchangeRates || Object.keys($exchangeRates).length === 0) {
+        if (!$exchangeRates || !Object.keys($exchangeRates).length) {
             isLoadingRates = true;
             await fetchExchangeRates();
             isLoadingRates = false;
@@ -328,331 +176,266 @@
     });
 </script>
 
-<button onclick={toggleModal} class="flex flex-row items-center gap-4 bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 rounded-md transition-colors duration-200">
-    <p class="text-sm">Activity</p>
-    <Plus class="size-5"/>
+<!-- Trigger button — lives in the Header -->
+<button onclick={toggleModal} class="btn-brand" aria-haspopup="dialog" aria-expanded={isOpen}>
+    <Plus class="size-4" aria-hidden="true" />
+    <span>Add Transaction</span>
 </button>
 
 <Modal isOpen={isOpen} onClose={toggleModal}>
-    <div class="flex items-center justify-between px-6 py-4 border-b">
-        <p class="text-lg font-semibold">New Activity</p>
-        <button onclick={toggleModal} class="rounded-full p-2.5 hover:bg-muted transition-colors">
-            <X class="size-4" />
-        </button>
-    </div>
+    <div class="card w-full max-w-lg" style="box-shadow: var(--shadow-xl);" role="dialog" aria-modal="true" aria-label="New Activity">
+        <!-- Header -->
+        <div class="card-header">
+            <p class="section-title">New Activity</p>
+            <button onclick={toggleModal} class="btn-icon" aria-label="Close modal">
+                <X class="size-4" aria-hidden="true" />
+            </button>
+        </div>
 
-    <div class="border-b">
-        <div class="flex">
-            <button 
-                class="px-6 py-3 text-sm font-medium border-b-2 transition-colors {activeTab === 'transaction' ? 'border-indigo-500 text-indigo-500' : 'border-transparent hover:border-zinc-300 dark:hover:border-zinc-700'}"
-                onclick={() => switchTab('transaction')}
+        <!-- Tab bar -->
+        <div class="divider flex" role="tablist">
+            <button
+                role="tab"
+                aria-selected={activeTab === 'transaction'}
+                onclick={() => activeTab = 'transaction'}
+                class="px-6 py-3 text-sm font-medium border-b-2 transition-colors"
+                style="{activeTab === 'transaction'
+                    ? 'border-color: oklch(var(--brand)); color: oklch(var(--brand));'
+                    : 'border-color: transparent; color: oklch(var(--muted-foreground));'}"
             >
                 Transaction
             </button>
-            <button 
-                class="px-6 py-3 text-sm font-medium border-b-2 transition-colors {activeTab === 'transfer' ? 'border-indigo-500 text-indigo-500' : 'border-transparent hover:border-zinc-300 dark:hover:border-zinc-700'}"
-                onclick={() => switchTab('transfer')}
+            <button
+                role="tab"
+                aria-selected={activeTab === 'transfer'}
+                onclick={() => activeTab = 'transfer'}
+                class="px-6 py-3 text-sm font-medium border-b-2 transition-colors"
+                style="{activeTab === 'transfer'
+                    ? 'border-color: oklch(var(--brand)); color: oklch(var(--brand));'
+                    : 'border-color: transparent; color: oklch(var(--muted-foreground));'}"
             >
                 Transfer
             </button>
         </div>
-    </div>
 
-    {#if activeTab === 'transaction'}
-        <form onsubmit={handleTransactionSubmit} class="p-6 space-y-6">
-            <div class="space-y-2 relative">
-                <label for="title" class="text-sm font-medium">Title</label>
-                <input 
-                    type="text" 
-                    id="title" 
-                    placeholder="Enter title" 
-                    value={title}
-                    oninput={handleTitleInput}
-                    required
-                    class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
-                />
-                
-                {#if showSuggestions}
-                    <div 
-                        class="absolute z-10 w-full mt-1 bg-background border rounded-md shadow-lg"
-                        transition:fade={{ duration: 100 }}
-                    >
-                        {#each suggestions as suggestion}
-                            {@const category = $categories.find(c => c.id === suggestion.category_id)}
-                            <button
-                                type="button"
-                                onclick={() => selectSuggestion(suggestion)}
-                                class="w-full px-3 py-2 text-left hover:bg-muted transition-colors flex flex-col gap-1"
-                            >
-                                <span class="font-medium">{suggestion.title}</span>
-                                <div class="flex flex-row items-center w-full justify-between text-sm text-zinc-900 dark:text-zinc-100">
-                                    <p>{category?.name}</p>
-                                    <p class={suggestion.income ? 'text-green-500' : 'text-red-500'}>
-                                        {suggestion.income ? '+' : '-'}{Math.abs(suggestion.amount).toFixed(2)} {currencySymbolsMap[$activeAccount?.currency as Currency]}
-                                    </p>
-                                </div>
-                            </button>
-                        {/each}
-                    </div>
-                {/if}
-            </div>
-
-            <div class="flex flex-row gap-4 w-full">
-                <div class="flex flex-col gap-2">
-                    <label for="type" class="text-sm font-medium">Type</label>
-                    <div class="flex flex-row items-center gap-1 p-1 bg-muted rounded-lg">
-                        <button 
-                            type="button"
-                            onclick={() => isIncome = false}
-                            class="flex flex-row gap-2 items-center px-4 py-2 rounded-md text-sm font-medium transition-colors {!isIncome ? 'bg-background shadow-sm' : 'hover:bg-background/50'}"
-                        >
-                            Expense
-                            <Triangle class="size-3 rotate-180 text-transparent fill-red-500" />
-                        </button>
-                        <button 
-                            type="button"
-                            onclick={() => isIncome = true}
-                            class="flex flex-row gap-2 items-center px-4 py-2 rounded-md text-sm font-medium transition-colors {isIncome ? 'bg-background shadow-sm' : 'hover:bg-background/50'}"
-                        >
-                            Income
-                            <Triangle class="size-3 text-transparent fill-green-500" />
-                        </button>
-                    </div>
-                </div>
-
-                <div class="flex flex-col gap-2 flex-1">
-                    <label for="amount" class="text-sm font-medium">Amount</label>
-                    <div class="flex flex-row items-center gap-2">
-                        <input 
-                            type="text"
-                            id="amount" 
-                            inputmode="decimal"
-                            placeholder="0.00" 
-                            bind:value={amount}
-                            oninput={(e) => formatAmount(e, 'transaction')}
-                            required
-                            class="w-full px-3 py-2 text-right bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
-                        />
-                        <p class="ms-2 font-medium">{currencySymbolsMap[$activeAccount?.currency as Currency]}</p>
-                    </div>
-                </div>
-            </div>
-
-            <div class="space-y-2">
-                <label for="date" class="text-sm font-medium">Date</label>
-                <input 
-                    type="date" 
-                    id="date" 
-                    bind:value={date}
-                    required
-                    class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
-                />
-            </div>
-
-            <div class="flex flex-row gap-4 w-full">
-                <div class="space-y-2 w-full relative">
-                    <label for="category" class="text-sm font-medium">Category</label>
-                    <input 
+        <!-- Transaction form -->
+        {#if activeTab === 'transaction'}
+            <form onsubmit={handleTransactionSubmit} class="card-body flex flex-col gap-5" role="tabpanel">
+                <!-- Title with suggestions -->
+                <div class="form-group relative">
+                    <label for="activity-title" class="label-base">Title</label>
+                    <input
                         type="text"
-                        id="category"
-                        placeholder="Enter or select category"
-                        bind:value={category_name}
-                        onfocus={() => showCategorySuggestions = true}
-                        onblur={() => setTimeout(() => showCategorySuggestions = false, 200)}
-                        class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
+                        id="activity-title"
+                        placeholder="Enter title"
+                        value={title}
+                        oninput={handleTitleInput}
+                        required
+                        class="input-base"
+                        autocomplete="off"
                     />
-                    
-                    {#if showCategorySuggestions && filteredCategories.length > 0}
-                        <div class="absolute z-10 w-full mt-1 bg-background border rounded-md shadow-lg max-h-48 overflow-y-auto">
-                            {#each filteredCategories as category}
+                    {#if showSuggestions}
+                        <div
+                            class="card absolute top-full left-0 right-0 mt-1 overflow-hidden"
+                            style="z-index: var(--z-dropdown); box-shadow: var(--shadow-lg);"
+                            transition:fade={{ duration: 100 }}
+                        >
+                            {#each suggestions as suggestion}
+                                {@const cat = $categories.find(c => c.id === suggestion.category_id)}
                                 <button
                                     type="button"
-                                    onclick={() => {
-                                        category_name = category.name;
-                                        showCategorySuggestions = false;
-                                    }}
-                                    class="w-full px-3 py-2 text-left hover:bg-muted transition-colors"
+                                    onclick={() => selectSuggestion(suggestion)}
+                                    class="data-row w-full px-3 py-2 text-left flex flex-col gap-0.5"
                                 >
-                                    {category.name}
+                                    <span class="text-sm font-medium" style="color: oklch(var(--foreground));">{suggestion.title}</span>
+                                    <div class="flex justify-between text-xs" style="color: oklch(var(--muted-foreground));">
+                                        <span>{cat?.name}</span>
+                                        <span class="{suggestion.income ? 'amount-income' : 'amount-expense'}">{suggestion.income ? '+' : '-'}{Math.abs(suggestion.amount).toFixed(2)} {currencySymbolsMap[$activeAccount?.currency as Currency]}</span>
+                                    </div>
                                 </button>
                             {/each}
                         </div>
                     {/if}
                 </div>
 
-                {#if category_name}
-                    <div class="space-y-2 w-full relative" transition:fade={{ duration: 200 }}>
-                        <label for="subcategory" class="text-sm font-medium">Subcategory</label>
-                        <input 
-                            type="text"
-                            id="subcategory"
-                            placeholder="Enter or select subcategory"
-                            bind:value={subcategory_name}
-                            onfocus={() => showSubcategorySuggestions = true}
-                            onblur={() => setTimeout(() => showSubcategorySuggestions = false, 200)}
-                            class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
+                <!-- Type + Amount -->
+                <div class="flex gap-4">
+                    <div class="form-group">
+                        <label class="label-base">Type</label>
+                        <div class="flex gap-1 p-1 rounded-lg" style="background-color: oklch(var(--surface-hover));">
+                            <button type="button" onclick={() => isIncome = false}
+                                class="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors"
+                                style="{!isIncome ? 'background-color: oklch(var(--card)); box-shadow: var(--shadow-card);' : ''}">
+                                Expense <Triangle class="size-3 rotate-180 text-transparent fill-danger" aria-hidden="true" />
+                            </button>
+                            <button type="button" onclick={() => isIncome = true}
+                                class="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors"
+                                style="{isIncome ? 'background-color: oklch(var(--card)); box-shadow: var(--shadow-card);' : ''}">
+                                Income <Triangle class="size-3 text-transparent fill-success" aria-hidden="true" />
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="form-group flex-1">
+                        <label for="activity-amount" class="label-base">Amount</label>
+                        <div class="flex items-center gap-2">
+                            <input type="text" id="activity-amount" inputmode="decimal" placeholder="0.00"
+                                value={amountRaw} oninput={(e) => handleAmountInput(e, (n) => amount = n, (s) => amountRaw = s)}
+                                required class="input-base text-right" />
+                            <span class="text-sm font-medium" style="color: oklch(var(--muted-foreground));">{currencySymbolsMap[$activeAccount?.currency as Currency]}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Date -->
+                <div class="form-group">
+                    <label for="activity-date" class="label-base">Date</label>
+                    <input type="date" id="activity-date" bind:value={date} required class="input-base" />
+                </div>
+
+                <!-- Category + Subcategory -->
+                <div class="flex gap-4">
+                    <div class="form-group flex-1 relative">
+                        <label for="activity-category" class="label-base">Category</label>
+                        <input type="text" id="activity-category" placeholder="Type to search"
+                            bind:value={category_name}
+                            onfocus={() => showCategorySuggestions = true}
+                            onblur={() => setTimeout(() => showCategorySuggestions = false, 200)}
+                            class="input-base" autocomplete="off"
                         />
-                        
-                        {#if showSubcategorySuggestions && filteredSubcategories.length > 0}
-                            <div class="absolute z-10 w-full mt-1 bg-background border rounded-md shadow-lg max-h-48 overflow-y-auto">
-                                {#each filteredSubcategories as category}
-                                    <button
-                                        type="button"
-                                        onclick={() => {
-                                            subcategory_name = category.subcategory_name;
-                                            showSubcategorySuggestions = false;
-                                        }}
-                                        class="w-full px-3 py-2 text-left hover:bg-muted transition-colors"
-                                    >
-                                        {category.subcategory_name}
+                        {#if showCategorySuggestions && filteredCategories.length > 0}
+                            <div class="card absolute top-full left-0 right-0 mt-1 max-h-48 overflow-y-auto" style="z-index: var(--z-dropdown); box-shadow: var(--shadow-lg);">
+                                {#each filteredCategories as cat}
+                                    <button type="button" onclick={() => { category_name = cat.name; showCategorySuggestions = false; }}
+                                        class="data-row w-full px-3 py-2 text-left text-sm" style="color: oklch(var(--foreground));">
+                                        {cat.name}
                                     </button>
                                 {/each}
                             </div>
                         {/if}
                     </div>
-                {/if}
-            </div>
 
-            <div class="pt-4 border-t">
-                <button 
-                    type="submit" 
-                    class="w-full bg-primary text-primary-foreground hover:bg-primary/90 py-2.5 rounded-md font-medium transition-colors {isLoading ? 'opacity-50 cursor-not-allowed' : ''}"
-                    disabled={isLoading}
-                >
-                    {isLoading ? 'Adding...' : 'Add Transaction'}
-                </button>
-            </div>
-        </form>
-    {:else}
-        <form onsubmit={handleTransferSubmit} class="p-6 space-y-6">
-            <div class="flex flex-row gap-4 w-full">
-                <div class="space-y-2 w-full">
-                    <label for="fromAccount" class="text-sm font-medium">From Account</label>
-                    <select 
-                        id="fromAccount"
-                        bind:value={fromAccount}
-                        required
-                        class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
-                    >
-                        {#each $accounts as account}
-                            <option value={account.id}>{account.name} ({currencySymbolsMap[account.currency as Currency]})</option>
-                        {/each}
-                    </select>
+                    {#if category_name}
+                        <div class="form-group flex-1 relative" transition:fade={{ duration: 200 }}>
+                            <label for="activity-subcategory" class="label-base">Subcategory</label>
+                            <input type="text" id="activity-subcategory" placeholder="Type to search"
+                                bind:value={subcategory_name}
+                                onfocus={() => showSubcategorySuggestions = true}
+                                onblur={() => setTimeout(() => showSubcategorySuggestions = false, 200)}
+                                class="input-base" autocomplete="off"
+                            />
+                            {#if showSubcategorySuggestions && filteredSubcategories.length > 0}
+                                <div class="card absolute top-full left-0 right-0 mt-1 max-h-48 overflow-y-auto" style="z-index: var(--z-dropdown); box-shadow: var(--shadow-lg);">
+                                    {#each filteredSubcategories as cat}
+                                        <button type="button" onclick={() => { subcategory_name = cat.subcategory_name; showSubcategorySuggestions = false; }}
+                                            class="data-row w-full px-3 py-2 text-left text-sm" style="color: oklch(var(--foreground));">
+                                            {cat.subcategory_name}
+                                        </button>
+                                    {/each}
+                                </div>
+                            {/if}
+                        </div>
+                    {/if}
                 </div>
 
-                <div class="flex items-center justify-center pt-6">
-                    <ArrowRightLeft class="size-5 text-zinc-500" />
+                <div class="divider pt-2">
+                    <button type="submit" class="btn-brand w-full justify-center py-2.5 mt-4" disabled={isLoading}
+                        aria-busy={isLoading}>
+                        {isLoading ? 'Adding…' : 'Add Transaction'}
+                    </button>
                 </div>
+            </form>
 
-                <div class="space-y-2 w-full">
-                    <label for="toAccount" class="text-sm font-medium">To Account</label>
-                    <select 
-                        id="toAccount"
-                        bind:value={toAccount}
-                        required
-                        class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
-                    >
-                        <option value="" disabled>Select account</option>
-                        {#each availableAccounts as account}
-                            <option value={account.id}>{account.name} ({currencySymbolsMap[account.currency as Currency]})</option>
-                        {/each}
-                    </select>
-                </div>
-            </div>
-
-            <div class="flex flex-row gap-4 w-full">
-                <div class="flex flex-col gap-2 w-full">
-                    <label for="transferAmount" class="text-sm font-medium">Amount to Send</label>
-                    <div class="flex flex-row items-center gap-2">
-                        <input 
-                            type="text"
-                            id="transferAmount" 
-                            inputmode="decimal"
-                            placeholder="0.00" 
-                            bind:value={transferAmount}
-                            oninput={(e) => formatAmount(e, 'transfer')}
-                            onfocus={() => setEditingField('transfer', true)}
-                            required
-                            class="w-full px-3 py-2 text-right bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
-                        />
-                        <p class="ms-2 font-medium">
-                            {fromAccount ? currencySymbolsMap[$accounts.find(a => a.id === fromAccount)?.currency as Currency] : ''}
-                        </p>
+        <!-- Transfer form -->
+        {:else}
+            <form onsubmit={handleTransferSubmit} class="card-body flex flex-col gap-5" role="tabpanel">
+                <!-- From / To accounts -->
+                <div class="flex gap-3 items-end">
+                    <div class="form-group flex-1">
+                        <label for="from-account" class="label-base">From Account</label>
+                        <select id="from-account" bind:value={fromAccount} required class="input-base cursor-pointer">
+                            {#each $accounts as account}
+                                <option value={account.id}>{account.name} ({currencySymbolsMap[account.currency as Currency]})</option>
+                            {/each}
+                        </select>
                     </div>
+
+                    <div class="pb-2 flex-shrink-0">
+                        <ArrowRightLeft class="size-4" style="color: oklch(var(--muted-foreground));" aria-hidden="true" />
+                    </div>
+
+                    <div class="form-group flex-1">
+                        <label for="to-account" class="label-base">To Account</label>
+                        <select id="to-account" bind:value={toAccount} required class="input-base cursor-pointer">
+                            <option value="" disabled>Select account</option>
+                            {#each availableAccounts as account}
+                                <option value={account.id}>{account.name} ({currencySymbolsMap[account.currency as Currency]})</option>
+                            {/each}
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Amounts -->
+                <div class="flex gap-4">
+                    <div class="form-group flex-1">
+                        <label for="transfer-amount" class="label-base">Amount to Send</label>
+                        <div class="flex items-center gap-2">
+                            <input type="text" id="transfer-amount" inputmode="decimal" placeholder="0.00"
+                                value={transferRaw}
+                                oninput={(e) => { handleAmountInput(e, (n) => transferAmount = n, (s) => transferRaw = s); isEditingReceivingAmount = false; }}
+                                required class="input-base text-right" />
+                            <span class="text-sm" style="color: oklch(var(--muted-foreground));">
+                                {fromAccount ? currencySymbolsMap[$accounts.find(a => a.id === fromAccount)?.currency as Currency] : ''}
+                            </span>
+                        </div>
+                    </div>
+
+                    {#if differentCurrencies}
+                        <div class="form-group flex-1" transition:fade={{ duration: 200 }}>
+                            <label for="receiving-amount" class="label-base">Amount to Receive</label>
+                            <div class="flex items-center gap-2">
+                                <input type="text" id="receiving-amount" inputmode="decimal" placeholder="0.00"
+                                    value={receivingRaw}
+                                    oninput={(e) => { handleAmountInput(e, (n) => receivingAmount = n, (s) => receivingRaw = s); isEditingReceivingAmount = true; }}
+                                    required class="input-base text-right" />
+                                <span class="text-sm" style="color: oklch(var(--muted-foreground));">
+                                    {toAccount ? currencySymbolsMap[$accounts.find(a => a.id === toAccount)?.currency as Currency] : ''}
+                                </span>
+                            </div>
+                            <p class="text-xs mt-1" style="color: oklch(var(--muted-foreground));">
+                                {#if isLoadingRates}Loading rates…
+                                {:else if getExchangeRate(fromCurrency, toCurrency) !== null}
+                                    1 {fromCurrency} = {getExchangeRate(fromCurrency, toCurrency)?.toFixed(4)} {toCurrency}
+                                {:else}Rate unavailable{/if}
+                            </p>
+                        </div>
+                    {/if}
+                </div>
+
+                <!-- Note + Date -->
+                <div class="form-group">
+                    <label for="transfer-note" class="label-base">Note (Optional)</label>
+                    <input type="text" id="transfer-note" placeholder="Add a note" bind:value={transferNote} class="input-base" />
+                </div>
+
+                <div class="form-group">
+                    <label for="transfer-date" class="label-base">Date</label>
+                    <input type="date" id="transfer-date" bind:value={transferDate} required class="input-base" />
                 </div>
 
                 {#if differentCurrencies}
-                    <div class="flex flex-col gap-2 w-full" transition:fade={{ duration: 200 }}>
-                        <label for="receivingAmount" class="text-sm font-medium">Amount to Receive</label>
-                        <div class="flex flex-row items-center gap-2">
-                            <input 
-                                type="text"
-                                id="receivingAmount" 
-                                inputmode="decimal"
-                                placeholder="0.00" 
-                                bind:value={receivingAmount}
-                                oninput={(e) => formatAmount(e, 'receiving')}
-                                onfocus={() => setEditingField('receiving', true)}
-                                required
-                                class="w-full px-3 py-2 text-right bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
-                            />
-                            <p class="ms-2 font-medium">
-                                {toAccount ? currencySymbolsMap[$accounts.find(a => a.id === toAccount)?.currency as Currency] : ''}
-                            </p>
-                        </div>
-                        <p class="text-xs text-zinc-500 mt-1">
-                            {#if isLoadingRates}
-                                Loading exchange rates...
-                            {:else if getExchangeRate(fromCurrency, toCurrency) !== null}
-                                Exchange rate: 1 {fromCurrency} = {getExchangeRate(fromCurrency, toCurrency)?.toFixed(4)} {toCurrency}
-                            {:else}
-                                Exchange rate information unavailable
-                            {/if}
-                        </p>
+                    <div class="warning-box">
+                        <strong>Note:</strong> You're transferring between accounts with different currencies. Amounts will be recorded in each account's native currency.
                     </div>
                 {/if}
-            </div>
 
-            <div class="space-y-2">
-                <label for="transferNote" class="text-sm font-medium">Note (Optional)</label>
-                <input 
-                    type="text" 
-                    id="transferNote" 
-                    placeholder="Add a note for this transfer" 
-                    bind:value={transferNote}
-                    class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
-                />
-            </div>
-
-            <div class="space-y-2">
-                <label for="transferDate" class="text-sm font-medium">Date</label>
-                <input 
-                    type="date" 
-                    id="transferDate" 
-                    bind:value={transferDate}
-                    required
-                    class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
-                />
-            </div>
-
-            {#if differentCurrencies}
-                <div class="p-3 bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-md">
-                    <p class="text-sm text-amber-700 dark:text-amber-400">
-                        <strong>Note:</strong> You're transferring between accounts with different currencies. 
-                        The amounts will be recorded in each account's native currency.
-                    </p>
+                <div class="divider pt-2">
+                    <button type="submit" class="btn-brand w-full justify-center py-2.5 mt-4"
+                        disabled={isLoading || !fromAccount || !toAccount} aria-busy={isLoading}>
+                        {isLoading ? 'Processing…' : 'Transfer Money'}
+                    </button>
                 </div>
-            {/if}
-
-            <div class="pt-4 border-t">
-                <button 
-                    type="submit" 
-                    class="w-full bg-primary text-primary-foreground hover:bg-primary/90 py-2.5 rounded-md font-medium transition-colors {isLoading ? 'opacity-50 cursor-not-allowed' : ''}"
-                    disabled={isLoading || !fromAccount || !toAccount}
-                >
-                    {isLoading ? 'Processing...' : 'Transfer Money'}
-                </button>
-            </div>
-        </form>
-    {/if}
-</Modal> 
+            </form>
+        {/if}
+    </div>
+</Modal>

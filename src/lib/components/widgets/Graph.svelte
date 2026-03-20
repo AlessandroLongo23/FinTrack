@@ -45,7 +45,7 @@
         </div>
     </div>
 
-    <div class="relative flex flex-col gap-4 w-full h-full p-4">
+    <div class="relative flex flex-col gap-4 w-full flex-1 min-h-0 p-4">
         <div class="flex flex-row items-center justify-between w-full">
             <div class="flex flex-row items-center gap-2">
                 {#each [3, 6, 12, 24] as months}
@@ -70,7 +70,7 @@
             </div>
         </div>
 
-        <div class="h-full flex-1">
+        <div class="flex-1 min-h-0 w-full">
             {#if graphState.activeGraph === 'spending'}
                 <SpendingGraph on:timeFrameSelected={handleTimeFrameSelected} />
             {:else}

@@ -10,78 +10,107 @@ function createTransactionsStore(): TransactionsStore {
     let subscription: RealtimeChannel | null = null;
     let currentAccountId: string | null = null;
 
-    const setupRealtimeSubscription = (accountId: string): void => {
-        if (!browser || !supabase || !accountId) return;
+    const handleRealtimeEvent = (payload: { eventType: string; new: unknown; old: unknown }): void => {
+        switch (payload.eventType) {
+            case 'INSERT':
+                update(transactions => [...transactions, payload.new as Transaction]);
+                break;
+            case 'UPDATE':
+                update(transactions =>
+                    transactions.map(t =>
+                        t.id === (payload.new as Transaction).id ? payload.new as Transaction : t
+                    )
+                );
+                break;
+            case 'DELETE':
+                update(transactions =>
+                    transactions.filter(t => t.id !== (payload.old as { id: string }).id)
+                );
+                break;
+        }
+    };
+
+    const setupRealtimeSubscription = (accountId?: string): void => {
+        if (!browser || !supabase) return;
 
         if (subscription) {
             subscription.unsubscribe();
         }
 
-        subscription = supabase
-            .channel('transactions_channel')
-            .on(
+        const channel = supabase.channel('transactions_channel');
+
+        if (accountId) {
+            channel.on(
                 'postgres_changes',
-                {
-                    event: '*',
-                    schema: 'public',
-                    table: 'transactions',
-                    filter: `account_id=eq.${accountId}`
-                },
-                async (payload) => {
-                    switch (payload.eventType) {
-                        case 'INSERT':
-                            update(transactions => [...transactions, payload.new as Transaction]);
-                            break;
-                        case 'UPDATE':
-                            update(transactions =>
-                                transactions.map(t =>
-                                    t.id === (payload.new as Transaction).id ? payload.new as Transaction : t
-                                )
-                            );
-                            break;
-                        case 'DELETE':
-                            update(transactions =>
-                                transactions.filter(t => t.id !== (payload.old as { id: string }).id)
-                            );
-                            break;
-                    }
-                }
-            )
-            .subscribe();
+                { event: '*', schema: 'public', table: 'transactions', filter: `account_id=eq.${accountId}` },
+                handleRealtimeEvent
+            );
+        } else {
+            channel.on(
+                'postgres_changes',
+                { event: '*', schema: 'public', table: 'transactions' },
+                handleRealtimeEvent
+            );
+        }
+
+        subscription = channel.subscribe();
     };
 
     const fetchTransactions = async (accountId: string): Promise<void> => {
         if (!browser || !supabase || !accountId) return;
 
-        const { data, error } = await supabase
-            .from('transactions')
-            .select('*')
-            .eq('account_id', accountId)
-            .order('date', { ascending: false });
+        const PAGE_SIZE = 1000;
+        const allData: Transaction[] = [];
+        let from = 0;
 
-        if (error) {
-            console.error('Error fetching transactions:', error);
-            return;
+        while (true) {
+            const { data, error } = await supabase
+                .from('transactions')
+                .select('*')
+                .eq('account_id', accountId)
+                .order('date', { ascending: false })
+                .range(from, from + PAGE_SIZE - 1);
+
+            if (error) {
+                console.error('Error fetching transactions:', error);
+                return;
+            }
+
+            allData.push(...(data as Transaction[]));
+            if (data.length < PAGE_SIZE) break;
+            from += PAGE_SIZE;
         }
 
-        set((data as Transaction[]) || []);
+        set(allData);
         setupRealtimeSubscription(accountId);
     };
 
     const fetchAllTransactions = async (): Promise<void> => {
         if (!browser || !supabase) return;
 
-        const { data, error } = await supabase
-            .from('transactions')
-            .select('*')
-            .order('date', { ascending: false });
+        const PAGE_SIZE = 1000;
+        const allData: Transaction[] = [];
+        let from = 0;
 
-        if (error) {
-            console.error('Error fetching all transactions:', error);
-            return;
+        while (true) {
+            const { data, error } = await supabase
+                .from('transactions')
+                .select('*')
+                .order('date', { ascending: false })
+                .range(from, from + PAGE_SIZE - 1);
+
+            if (error) {
+                console.error('Error fetching all transactions:', error);
+                return;
+            }
+
+            allData.push(...(data as Transaction[]));
+            if (data.length < PAGE_SIZE) break;
+            from += PAGE_SIZE;
         }
 
-        set((data as Transaction[]) || []);
+        set(allData);
+        setupRealtimeSubscription();
     };
 
     if (browser) {
@@ -91,10 +120,6 @@ function createTransactionsStore(): TransactionsStore {
                 fetchTransactions(currentAccountId);
             } else {
                 fetchAllTransactions();
-                if (subscription) {
-                    subscription.unsubscribe();
-                    subscription = null;
-                }
             }
         });
     }

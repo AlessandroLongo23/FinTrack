@@ -165,7 +165,7 @@
                                     {transaction.title}
                                 </p>
                                 
-                                {#if $activeAccount === null}
+                                {#if !$activeAccount}
                                     <span class="text-xs px-2 py-0.5 bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 rounded-full">
                                         {getAccountName(transaction.account_id)}
                                     </span>

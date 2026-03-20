@@ -1,24 +1,13 @@
 <script lang="ts">
-    import AccountList from '$lib/components/widgets/AccountList.svelte';
-    import TotalWorth from '$lib/components/widgets/TotalWorth.svelte';
-
-    import type { User } from '$lib/types';
-
-    interface PageData {
-        user: User | null;
-    }
-
-    let { data }: { data: PageData } = $props();
 </script>
 
-<div class="flex flex-row w-full h-[calc(100vh-5.25rem)] p-4">
-    <div class="w-1/4 flex flex-col h-full">
-        <div class="p-4 flex-none">
-            <TotalWorth />
-        </div>
-
-        <div class="p-4 flex-1 min-h-0">
-            <AccountList user={data.user} shared={true}/>
+<div class="flex flex-row w-full h-[calc(100vh-5.25rem)] overflow-hidden p-5 gap-5">
+    <div class="flex-1 flex items-center justify-center">
+        <div class="card-padded text-center max-w-sm">
+            <p class="section-title mb-2">Shared Expenses</p>
+            <p class="text-sm" style="color: oklch(var(--muted-foreground));">
+                Manage joint expenses with your partner or group. Coming soon.
+            </p>
         </div>
     </div>
 </div>

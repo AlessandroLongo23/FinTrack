@@ -6,18 +6,29 @@ import type { Transaction, TransactionWithCategory } from '$lib/types';
 const updateAccountBalance = async (accountId: string): Promise<void> => {
     if (!supabase) return;
     try {
-        const { data: accountTransactions, error: fetchError } = await supabase
-            .from('transactions')
-            .select('amount, income')
-            .eq('account_id', accountId);
+        const PAGE_SIZE = 1000;
+        const accountTransactions: Pick<Transaction, 'amount' | 'income'>[] = [];
+        let from = 0;
 
-        if (fetchError) {
-            console.error('Error fetching transactions for balance update:', fetchError);
-            notificationPopup.error('Error fetching transactions for balance update!');
-            return;
+        while (true) {
+            const { data, error: fetchError } = await supabase
+                .from('transactions')
+                .select('amount, income')
+                .eq('account_id', accountId)
+                .range(from, from + PAGE_SIZE - 1);
+
+            if (fetchError) {
+                console.error('Error fetching transactions for balance update:', fetchError);
+                notificationPopup.error('Error fetching transactions for balance update!');
+                return;
+            }
+
+            accountTransactions.push(...(data as Pick<Transaction, 'amount' | 'income'>[]));
+            if (data.length < PAGE_SIZE) break;
+            from += PAGE_SIZE;
         }
 
-        const balance = (accountTransactions as Pick<Transaction, 'amount' | 'income'>[]).reduce(
+        const balance = accountTransactions.reduce(
             (total, transaction) => {
                 return total + (transaction.income ? transaction.amount : -transaction.amount);
             },
@@ -122,9 +133,10 @@ export const addTransaction = async (t: TransactionInput): Promise<void> => {
         if (error) {
             console.error('Error adding transaction:', error);
             notificationPopup.error('Error adding transaction!');
-        } else {
-            await updateAccountBalance(t.account_id);
+            return;
         }
+
+        await updateAccountBalance(t.account_id);
 
         transactions.update(currentTransactions => {
             return [...currentTransactions, t as unknown as Transaction];
@@ -184,9 +196,10 @@ export const deleteTransaction = async (transaction: Transaction): Promise<void>
         if (error) {
             console.error('Error deleting transaction:', error);
             notificationPopup.error('Error deleting transaction!');
-        } else {
-            await updateAccountBalance(transaction.account_id);
+            return;
         }
+
+        await updateAccountBalance(transaction.account_id);
 
         transactions.update(currentTransactions => {
             return currentTransactions.filter(t => t.id !== transaction.id);

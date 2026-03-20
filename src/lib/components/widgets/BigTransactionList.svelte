@@ -26,6 +26,7 @@
 
     import Searchbar from '$lib/components/widgets/Searchbar.svelte';
     import Modal from '$lib/components/Modal.svelte';
+    import Pagination from '$lib/components/widgets/Pagination.svelte';
 
     let processedTransactions: Transaction[] = $state([]);
 
@@ -337,6 +338,29 @@
         return account?.name ?? 'Unknown Account';
     };
 
+    // ── Pagination ────────────────────────────
+    const PAGE_SIZE = 25;
+    let currentPage: number = $state(1);
+
+    const totalPages = $derived(Math.max(1, Math.ceil(filteredFlattenedTransactions.length / PAGE_SIZE)));
+
+    const paginatedTransactions = $derived(
+        filteredFlattenedTransactions.slice(
+            (currentPage - 1) * PAGE_SIZE,
+            currentPage * PAGE_SIZE
+        )
+    );
+
+    // Reset to page 1 whenever the filtered set changes
+    $effect(() => {
+        filteredFlattenedTransactions;
+        currentPage = 1;
+    });
+
+    const goToPage = (page: number): void => {
+        currentPage = Math.min(Math.max(1, page), totalPages);
+    };
+
     let isDeleteConfirmationModalOpen: boolean = $state(false);
     let deleteConfirmationModalTransaction: Transaction | null = $state(null);
     
@@ -361,7 +385,7 @@
         <Searchbar />
     </div>
 
-    <div class="flex flex-col gap-8 w-full h-full p-4 overflow-scroll scroll-hidden">
+    <div class="flex flex-col gap-8 w-full flex-1 min-h-0 p-4 overflow-scroll scroll-hidden">
         {#if isLoaded}
             <div class="w-full overflow-x-auto relative">
                 {#if activeFilters.length > 0}
@@ -825,7 +849,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        {#each filteredFlattenedTransactions as transaction, index}
+                        {#each paginatedTransactions as transaction, index}
                             {@const accountCurrency = $accounts.find(a => a.id === transaction.account_id)?.currency || Currency.EUR}
                             <tr 
                                 in:fly={{ y: 100, duration: 500, delay: index * 30 }}
@@ -869,7 +893,7 @@
                 {#if filteredFlattenedTransactions.length === 0 && flattenedTransactions.length > 0}
                     <div class="py-8 text-center text-zinc-500">
                         <p>No transactions match your filters</p>
-                        <button 
+                        <button
                             onclick={(e) => clearAllFilters(e)}
                             class="mt-2 text-indigo-500 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors text-sm font-medium"
                         >
@@ -880,6 +904,18 @@
             </div>
         {/if}
     </div>
+
+    {#if isLoaded && filteredFlattenedTransactions.length > 0}
+        <div class="border-t px-4" style="border-color: oklch(var(--border));">
+            <Pagination
+                {currentPage}
+                {totalPages}
+                totalItems={filteredFlattenedTransactions.length}
+                pageSize={PAGE_SIZE}
+                onPageChange={goToPage}
+            />
+        </div>
+    {/if}
 </div>
 
 <Modal isOpen={isDeleteConfirmationModalOpen} onClose={toggleDeleteConfirmationModal}>

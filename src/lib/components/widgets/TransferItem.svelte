@@ -15,7 +15,7 @@
     let { transaction }: { transaction: Transaction } = $props();
 
     let isDeleteConfirmationModalOpen = $state(false);
-    let isAllAccountsView = $derived($activeAccount === null);
+    let isAllAccountsView = $derived(!$activeAccount);
     let currency = $derived($accounts.find(a => a.id === transaction.account_id)?.currency);
     
     // Find the source and destination accounts based on the transaction title

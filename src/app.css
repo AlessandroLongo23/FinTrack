@@ -37,6 +37,12 @@
   font-style: normal;
 }
 
+/* ─────────────────────────────────────────────
+   DESIGN TOKENS — Light Mode
+   All color values use oklch(L C H) channels.
+   Usage in Tailwind: oklch(var(--token) / <alpha-value>)
+   Usage in CSS: oklch(var(--token))
+   ───────────────────────────────────────────── */
 @layer base {
   :root {
     --font-body: 'Inter', system-ui, -apple-system, sans-serif;
@@ -44,75 +50,450 @@
     font-size: 16px;
     line-height: 1.5;
 
-    --background: 0 0% 100%;
-    --foreground: 240 10% 3.9%;
+    /* ── Background layers ── */
+    --background:     0.982 0.003 247;   /* #F8F9FA — app/page background */
+    --card:           1 0 0;             /* #FFFFFF — card/widget surface */
+    --surface-hover:  0.962 0.003 264;   /* #F3F4F6 — hovered surfaces, inputs */
+    --popover:        1 0 0;             /* #FFFFFF — popover/dropdown bg */
 
-    --muted: 240 4.8% 95.9%;
-    --muted-foreground: 240 3.8% 46.1%;
+    /* ── Text ── */
+    --foreground:           0.145 0.014 264;  /* #111827 — primary text */
+    --muted-foreground:     0.52  0.008 264;  /* #6B7280 — secondary/label text */
+    --popover-foreground:   0.145 0.014 264;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 3.9%;
+    /* ── UI structure ── */
+    --border:   0.922 0.005 264;  /* #E5E7EB — borders, dividers */
+    --input:    0.962 0.003 264;  /* #F3F4F6 — input backgrounds */
+    --ring:     0.553 0.218 27;   /* matches brand for focus rings */
 
-    --card: 0 0% 100%;
-    --card-foreground: 240 10% 3.9%;
+    /* ── Semantic: Primary (for Bits UI compat — mapped to brand in light mode) ── */
+    --primary:            0.553 0.218 27;   /* #E53935 brand red */
+    --primary-foreground: 1 0 0;            /* white */
 
-    --border: 240 5.9% 90%;
-    --input: 240 5.9% 90%;
+    /* ── Semantic: Secondary ── */
+    --secondary:            0.962 0.003 264;
+    --secondary-foreground: 0.145 0.014 264;
 
-    --primary: 240 5.9% 10%;
-    --primary-foreground: 0 0% 98%;
+    /* ── Semantic: Muted ── */
+    --muted:            0.962 0.003 264;
+    --card-foreground:  0.145 0.014 264;
 
-    --secondary: 240 4.8% 95.9%;
-    --secondary-foreground: 240 5.9% 10%;
+    /* ── Semantic: Accent ── */
+    --accent:            0.962 0.003 264;
+    --accent-foreground: 0.145 0.014 264;
 
-    --accent: 240 4.8% 95.9%;
-    --accent-foreground: 240 5.9% 10%;
+    /* ── Semantic: Destructive ── */
+    --destructive:            0.577 0.220 28;  /* #EF4444 */
+    --destructive-foreground: 1 0 0;
 
-    --destructive: 0 72.2% 50.6%;
-    --destructive-foreground: 0 0% 98%;
+    /* ── Brand (always red — does NOT invert in dark mode) ── */
+    --brand:            0.553 0.218 27;   /* #E53935 */
+    --brand-hover:      0.480 0.218 27;   /* #C62828 — darker hover */
+    --brand-foreground: 1 0 0;            /* white */
 
-    --ring: 240 10% 3.9%;
+    /* ── Success ── */
+    --success:            0.702 0.167 162;   /* #10B981 */
+    --success-bg:         0.950 0.070 162;   /* #D1FAE5 */
+    --success-foreground: 0.420 0.110 162;   /* #065F46 */
 
-    --radius: 0.5rem;
+    /* ── Danger ── */
+    --danger:            0.577 0.220 28;    /* #EF4444 */
+    --danger-bg:         0.970 0.040 27;    /* #FEF2F2 */
+    --danger-foreground: 0.440 0.180 27;    /* #B91C1C */
+
+    /* ── Warning ── */
+    --warning-bg:         0.990 0.060 90;   /* #FFFBEB */
+    --warning-border:     0.930 0.120 90;   /* #FDE68A */
+    --warning-foreground: 0.480 0.120 50;   /* #92400E */
+
+    /* ── Radius ── */
+    --radius:    0.625rem;                  /* 10px base */
+    --radius-sm: calc(var(--radius) - 4px); /* 6px */
+    --radius-lg: calc(var(--radius) + 4px); /* 14px — modals */
+
+    /* ── Shadows ── */
+    --shadow-card: 0 1px 3px oklch(0 0 0 / 0.06), 0 1px 2px oklch(0 0 0 / 0.04);
+    --shadow-md:   0 2px 8px oklch(0 0 0 / 0.08), 0 1px 2px oklch(0 0 0 / 0.04);
+    --shadow-lg:   0 8px 24px oklch(0 0 0 / 0.10), 0 2px 4px oklch(0 0 0 / 0.05);
+    --shadow-xl:   0 20px 48px oklch(0 0 0 / 0.12), 0 4px 8px oklch(0 0 0 / 0.06);
+
+    /* ── Z-index layers ── */
+    --z-elevated: 10;
+    --z-dropdown: 100;
+    --z-modal:    200;
+    --z-toast:    300;
+
+    /* ── Motion ── */
+    --duration-fast: 120ms;
+    --duration-base: 200ms;
+    --duration-slow: 350ms;
+    --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+    --ease-spring:   cubic-bezier(0.34, 1.56, 0.64, 1);
+    --ease-out:      cubic-bezier(0, 0, 0.2, 1);
   }
 
+  /* ─────────────────────────────────────────────
+     DESIGN TOKENS — Dark Mode
+     ───────────────────────────────────────────── */
   .dark {
-    --background: 240 10% 3.9%;
-    --foreground: 0 0% 98%;
+    /* ── Background layers ── */
+    --background:    0.090 0.005 264;   /* zinc-950 #09090B */
+    --card:          0.120 0.005 264;   /* zinc-925 #111113 */
+    --surface-hover: 0.220 0.005 264;   /* zinc-800 #27272A */
+    --popover:       0.120 0.005 264;
 
-    --muted: 240 3.7% 15.9%;
-    --muted-foreground: 240 5% 64.9%;
+    /* ── Text ── */
+    --foreground:         0.985 0 0;      /* zinc-50 #FAFAFA */
+    --muted-foreground:   0.680 0.005 264; /* zinc-400 #A1A1AA */
+    --popover-foreground: 0.985 0 0;
 
-    --popover: 240 10% 3.9%;
-    --popover-foreground: 0 0% 98%;
+    /* ── UI structure ── */
+    --border: 0.320 0.005 264;  /* zinc-700 */
+    --input:  0.220 0.005 264;  /* zinc-800 */
+    --ring:   0.553 0.218 27;   /* brand red stays in dark mode */
 
-    --card: 240 10% 3.9%;
-    --card-foreground: 0 0% 98%;
+    /* ── Semantic: Primary (inverts for legible dark mode buttons) ── */
+    --primary:            0.985 0 0;      /* near-white for dark buttons */
+    --primary-foreground: 0.090 0.005 264;
 
-    --border: 240 3.7% 15.9%;
-    --input: 240 3.7% 15.9%;
+    /* ── Semantic: Secondary ── */
+    --secondary:            0.220 0.005 264;
+    --secondary-foreground: 0.985 0 0;
 
-    --primary: 0 0% 98%;
-    --primary-foreground: 240 5.9% 10%;
+    /* ── Semantic: Muted ── */
+    --muted:           0.220 0.005 264;
+    --card-foreground: 0.985 0 0;
 
-    --secondary: 240 3.7% 15.9%;
-    --secondary-foreground: 0 0% 98%;
+    /* ── Semantic: Accent ── */
+    --accent:            0.220 0.005 264;
+    --accent-foreground: 0.985 0 0;
 
-    --accent: 240 3.7% 15.9%;
-    --accent-foreground: 0 0% 98%;
+    /* ── Semantic: Destructive (dimmed for dark bg) ── */
+    --destructive:            0.440 0.180 27;
+    --destructive-foreground: 0.985 0 0;
 
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
+    /* ── Brand stays red — does NOT invert ── */
+    /* --brand, --brand-hover, --brand-foreground: unchanged */
 
-    --ring: 240 4.9% 83.9%;
+    /* ── Success — dark variants ── */
+    --success-bg:         0.220 0.060 162;
+    --success-foreground: 0.800 0.140 162;
+
+    /* ── Danger — dark variants ── */
+    --danger-bg:         0.220 0.050 27;
+    --danger-foreground: 0.800 0.150 27;
+
+    /* ── Warning — dark variants ── */
+    --warning-bg:         0.200 0.050 50;
+    --warning-border:     0.350 0.080 50;
+    --warning-foreground: 0.850 0.100 75;
+
+    /* ── Shadows (stronger in dark) ── */
+    --shadow-card: 0 1px 4px oklch(0 0 0 / 0.25), 0 1px 2px oklch(0 0 0 / 0.15);
+    --shadow-md:   0 2px 8px oklch(0 0 0 / 0.30), 0 1px 2px oklch(0 0 0 / 0.20);
+    --shadow-lg:   0 8px 24px oklch(0 0 0 / 0.35), 0 2px 4px oklch(0 0 0 / 0.20);
   }
 }
 
+/* ─────────────────────────────────────────────
+   GLOBAL RESETS
+   ───────────────────────────────────────────── */
 @layer base {
   * {
     @apply border-border;
   }
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+/* ─────────────────────────────────────────────
+   COMPONENT CLASSES
+   Single source of truth for all recurring UI patterns.
+   Use these in every component — never write the same
+   utility combination twice.
+   ───────────────────────────────────────────── */
+@layer components {
+
+  /* ── Cards & Surfaces ───────────────────── */
+  .card {
+    background-color: oklch(var(--card));
+    border: 1px solid oklch(var(--border));
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-card);
+  }
+
+  .card-padded {
+    background-color: oklch(var(--card));
+    border: 1px solid oklch(var(--border));
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-card);
+    padding: 1.5rem;
+  }
+
+  .card-header {
+    @apply flex items-center justify-between;
+    padding: 0.875rem 1rem;
+    border-bottom: 1px solid oklch(var(--border));
+  }
+
+  .card-body {
+    padding: 1.25rem 1.5rem;
+  }
+
+  /* ── Buttons ────────────────────────────── */
+  .btn-brand {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium cursor-pointer;
+    background-color: oklch(var(--brand));
+    color: oklch(var(--brand-foreground));
+    transition: opacity var(--duration-base) var(--ease-standard),
+                transform var(--duration-fast) var(--ease-out);
+  }
+  .btn-brand:hover { opacity: 0.88; }
+  .btn-brand:active { transform: scale(0.98); }
+  .btn-brand:focus-visible {
+    outline: 2px solid oklch(var(--brand));
+    outline-offset: 2px;
+  }
+  .btn-brand:disabled {
+    @apply opacity-50 cursor-not-allowed pointer-events-none;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium cursor-pointer;
+    background-color: oklch(var(--surface-hover));
+    color: oklch(var(--foreground));
+    border: 1px solid oklch(var(--border));
+    transition: background-color var(--duration-base) var(--ease-standard),
+                border-color var(--duration-base) var(--ease-standard);
+  }
+  .btn-secondary:hover { background-color: oklch(var(--border)); }
+  .btn-secondary:active { opacity: 0.85; }
+  .btn-secondary:focus-visible {
+    outline: 2px solid oklch(var(--brand));
+    outline-offset: 2px;
+  }
+  .btn-secondary:disabled {
+    @apply opacity-50 cursor-not-allowed pointer-events-none;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm cursor-pointer;
+    color: oklch(var(--muted-foreground));
+    transition: background-color var(--duration-base) var(--ease-standard),
+                color var(--duration-base) var(--ease-standard);
+  }
+  .btn-ghost:hover {
+    background-color: oklch(var(--surface-hover));
+    color: oklch(var(--foreground));
+  }
+  .btn-ghost:focus-visible {
+    outline: 2px solid oklch(var(--brand));
+    outline-offset: 2px;
+  }
+
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium cursor-pointer;
+    background-color: oklch(var(--danger));
+    color: oklch(var(--brand-foreground));
+    transition: opacity var(--duration-base) var(--ease-standard);
+  }
+  .btn-danger:hover { opacity: 0.88; }
+  .btn-danger:active { opacity: 0.8; }
+  .btn-danger:focus-visible {
+    outline: 2px solid oklch(var(--danger));
+    outline-offset: 2px;
+  }
+  .btn-danger:disabled {
+    @apply opacity-50 cursor-not-allowed pointer-events-none;
+  }
+
+  .btn-icon {
+    @apply inline-flex items-center justify-center p-2 rounded-lg cursor-pointer;
+    color: oklch(var(--muted-foreground));
+    transition: background-color var(--duration-base) var(--ease-standard),
+                color var(--duration-base) var(--ease-standard);
+  }
+  .btn-icon:hover {
+    background-color: oklch(var(--surface-hover));
+    color: oklch(var(--foreground));
+  }
+  .btn-icon:focus-visible {
+    outline: 2px solid oklch(var(--brand));
+    outline-offset: 2px;
+  }
+
+  /* ── Form Elements ──────────────────────── */
+  .input-base {
+    @apply w-full text-sm rounded-lg;
+    padding: 0.5rem 0.75rem;
+    background-color: oklch(var(--input));
+    border: 1px solid oklch(var(--border));
+    color: oklch(var(--foreground));
+    transition: border-color var(--duration-base) var(--ease-standard),
+                box-shadow var(--duration-base) var(--ease-standard);
+  }
+  .input-base::placeholder { color: oklch(var(--muted-foreground)); }
+  .input-base:focus {
+    outline: none;
+    border-color: oklch(var(--brand));
+    box-shadow: 0 0 0 3px oklch(var(--brand) / 0.15);
+  }
+
+  .label-base {
+    @apply block text-xs font-medium uppercase tracking-wider;
+    color: oklch(var(--muted-foreground));
+    margin-bottom: 0.375rem;
+  }
+
+  .form-group {
+    @apply flex flex-col;
+    gap: 0.375rem;
+  }
+
+  /* ── Navigation ─────────────────────────── */
+  .nav-link {
+    @apply flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm;
+    color: oklch(var(--muted-foreground));
+    transition: background-color var(--duration-base) var(--ease-standard),
+                color var(--duration-base) var(--ease-standard);
+  }
+  .nav-link:hover {
+    background-color: oklch(var(--card));
+    color: oklch(var(--foreground));
+  }
+  .nav-link:focus-visible {
+    outline: 2px solid oklch(var(--brand));
+    outline-offset: 2px;
+  }
+
+  .nav-link-active {
+    @apply flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium;
+    background-color: oklch(var(--card));
+    color: oklch(var(--brand));
+    border: 1px solid oklch(var(--border));
+    box-shadow: var(--shadow-card);
+  }
+  .nav-link-active:focus-visible {
+    outline: 2px solid oklch(var(--brand));
+    outline-offset: 2px;
+  }
+
+  /* ── Badges & Pills ─────────────────────── */
+  .badge-success {
+    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium;
+    background-color: oklch(var(--success-bg));
+    color: oklch(var(--success-foreground));
+  }
+
+  .badge-danger {
+    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium;
+    background-color: oklch(var(--danger-bg));
+    color: oklch(var(--danger-foreground));
+  }
+
+  .badge-neutral {
+    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium;
+    background-color: oklch(var(--surface-hover));
+    color: oklch(var(--muted-foreground));
+  }
+
+  .badge-warning {
+    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium;
+    background-color: oklch(var(--warning-bg));
+    color: oklch(var(--warning-foreground));
+    border: 1px solid oklch(var(--warning-border));
+  }
+
+  /* ── KPI / Dashboard Typography ─────────── */
+  .kpi-value {
+    @apply text-3xl font-bold tracking-tight;
+    color: oklch(var(--foreground));
+    letter-spacing: -0.03em;
+  }
+
+  .kpi-label {
+    @apply text-xs font-medium uppercase tracking-wider;
+    color: oklch(var(--muted-foreground));
+  }
+
+  .section-title {
+    @apply text-base font-semibold;
+    color: oklch(var(--foreground));
+  }
+
+  .page-title {
+    @apply text-xl font-semibold;
+    color: oklch(var(--foreground));
+  }
+
+  /* ── KPI Trend Pills ────────────────────── */
+  .trend-up {
+    @apply inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-xs font-medium;
+    background-color: oklch(var(--success-bg));
+    color: oklch(var(--success-foreground));
+  }
+
+  .trend-down {
+    @apply inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-xs font-medium;
+    background-color: oklch(var(--danger-bg));
+    color: oklch(var(--danger-foreground));
+  }
+
+  /* ── Table ──────────────────────────────── */
+  .table-th {
+    @apply text-xs font-medium uppercase tracking-wider text-left;
+    padding: 0.75rem 1rem;
+    color: oklch(var(--muted-foreground));
+    border-bottom: 1px solid oklch(var(--border));
+  }
+
+  .table-td {
+    @apply text-sm;
+    padding: 0.75rem 1rem;
+    color: oklch(var(--foreground));
+    border-bottom: 1px solid oklch(var(--border));
+  }
+
+  .data-row {
+    transition: background-color var(--duration-base) var(--ease-standard);
+  }
+  .data-row:hover { background-color: oklch(var(--surface-hover)); }
+
+  /* ── Amount Display ─────────────────────── */
+  .amount-income {
+    @apply text-sm font-medium;
+    color: oklch(var(--success));
+  }
+
+  .amount-expense {
+    @apply text-sm font-medium;
+    color: oklch(var(--danger));
+  }
+
+  /* ── Warning Box ────────────────────────── */
+  .warning-box {
+    @apply text-xs rounded-lg;
+    padding: 0.75rem;
+    background-color: oklch(var(--warning-bg));
+    color: oklch(var(--warning-foreground));
+    border: 1px solid oklch(var(--warning-border));
+  }
+
+  /* ── Utility ────────────────────────────── */
+  .divider {
+    border-top: 1px solid oklch(var(--border));
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border-width: 0;
   }
 }

@@ -36,7 +36,7 @@
     <div class="flex flex-col w-full h-screen">
         <Header user={data.user}/>
     
-        <div class="relative flex flex-row h-full bg-zinc-100 dark:bg-zinc-950 text-zinc-100 dark:text-zinc-100 ">
+        <div class="relative flex flex-row h-full bg-background text-foreground">
             <LeftBar/>
             {@render children()}
         </div>
