@@ -1,5 +1,5 @@
-<script>
-    let { title, description } = $props();
+<script lang="ts">
+    let { title, description }: { title: string; description: string } = $props();
 </script>
 
 <div class="flex flex-col items-center p-6 bg-zinc-50 dark:bg-zinc-800 rounded-lg shadow-md">

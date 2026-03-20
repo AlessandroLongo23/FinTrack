@@ -1,7 +1,8 @@
-<script>
-    import { themeStore } from '$lib/stores/theme.js';
+<script lang="ts">
+    import { themeStore } from '$lib/stores/theme';
     import { onMount } from 'svelte';
-    let { children } = $props();
+    import type { Snippet } from 'svelte';
+    let { children }: { children: Snippet } = $props();
 
     onMount(() => {
         const storedTheme = localStorage.getItem('theme') || 'dark';
@@ -13,14 +14,8 @@
     });
 
     $effect(() => {
-        if (typeof window === 'undefined') 
+        if (typeof window === 'undefined')
             return;
-        
-        const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-        
-        return () => {
-            mediaQuery.removeEventListener('change', handler);
-        };
     });
 </script>
 

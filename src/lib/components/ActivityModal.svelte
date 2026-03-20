@@ -1,31 +1,33 @@
-<script>
-    import { transactions } from '$lib/stores/transactions.js';
-    import { addTransaction } from '$lib/utils/transactions.svelte.js';
-    import { activeAccount, accounts } from '$lib/stores/accounts.js';
-    import { currencies } from '$lib/stores/currency.js';
-    import { exchangeRates, fetchExchangeRates } from '$lib/stores/exchangeRates.js';
+<script lang="ts">
+    import { transactions } from '$lib/stores/transactions';
+    import { addTransaction } from '$lib/utils/transactions.svelte';
+    import { activeAccount, accounts } from '$lib/stores/accounts';
+    import { currencySymbolsMap } from '$lib/stores/currency';
+    import { exchangeRates, fetchExchangeRates } from '$lib/stores/exchangeRates';
     import { Plus, X, Triangle, ArrowRightLeft } from 'lucide-svelte';
-    import { categories } from '$lib/stores/categories.js';
+    import { categories } from '$lib/stores/categories';
     import { fade } from 'svelte/transition';
     import { onMount } from 'svelte';
+    import { Currency } from '$lib/types'
+    import type { Transaction } from '$lib/types';
 
     import Modal from '$lib/components/Modal.svelte';
 
-    let isLoading = $state(false);
-    let isOpen = $state(false);
-    let activeTab = $state('transaction');
-    let isLoadingRates = $state(false);
+    let isLoading: boolean = $state(false);
+    let isOpen: boolean = $state(false);
+    let activeTab: string = $state('transaction');
+    let isLoadingRates: boolean = $state(false);
     
-    let suggestions = $state([]);
-    let showSuggestions = $state(false);
+    let suggestions: Transaction[] = $state([]);
+    let showSuggestions: boolean = $state(false);
     let showCategorySuggestions = $state(false);
-    let showSubcategorySuggestions = $state(false);
+    let showSubcategorySuggestions: boolean = $state(false);
     
-    let amount = $state('');
-    let title = $state('');
-    let date = $state(new Date().toISOString().split('T')[0]);
-    let isIncome = $state(false);
-    let category_id = $derived.by(() => {
+    let amount: number = $state(0);
+    let title: string = $state('');
+    let date: string = $state(new Date().toISOString().split('T')[0]);
+    let isIncome: boolean = $state(false);
+    let category_id: string = $derived.by(() => {
         if (category_name && subcategory_name) {
             const cat = $categories
                 .find(
@@ -38,24 +40,25 @@
         }
         return '';
     });
-    let category_name = $state('');
-    let subcategory_name = $state('');
+    let category_name: string = $state('');
+    let subcategory_name: string = $state('');
 
-    let fromAccount = $state($activeAccount?.id || '');
-    let toAccount = $state('');
-    let transferAmount = $state('');
-    let receivingAmount = $state('');
-    let transferDate = $state(new Date().toISOString().split('T')[0]);
-    let transferNote = $state('');
+    let fromAccount: string = $state($activeAccount?.id || '');
+    let toAccount: string = $state('');
+    let transferAmount: number = $state(0);
+    let receivingAmount: number = $state(0);
+    let transferDate: string = $state(new Date().toISOString().split('T')[0]);
+    let transferNote: string = $state('');
     let availableAccounts = $derived($accounts.filter(a => a.id !== fromAccount));
-    let isEditingReceivingAmount = $state(false);
+    let isEditingReceivingAmount: boolean = $state(false);
 
-    let fromCurrency = $derived(fromAccount ? $accounts.find(a => a.id === fromAccount)?.currency : '');
-    let toCurrency = $derived(toAccount ? $accounts.find(a => a.id === toAccount)?.currency : '');
-    let differentCurrencies = $derived(fromCurrency && toCurrency && fromCurrency !== toCurrency);
+    let fromCurrency: Currency = $derived(fromAccount ? $accounts.find(a => a.id === fromAccount)?.currency as Currency : Currency.EUR);
+    let toCurrency: Currency = $derived(toAccount ? $accounts.find(a => a.id === toAccount)?.currency as Currency : Currency.EUR);
+    let differentCurrencies: boolean = $derived(fromCurrency && toCurrency && fromCurrency !== toCurrency);
 
-    let transaction = $derived({
-        account_id: $activeAccount.id,
+    let transaction: Transaction = $derived({
+        id: '',
+        account_id: $activeAccount?.id || '',
         amount: amount,
         title: title,
         date: date,
@@ -74,8 +77,8 @@
             .filter(c => c.subcategory_name?.toLowerCase().includes(subcategory_name.toLowerCase()))
     );
 
-    const handleTitleInput = (e) => {
-        title = e.target.value;
+    const handleTitleInput = (e: Event) => {
+        title = (e.target as HTMLInputElement).value;
 
         if (title.length >= 3) {
             const uniqueSuggestions = [...new Set(
@@ -86,6 +89,7 @@
 
             suggestions = uniqueSuggestions
                 .map(title => $transactions.find(t => t.title === title))
+                .filter(t => t !== undefined)
                 .slice(0, 5);
 
             showSuggestions = suggestions.length > 0;
@@ -94,7 +98,7 @@
         }
     };
 
-    const selectSuggestion = (suggestion) => {
+    const selectSuggestion = (suggestion: Transaction) => {
         title = suggestion.title;
         amount = suggestion.amount;
         isIncome = suggestion.income;
@@ -113,7 +117,7 @@
     const resetForms = () => {
         // Reset transaction form
         showSuggestions = false;
-        amount = '';
+        amount = 0;
         title = '';
         date = new Date().toISOString().split('T')[0];
         isIncome = false;
@@ -123,14 +127,14 @@
         // Reset transfer form
         fromAccount = $activeAccount?.id || '';
         toAccount = '';
-        transferAmount = '';
-        receivingAmount = '';
+        transferAmount = 0;
+        receivingAmount = 0;
         transferDate = new Date().toISOString().split('T')[0];
         transferNote = '';
         isEditingReceivingAmount = false;
     };
 
-    const handleTransactionSubmit = async (e) => {
+    const handleTransactionSubmit = async (e: Event) => {
         e.preventDefault();
         isLoading = true;
         await addTransaction(transaction);
@@ -139,43 +143,40 @@
         resetForms();
     };
 
-    const handleTransferSubmit = async (e) => {
+    const handleTransferSubmit = async (e: Event) => {
         e.preventDefault();
         isLoading = true;
         
         // Get account names for better readability
-        const fromAccountName = $accounts.find(a => a.id === fromAccount)?.name;
-        const toAccountName = $accounts.find(a => a.id === toAccount)?.name;
+        const fromAccountName: string | undefined = $accounts.find(a => a.id === fromAccount)?.name;
+        const toAccountName: string | undefined = $accounts.find(a => a.id === toAccount)?.name;
         
         // Create title with optional note
-        const baseOutgoingTitle = `Transfer to ${toAccountName}`;
-        const baseIncomingTitle = `Transfer from ${fromAccountName}`;
+        const baseOutgoingTitle: string = `Transfer to ${toAccountName}`;
+        const baseIncomingTitle: string = `Transfer from ${fromAccountName}`;
         
-        const outgoingTitle = transferNote ? `${baseOutgoingTitle} - Note: ${transferNote}` : baseOutgoingTitle;
-        const incomingTitle = transferNote ? `${baseIncomingTitle} - Note: ${transferNote}` : baseIncomingTitle;
+        const outgoingTitle: string = transferNote ? `${baseOutgoingTitle} - Note: ${transferNote}` : baseOutgoingTitle;
+        const incomingTitle: string = transferNote ? `${baseIncomingTitle} - Note: ${transferNote}` : baseIncomingTitle;
         
         // Create withdrawal transaction from source account
-        const withdrawalTransaction = {
+        const withdrawalTransaction: Transaction = {
+            id: '',
             account_id: fromAccount,
             amount: transferAmount,
             title: outgoingTitle,
             date: transferDate,
             income: false,
-            category_name: 'Transfers',
-            subcategory_name: 'Outgoing',
-            hex_color: '#ef4444',
+            category_id: $categories.find(c => c.name === 'Transfers')?.id || '',
         };
         
-        // Create deposit transaction to destination account
-        const depositTransaction = {
+        const depositTransaction: Transaction = {
+            id: '',
             account_id: toAccount,
             amount: differentCurrencies ? receivingAmount : transferAmount,
             title: incomingTitle,
             date: transferDate,
             income: true,
-            category_name: 'Transfers',
-            subcategory_name: 'Incoming',
-            hex_color: '#22c55e',
+            category_id: $categories.find(c => c.name === 'Transfers')?.id || '',
         };
         
         // Add both transactions
@@ -187,8 +188,8 @@
         resetForms();
     };
 
-    const formatAmount = (e, field = 'transaction') => {
-        let value = e.target.value;
+    const formatAmount = (e: Event, field = 'transaction') => {
+        let value = (e.target as HTMLInputElement).value;
         value = value.replace(/[^\d.,]/g, '');
         value = value.replace(',', '.');
 
@@ -202,21 +203,21 @@
         }
 
         if (field === 'transaction') {
-            amount = value;
+            amount = parseFloat(value);
         } else if (field === 'transfer') {
-            transferAmount = value;
+            transferAmount = parseFloat(value);
             if (differentCurrencies && !isEditingReceivingAmount) {
                 updateReceivingAmount();
             }
         } else if (field === 'receiving') {
-            receivingAmount = value;
+            receivingAmount = parseFloat(value);
             if (differentCurrencies) {
                 updateTransferAmount();
             }
         }
     };
 
-    const convertCurrency = (amount, fromCurrency, toCurrency) => {
+    const convertCurrency = (amount: number, fromCurrency: Currency, toCurrency: Currency) => {
         if (!amount || fromCurrency === toCurrency) {
             return amount;
         }
@@ -227,76 +228,76 @@
         }
 
         // Check if we have rates for both currencies
-        if (!$exchangeRates[fromCurrency] && fromCurrency !== 'EUR') {
+        if (!$exchangeRates[fromCurrency] && fromCurrency !== Currency.EUR) {
             console.warn(`Exchange rate not available for ${fromCurrency}`);
             return amount;
         }
 
-        if (!$exchangeRates[toCurrency] && toCurrency !== 'EUR') {
+        if (!$exchangeRates[toCurrency] && toCurrency !== Currency.EUR) {
             console.warn(`Exchange rate not available for ${toCurrency}`);
             return amount;
         }
 
         // The API uses EUR as the base currency
-        if (toCurrency === 'EUR') {
-            return parseFloat(amount) / $exchangeRates[fromCurrency];
+        if (toCurrency === Currency.EUR) {
+            return amount / $exchangeRates[fromCurrency];
         }
         
-        if (fromCurrency === 'EUR') {
-            return parseFloat(amount) * $exchangeRates[toCurrency];
+        if (fromCurrency === Currency.EUR) {
+            return amount * $exchangeRates[toCurrency];
         }
         
         // Convert from source currency to EUR, then from EUR to target currency
-        const amountInEUR = parseFloat(amount) / $exchangeRates[fromCurrency];
+        const amountInEUR = amount / $exchangeRates[fromCurrency];
         return amountInEUR * $exchangeRates[toCurrency];
     };
 
     const updateReceivingAmount = () => {
         if (!fromCurrency || !toCurrency || !transferAmount) {
-            receivingAmount = '';
+            receivingAmount = 0;
             return;
         }
 
         const converted = convertCurrency(transferAmount, fromCurrency, toCurrency);
-        receivingAmount = converted ? converted.toFixed(2) : '';
+        receivingAmount = converted || 0;
     };
 
     const updateTransferAmount = () => {
         if (!fromCurrency || !toCurrency || !receivingAmount) {
-            transferAmount = '';
+            transferAmount = 0;
             return;
         }
 
         const converted = convertCurrency(receivingAmount, toCurrency, fromCurrency);
-        transferAmount = converted ? converted.toFixed(2) : '';
+        transferAmount = converted || 0;
     };
 
-    const setEditingField = (field, value) => {
+    const setEditingField = (field: string, value: boolean) => {
         isEditingReceivingAmount = field === 'receiving';
     };
 
-    const switchTab = (tab) => {
+    const switchTab = (tab: string) => {
         activeTab = tab;
     };
 
-    const getExchangeRate = (fromCurrency, toCurrency) => {
+    const getExchangeRate = (fromCurrency: Currency, toCurrency: Currency): number | null => {
         if (fromCurrency === toCurrency) return 1;
         if (!$exchangeRates || Object.keys($exchangeRates).length === 0) return null;
         
         // Check if we have rates for both currencies
-        if (!$exchangeRates[fromCurrency] && fromCurrency !== 'EUR') {
+        if (!$exchangeRates[fromCurrency] && fromCurrency !== Currency.EUR) {
             return null;
         }
 
-        if (!$exchangeRates[toCurrency] && toCurrency !== 'EUR') {
+        if (!$exchangeRates[toCurrency] && toCurrency !== Currency.EUR) {
             return null;
         }
         
-        if (toCurrency === 'EUR') {
+        if (toCurrency === Currency.EUR) {
             return 1 / $exchangeRates[fromCurrency];
         }
         
-        if (fromCurrency === 'EUR') {
+        if (fromCurrency === Currency.EUR) {
             return $exchangeRates[toCurrency];
         }
         
@@ -387,7 +388,7 @@
                                 <div class="flex flex-row items-center w-full justify-between text-sm text-zinc-900 dark:text-zinc-100">
                                     <p>{category?.name}</p>
                                     <p class={suggestion.income ? 'text-green-500' : 'text-red-500'}>
-                                        {suggestion.income ? '+' : '-'}{Math.abs(suggestion.amount).toFixed(2)} {currencies[$activeAccount.currency]}
+                                        {suggestion.income ? '+' : '-'}{Math.abs(suggestion.amount).toFixed(2)} {currencySymbolsMap[$activeAccount?.currency as Currency]}
                                     </p>
                                 </div>
                             </button>
@@ -432,7 +433,7 @@
                             required
                             class="w-full px-3 py-2 text-right bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
                         />
-                        <p class="ms-2 font-medium">{currencies[$activeAccount?.currency]}</p>
+                        <p class="ms-2 font-medium">{currencySymbolsMap[$activeAccount?.currency as Currency]}</p>
                     </div>
                 </div>
             </div>
@@ -534,7 +535,7 @@
                         class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
                     >
                         {#each $accounts as account}
-                            <option value={account.id}>{account.name} ({currencies[account.currency]})</option>
+                            <option value={account.id}>{account.name} ({currencySymbolsMap[account.currency as Currency]})</option>
                         {/each}
                     </select>
                 </div>
@@ -553,7 +554,7 @@
                     >
                         <option value="" disabled>Select account</option>
                         {#each availableAccounts as account}
-                            <option value={account.id}>{account.name} ({currencies[account.currency]})</option>
+                            <option value={account.id}>{account.name} ({currencySymbolsMap[account.currency as Currency]})</option>
                         {/each}
                     </select>
                 </div>
@@ -575,7 +576,7 @@
                             class="w-full px-3 py-2 text-right bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
                         />
                         <p class="ms-2 font-medium">
-                            {fromAccount ? currencies[$accounts.find(a => a.id === fromAccount)?.currency] : ''}
+                            {fromAccount ? currencySymbolsMap[$accounts.find(a => a.id === fromAccount)?.currency as Currency] : ''}
                         </p>
                     </div>
                 </div>
@@ -596,14 +597,14 @@
                                 class="w-full px-3 py-2 text-right bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
                             />
                             <p class="ms-2 font-medium">
-                                {toAccount ? currencies[$accounts.find(a => a.id === toAccount)?.currency] : ''}
+                                {toAccount ? currencySymbolsMap[$accounts.find(a => a.id === toAccount)?.currency as Currency] : ''}
                             </p>
                         </div>
                         <p class="text-xs text-zinc-500 mt-1">
                             {#if isLoadingRates}
                                 Loading exchange rates...
-                            {:else if getExchangeRate(fromCurrency, toCurrency)}
-                                Exchange rate: 1 {fromCurrency} = {getExchangeRate(fromCurrency, toCurrency).toFixed(4)} {toCurrency}
+                            {:else if getExchangeRate(fromCurrency, toCurrency) !== null}
+                                Exchange rate: 1 {fromCurrency} = {getExchangeRate(fromCurrency, toCurrency)?.toFixed(4)} {toCurrency}
                             {:else}
                                 Exchange rate information unavailable
                             {/if}

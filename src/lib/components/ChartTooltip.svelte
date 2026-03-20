@@ -1,11 +1,13 @@
-<script>
-    let { 
+<script lang="ts">
+    import type { Snippet } from 'svelte';
+
+    let {
         visible,
         x,
         y,
         position,
         children
-    } = $props();
+    }: { visible: boolean; x: number; y: number; position: string; children: Snippet } = $props();
 
     let tooltipStyles = $derived.by(() => {
         let translate = '';

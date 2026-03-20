@@ -1,21 +1,23 @@
-<script>
-    import { widgetStyle, widgetTitleStyle, colors } from '$lib/stores/appearance.js';
-    import { editCategory } from '$lib/utils/categories.svelte.js';
-    import { categories } from '$lib/stores/categories.js';
+<script lang="ts">
+    import { widgetStyle, widgetTitleStyle, colors } from '$lib/stores/appearance';
+    import { editCategory } from '$lib/utils/categories.svelte';
+    import { categories } from '$lib/stores/categories';
     import { Folder } from 'lucide-svelte';
     
     import ColorPicker from '$lib/components/ColorPicker.svelte';
     import Modal from '$lib/components/Modal.svelte';
 
-    let items = $state([]);
-    let isModalOpen = $state(false);
-    let selectedCategory = $state(null);
+    import type { Category } from '$lib/types';
+
+    let items: Category[] = $state([]);
+    let isModalOpen: boolean = $state(false);
+    let selectedCategory: Category | null = $state(null);
 
     $effect(() => {
         items = $categories;
     });
 
-    const toggleModal = (category = null) => {
+    const toggleModal = (category: Category | null = null) => {
         selectedCategory = category;
         isModalOpen = !isModalOpen;
     }
@@ -25,7 +27,7 @@
         selectedCategory = null;
     }
 
-    const selectColor = async (hex_color) => {
+    const selectColor = async (hex_color: string) => {
         if (selectedCategory) {
             await editCategory({
                 ...selectedCategory,

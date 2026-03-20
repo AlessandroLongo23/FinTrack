@@ -1,6 +1,6 @@
-<script>
+<script lang="ts">
     import { notificationPopup } from '$lib/stores/notificationPopup';
-    
+
     import NotificationPopup from '$lib/components/NotificationPopup.svelte';
 </script>
 

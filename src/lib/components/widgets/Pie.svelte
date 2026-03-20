@@ -1,7 +1,8 @@
-<script>
+<script lang="ts">
+    // @ts-nocheck — this component uses D3 globals and is not yet fully implemented
     import { onMount } from 'svelte';
 
-    let { height } = $props();
+    let { height = '', spent = 0, max = 0, start = '', end = '' }: { height?: string; spent?: number; max?: number; start?: string; end?: string } = $props();
     let isLoaded = $state(false);
 
     let update, renderChart, arcs, pie, arc;

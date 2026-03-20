@@ -1,10 +1,10 @@
-<script>
+<script lang="ts">
     import { supabase } from '$lib/supabase';
 	import { goto } from '$app/navigation';
-    
+
 	import Modal from '$lib/components/Modal.svelte';
 
-	let { isOpen, onClose, onSwitchToLogin, isInstantTransition } = $props();
+	let { isOpen, onClose, onSwitchToLogin, isInstantTransition }: { isOpen: boolean; onClose: () => void; onSwitchToLogin: () => void; isInstantTransition: boolean } = $props();
 
     let accountCreated = $state(false);
 	let confirmPassword = $state('');
@@ -13,7 +13,7 @@
 	let errorMsg = $state('');
 	let email = $state('');
 
-	const handleRegister = async (e) => {
+	const handleRegister = async (e: Event) => {
 		e.preventDefault();
 		loading = true;
 		errorMsg = '';
@@ -23,6 +23,8 @@
 			loading = false;
 			return;
 		}
+
+		if (!supabase) return;
 
 		try {
 			const { data: existingUser } = await supabase
@@ -48,8 +50,8 @@
 			if (data.user) {
                 accountCreated = true;
 			}
-		} catch (error) {
-			errorMsg = error.message;
+		} catch (error: unknown) {
+			errorMsg = (error as Error).message;
             console.error(error);
 		} finally {
 			loading = false;

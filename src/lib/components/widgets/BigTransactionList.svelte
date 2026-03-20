@@ -1,67 +1,76 @@
-<script>
-    import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance.js';
-    import { accounts, activeAccount } from '$lib/stores/accounts.js';
-    import { deleteTransaction } from '$lib/utils/transactions.svelte.js';
-    import { transactions } from '$lib/stores/transactions.js';
-    import { formatAmount } from '$lib/utils/format.svelte.js';
-    import { searchStore } from '$lib/stores/search.svelte.js';
-    import { categories } from '$lib/stores/categories.js';
+<script lang="ts">
+    import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance';
+    import { accounts, activeAccount } from '$lib/stores/accounts';
+    import { deleteTransaction } from '$lib/utils/transactions.svelte';
+    import { transactions } from '$lib/stores/transactions';
+    import { formatAmount } from '$lib/utils/format.svelte';
+    import { searchStore } from '$lib/stores/search.svelte';
+    import { categories } from '$lib/stores/categories';
     import { List, Triangle, Trash2 } from 'lucide-svelte';
-    import { currencies } from '$lib/stores/currency.js';
-    import { fly, fade } from 'svelte/transition';
+    import { currencySymbolsMap } from '$lib/stores/currency';
+    import { fly } from 'svelte/transition';
     import { onMount } from 'svelte';
+    import { Currency, type Transaction, type TransactionTableFilters, type TransactionFilterColumn } from '$lib/types';
+    import {
+        DateFilterPresets,
+        DateFilterType,
+        AmountFilterType,
+        AmountComparisonOperator,
+        type AmountComparison,
+        encodeDatePresetFilter,
+        DATE_FILTER_PRESET_PREFIX,
+        TRANSACTION_DATE_PRESET_OPTIONS,
+        DATE_FILTER_PRESET_LABEL,
+        TransactionDirectionFilter,
+    } from '$lib/stores/filters.svelte';
 
     import Searchbar from '$lib/components/widgets/Searchbar.svelte';
     import Modal from '$lib/components/Modal.svelte';
 
-    let processedTransactions = $state({});
+    let processedTransactions: Transaction[] = $state([]);
 
-    const datePresets = [
-        'today',
-        'yesterday',
-        'thisWeek',
-        'lastWeek',
-        'thisMonth',
-        'lastMonth',
-        'thisYear',
-        'lastYear'
-    ];
-
-    let filters = $state({
+    let filters = $state<TransactionTableFilters>({
         date: '',
         name: '',
         category: '',
         subcategory: '',
         account: '',
         amount: '',
-        type: ''
+        type: TransactionDirectionFilter.ALL,
     });
-    
+
     let activeFilters = $derived(
-        Object.entries(filters).filter(([_, value]) => value !== '').map(([key]) => key)
+        (Object.entries(filters) as [keyof TransactionTableFilters, string][])
+            .filter(([, value]) => value !== '')
+            .map(([key]) => key)
     );
 
-    let dateFilterType = $state('contains');
-    let dateRange = $state({
+    let dateFilterType: DateFilterType = $state(DateFilterType.CONTAINS);
+    
+    interface DateRange {
+        start: Date | null;
+        end: Date | null;
+    }
+    let dateRange: DateRange = $state({
         start: null,
         end: null
     });
-    let exactDate = $state(null);
-    let datePreset = $state('');
+    let exactDate: Date | null = $state(null);
+    let dateFilterPreset: DateFilterPresets = $state(DateFilterPresets.NONE);
 
-    let amountFilterType = $state('contains');
-    let amountRange = $state({
+    let amountFilterType: AmountFilterType = $state(AmountFilterType.CONTAINS);
+    let amountRange: { min: string; max: string } = $state({
         min: '',
-        max: ''
+        max: '',
     });
-    let exactAmount = $state('');
-    let amountComparison = $state({
-        operator: 'gt',
-        value: ''
+    let exactAmount: number | null = $state(null);
+    let amountComparison: AmountComparison = $state({
+        operator: AmountComparisonOperator.GREATER_THAN,
+        value: 0
     });
 
-    let isLoaded = $state(false);
-    let openFilterDropdown = $state(null);
+    let isLoaded: boolean = $state(false);
+    let openFilterDropdown: TransactionFilterColumn | null = $state(null);
 
     let uniqueAccounts = $derived.by(() => {
         return $accounts?.map(a => a.name) || [];
@@ -72,10 +81,9 @@
             return processedTransactions;
         }
 
-        let filtered = [];
-        const query = searchStore.query.toLowerCase();
-        
-        const matchingTransactions = processedTransactions.filter(transaction => 
+        const query: string = searchStore.query.toLowerCase();
+
+        const matchingTransactions: Transaction[] = processedTransactions.filter((transaction) =>
             transaction.title?.toLowerCase().includes(query) ||
             $categories.find(c => c.id === transaction.category_id)?.name?.toLowerCase().includes(query) ||
             $categories.find(c => c.id === transaction.category_id)?.subcategory_name?.toLowerCase().includes(query) ||
@@ -83,51 +91,46 @@
         );
                 
         if (matchingTransactions.length > 0) {
-            filtered = matchingTransactions;
+            return matchingTransactions;
         }
         
-        return filtered;
+        return [];
     });
 
     let flattenedTransactions = $derived.by(() => {
         if (!filteredTransactions) return [];
         
-        const flattened = [];
+        const flattened: Transaction[] = [];
         for (const transaction of filteredTransactions) {
-            flattened.push({
-                ...transaction,
-                dateString: `${new Date(transaction.date).toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' })}`
-            });
+            flattened.push(transaction);
         }
         
-        return flattened.sort((a, b) => new Date(b.date) - new Date(a.date));
+        return flattened.sort((a: Transaction, b: Transaction) => new Date(b.date).getTime() - new Date(a.date).getTime());
     });
 
     let filteredFlattenedTransactions = $derived.by(() => {
         if (!flattenedTransactions) return [];
         
-        return flattenedTransactions.filter(transaction => {
-            if (filters.date) {
-                if (filters.date === 'custom-range') {
-                    const txDate = new Date(transaction.date);
-                    if (dateRange.start && txDate < dateRange.start) return false;
-                    if (dateRange.end && txDate > dateRange.end) return false;
-                } else if (filters.date.startsWith('preset-')) {
-                    const txDate = new Date(transaction.date);
-                    if (dateRange.start && txDate < dateRange.start) return false;
-                    if (dateRange.end && txDate > dateRange.end) return false;
+        return flattenedTransactions.filter((transaction) => {
+            if (filters.date !== '') {
+                if (filters.date === DateFilterPresets.CUSTOM_RANGE) {
+                    const txDate: Date = new Date(transaction.date);
+                    if (dateRange.start && txDate.getTime() < dateRange.start.getTime()) return false;
+                    if (dateRange.end && txDate.getTime() > dateRange.end.getTime()) return false;
+                } else if (filters.date.startsWith(DATE_FILTER_PRESET_PREFIX)) {
+                    const txDate: Date = new Date(transaction.date);
+                    if (dateRange.start && txDate.getTime() < dateRange.start.getTime()) return false;
+                    if (dateRange.end && txDate.getTime() > dateRange.end.getTime()) return false;
                 } else if (filters.date.startsWith('=')) {
                     const exactDateStr = filters.date.substring(1);
-                    const txDateStr = transaction.date.toLocaleDateString();
+                    const txDateStr = transaction.date.slice(0, 10);
                     if (txDateStr !== exactDateStr) return false;
-                } else if (!transaction.dateString.toLowerCase().includes(filters.date.toLowerCase())) {
-                    return false;
                 }
             }
             
-            if (filters.amount) {
-                const amount = parseFloat(transaction.amount);
-                if (filters.amount === 'custom-range') {
+            if (filters.amount !== '') {
+                const amount: number = transaction.amount;
+                if (filters.amount === AmountFilterType.CUSTOM_RANGE) {
                     if (amountRange.min && amount < parseFloat(amountRange.min)) return false;
                     if (amountRange.max && amount > parseFloat(amountRange.max)) return false;
                 } else if (filters.amount.startsWith('=')) {
@@ -163,11 +166,11 @@
                 }
             }
             
-            if (filters.type) {
-                if (filters.type === 'income' && !transaction.income) {
+            if (filters.type !== TransactionDirectionFilter.ALL) {
+                if (filters.type === TransactionDirectionFilter.INCOME && !transaction.income) {
                     return false;
                 }
-                if (filters.type === 'expense' && transaction.income) {
+                if (filters.type === TransactionDirectionFilter.EXPENSE && transaction.income) {
                     return false;
                 }
             }
@@ -187,7 +190,7 @@
     $effect(() => {
         if ($transactions) {
             processedTransactions = $transactions;
-        } else if ($transactions.length > 0) {
+        } else {
             processedTransactions = [];
         }
     });
@@ -201,88 +204,96 @@
         }
     });
 
-    const getDateRangeFromPreset = (preset) => {
-        const today = new Date();
-        const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-        const endOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59);
-        
+    const getDateRangeFromPreset = (
+        preset: DateFilterPresets
+    ): { start: Date | null; end: Date | null } => {
+        const today: Date = new Date();
+        const startOfDay: Date = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        const endOfDay: Date = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59);
+
         switch (preset) {
-            case 'today':
+            case DateFilterPresets.TODAY:
                 return { start: startOfDay, end: endOfDay };
-            case 'yesterday':
-                const yesterday = new Date(startOfDay);
+            case DateFilterPresets.YESTERDAY: {
+                const yesterday: Date = new Date(startOfDay);
                 yesterday.setDate(yesterday.getDate() - 1);
-                const yesterdayEnd = new Date(yesterday);
+                const yesterdayEnd: Date = new Date(yesterday);
                 yesterdayEnd.setHours(23, 59, 59);
                 return { start: yesterday, end: yesterdayEnd };
-            case 'thisWeek':
-                const startOfWeek = new Date(startOfDay);
+            }
+            case DateFilterPresets.THIS_WEEK: {
+                const startOfWeek: Date = new Date(startOfDay);
                 startOfWeek.setDate(startOfDay.getDate() - startOfDay.getDay());
                 return { start: startOfWeek, end: endOfDay };
-            case 'lastWeek':
-                const lastWeekStart = new Date(startOfDay);
+            }
+            case DateFilterPresets.LAST_WEEK: {
+                const lastWeekStart: Date = new Date(startOfDay);
                 lastWeekStart.setDate(startOfDay.getDate() - startOfDay.getDay() - 7);
-                const lastWeekEnd = new Date(lastWeekStart);
+                const lastWeekEnd: Date = new Date(lastWeekStart);
                 lastWeekEnd.setDate(lastWeekStart.getDate() + 6);
                 lastWeekEnd.setHours(23, 59, 59);
                 return { start: lastWeekStart, end: lastWeekEnd };
-            case 'thisMonth':
-                const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+            }
+            case DateFilterPresets.THIS_MONTH: {
+                const startOfMonth: Date = new Date(today.getFullYear(), today.getMonth(), 1);
                 return { start: startOfMonth, end: endOfDay };
-            case 'lastMonth':
-                const lastMonthStart = new Date(today.getFullYear(), today.getMonth() - 1, 1);
-                const lastMonthEnd = new Date(today.getFullYear(), today.getMonth(), 0);
+            }
+            case DateFilterPresets.LAST_MONTH: {
+                const lastMonthStart: Date = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+                const lastMonthEnd: Date = new Date(today.getFullYear(), today.getMonth(), 0);
                 lastMonthEnd.setHours(23, 59, 59);
                 return { start: lastMonthStart, end: lastMonthEnd };
-            case 'thisYear':
-                const startOfYear = new Date(today.getFullYear(), 0, 1);
+            }
+            case DateFilterPresets.THIS_YEAR: {
+                const startOfYear: Date = new Date(today.getFullYear(), 0, 1);
                 return { start: startOfYear, end: endOfDay };
-            case 'lastYear':
-                const lastYearStart = new Date(today.getFullYear() - 1, 0, 1);
-                const lastYearEnd = new Date(today.getFullYear() - 1, 11, 31);
+            }
+            case DateFilterPresets.LAST_YEAR: {
+                const lastYearStart: Date = new Date(today.getFullYear() - 1, 0, 1);
+                const lastYearEnd: Date = new Date(today.getFullYear() - 1, 11, 31);
                 lastYearEnd.setHours(23, 59, 59);
                 return { start: lastYearStart, end: lastYearEnd };
+            }
             default:
                 return { start: null, end: null };
         }
     };
 
-    const applyDatePreset = (preset) => {
-        datePreset = preset;
-        dateFilterType = 'preset';
-        const range = getDateRangeFromPreset(preset);
+    const applyDatePreset = (preset: DateFilterPresets): void => {
+        dateFilterPreset = preset;
+        dateFilterType = DateFilterType.PRESET;
+        const range: { start: Date | null; end: Date | null } = getDateRangeFromPreset(preset);
         dateRange.start = range.start;
         dateRange.end = range.end;
-        
+
         applyDateFilter();
     };
 
-    const applyDateFilter = () => {
-        if (dateFilterType === 'exact' && exactDate) {
-            const formattedDate = new Date(exactDate).toLocaleDateString();
-            filters.date = formattedDate;
-        } else if (dateFilterType === 'interval' && (dateRange.start || dateRange.end)) {
-            filters.date = 'custom-range';
-        } else if (dateFilterType === 'preset' && datePreset) {
-            filters.date = `preset-${datePreset}`;
+    const applyDateFilter = (): void => {
+        if (dateFilterType === DateFilterType.EXACT && exactDate) {
+            filters.date = '=' + new Date(exactDate).toISOString().split('T')[0];
+        } else if (dateFilterType === DateFilterType.INTERVAL && (dateRange.start || dateRange.end)) {
+            filters.date = DateFilterPresets.CUSTOM_RANGE;
+        } else if (dateFilterType === DateFilterType.PRESET && dateFilterPreset !== DateFilterPresets.NONE) {
+            filters.date = encodeDatePresetFilter(dateFilterPreset);
         } else {
             filters.date = '';
         }
     };
 
-    const applyAmountFilter = () => {
-        if (amountFilterType === 'exact' && exactAmount) {
+    const applyAmountFilter = (): void => {
+        if (amountFilterType === AmountFilterType.EXACT && exactAmount != null) {
             filters.amount = `=${exactAmount}`;
-        } else if (amountFilterType === 'interval' && (amountRange.min || amountRange.max)) {
-            filters.amount = 'custom-range';
-        } else if (amountFilterType === 'comparison' && amountComparison.value) {
+        } else if (amountFilterType === AmountFilterType.INTERVAL && (amountRange.min || amountRange.max)) {
+            filters.amount = AmountFilterType.CUSTOM_RANGE;
+        } else if (amountFilterType === AmountFilterType.COMPARISON && amountComparison.value) {
             filters.amount = `${amountComparison.operator}${amountComparison.value}`;
         } else {
             filters.amount = '';
         }
     };
-    
-    const toggleFilterDropdown = (column, event) => {
+
+    const toggleFilterDropdown = (column: TransactionFilterColumn, event: Event): void => {
         if (event) {
             event.stopPropagation();
         }
@@ -294,41 +305,50 @@
         }
     };
 
-    const clearFilter = (filterName, event) => {
-        if (event) {
-            event.stopPropagation();
+    const clearFilter = (filterName: keyof TransactionTableFilters, event: Event): void => {
+        event.stopPropagation();
+        if (filterName === 'type') {
+            filters.type = TransactionDirectionFilter.ALL;
+        } else {
+            (filters as unknown as Record<string, string>)[filterName] = '';
         }
-        filters[filterName] = '';
     };
-    
-    const clearAllFilters = (event) => {
-        if (event) {
-            event.stopPropagation();
-        }
-        for (const key in filters) {
-            filters[key] = '';
-        }
+
+    const clearAllFilters = (event: Event): void => {
+        event.stopPropagation();
+        filters.date = '';
+        filters.name = '';
+        filters.category = '';
+        filters.subcategory = '';
+        filters.account = '';
+        filters.amount = '';
+        filters.type = TransactionDirectionFilter.ALL;
         openFilterDropdown = null;
     };
-    
-    const handleClickOutside = (event) => {
-        if (openFilterDropdown && !event.target.closest('.filter-dropdown') && !event.target.closest('.filter-button')) {
+
+    const handleClickOutside = (event: Event): void => {
+        if (openFilterDropdown && !(event.target as HTMLElement).closest('.filter-dropdown') && !(event.target as HTMLElement).closest('.filter-button')) {
             openFilterDropdown = null;
         }
     };
 
-    const getAccountName = (accountId) => {
-        const account = $accounts.find(a => a.id === accountId);
-        return account?.name || 'Unknown Account';
-    }
+    const getAccountName = (accountId: string): string => {
+        const account = $accounts.find((a) => a.id === accountId);
+        return account?.name ?? 'Unknown Account';
+    };
 
-    let isDeleteConfirmationModalOpen = $state(false);
-    let deleteConfirmationModalTransaction = $state(null);
+    let isDeleteConfirmationModalOpen: boolean = $state(false);
+    let deleteConfirmationModalTransaction: Transaction | null = $state(null);
     
-    const toggleDeleteConfirmationModal = (transaction) => {
-        deleteConfirmationModalTransaction = transaction;
-        isDeleteConfirmationModalOpen = !isDeleteConfirmationModalOpen;
-    }
+    const toggleDeleteConfirmationModal = (transaction?: Transaction | null): void => {
+        if (transaction) {
+            deleteConfirmationModalTransaction = transaction;
+            isDeleteConfirmationModalOpen = true;
+        } else {
+            isDeleteConfirmationModalOpen = false;
+            deleteConfirmationModalTransaction = null;
+        }
+    };
 </script>
 
 <div class="flex flex-col h-full transition-all duration-500 ease-in-out {widgetStyle}">
@@ -390,33 +410,33 @@
                                                         <button 
                                                             onclick={(e) => {
                                                                 e.stopPropagation();
-                                                                dateFilterType = 'exact';
+                                                                dateFilterType = DateFilterType.EXACT;
                                                             }}
-                                                            class="px-2 py-1 text-xs rounded-md {dateFilterType === 'exact' ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300'}"
+                                                            class="px-2 py-1 text-xs rounded-md {dateFilterType === DateFilterType.EXACT ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300'}"
                                                         >
                                                             Exact Date
                                                         </button>
                                                         <button 
                                                             onclick={(e) => {
                                                                 e.stopPropagation();
-                                                                dateFilterType = 'interval';
+                                                                dateFilterType = DateFilterType.INTERVAL;
                                                             }}
-                                                            class="px-2 py-1 text-xs rounded-md {dateFilterType === 'interval' ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300'}"
+                                                            class="px-2 py-1 text-xs rounded-md {dateFilterType === DateFilterType.INTERVAL ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300'}"
                                                         >
                                                             Date Range
                                                         </button>
                                                         <button 
                                                             onclick={(e) => {
                                                                 e.stopPropagation();
-                                                                dateFilterType = 'preset';
+                                                                dateFilterType = DateFilterType.PRESET;
                                                             }}
-                                                            class="px-2 py-1 text-xs rounded-md {dateFilterType === 'preset' ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300'}"
+                                                            class="px-2 py-1 text-xs rounded-md {dateFilterType === DateFilterType.PRESET ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300'}"
                                                         >
                                                             Presets
                                                         </button>
                                                     </div>
                                                     
-                                                    {#if dateFilterType === 'exact'}
+                                                    {#if dateFilterType === DateFilterType.EXACT}
                                                         <div class="flex flex-col gap-2">
                                                             <label class="text-xs text-zinc-500">Exact date</label>
                                                             <input 
@@ -425,7 +445,7 @@
                                                                 class="w-full px-2 py-1.5 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:text-zinc-100"
                                                             />
                                                         </div>
-                                                    {:else if dateFilterType === 'interval'}
+                                                    {:else if dateFilterType === DateFilterType.INTERVAL}
                                                         <div class="flex flex-col gap-2">
                                                             <label class="text-xs text-zinc-500">Date range</label>
                                                             <div class="flex gap-2 items-center">
@@ -442,19 +462,19 @@
                                                                 />
                                                             </div>
                                                         </div>
-                                                    {:else if dateFilterType === 'preset'}
+                                                    {:else if dateFilterType === DateFilterType.PRESET}
                                                         <div class="flex flex-col gap-2">
                                                             <label class="text-xs text-zinc-500">Preset periods</label>
                                                             <div class="grid grid-cols-2 gap-2">
-                                                                {#each datePresets as preset}
+                                                                {#each TRANSACTION_DATE_PRESET_OPTIONS as preset}
                                                                     <button 
                                                                         onclick={(e) => {
                                                                             e.stopPropagation();
                                                                             applyDatePreset(preset);
                                                                         }}
-                                                                        class="px-2 py-1.5 text-sm rounded border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors {datePreset === preset ? 'bg-indigo-50 dark:bg-indigo-900/20 border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300' : 'text-zinc-700 dark:text-zinc-300'}"
+                                                                        class="px-2 py-1.5 text-sm rounded border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors {dateFilterPreset === preset ? 'bg-indigo-50 dark:bg-indigo-900/20 border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300' : 'text-zinc-700 dark:text-zinc-300'}"
                                                                     >
-                                                                        {preset}
+                                                                        {DATE_FILTER_PRESET_LABEL[preset] ?? preset}
                                                                     </button>
                                                                 {/each}
                                                             </div>
@@ -466,10 +486,10 @@
                                                             onclick={(e) => {
                                                                 e.stopPropagation();
                                                                 filters.date = '';
-                                                                dateFilterType = 'contains';
+                                                                dateFilterType = DateFilterType.CONTAINS;
                                                                 exactDate = null;
                                                                 dateRange = { start: null, end: null };
-                                                                datePreset = '';
+                                                                dateFilterPreset = DateFilterPresets.NONE;
                                                                 openFilterDropdown = null;
                                                             }}
                                                             class="px-3 py-1.5 text-sm rounded border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors text-zinc-700 dark:text-zinc-300"
@@ -661,7 +681,7 @@
                                                     </select>
                                                 </div>
                                                 
-                                                {#if amountFilterType === 'exact'}
+                                                {#if amountFilterType === AmountFilterType.EXACT}
                                                     <div class="flex flex-col gap-2">
                                                         <label class="text-xs text-zinc-500">Exact amount</label>
                                                         <input 
@@ -672,7 +692,7 @@
                                                             class="w-full px-2 py-1.5 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:text-zinc-100"
                                                         />
                                                     </div>
-                                                {:else if amountFilterType === 'interval'}
+                                                {:else if amountFilterType === AmountFilterType.INTERVAL}
                                                     <div class="flex flex-col gap-2">
                                                         <label class="text-xs text-zinc-500">Amount range</label>
                                                         <div class="flex gap-2 items-center">
@@ -693,7 +713,7 @@
                                                             />
                                                         </div>
                                                     </div>
-                                                {:else if amountFilterType === 'comparison'}
+                                                {:else if amountFilterType === AmountFilterType.COMPARISON}
                                                     <div class="flex flex-col gap-2">
                                                         <label class="text-xs text-zinc-500">Compare amount</label>
                                                         <div class="flex gap-2 items-center">
@@ -721,10 +741,13 @@
                                                         onclick={(e) => {
                                                             e.stopPropagation();
                                                             filters.amount = '';
-                                                            amountFilterType = 'contains';
-                                                            exactAmount = '';
+                                                            amountFilterType = AmountFilterType.CONTAINS;
+                                                            exactAmount = null;
                                                             amountRange = { min: '', max: '' };
-                                                            amountComparison = { operator: 'gt', value: '' };
+                                                            amountComparison = {
+                                                                operator: AmountComparisonOperator.GREATER_THAN,
+                                                                value: 0,
+                                                            };
                                                             openFilterDropdown = null;
                                                         }}
                                                         class="px-3 py-1.5 text-sm rounded border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors text-zinc-700 dark:text-zinc-300"
@@ -763,18 +786,18 @@
                                                 <button 
                                                     onclick={(e) => {
                                                         e.stopPropagation();
-                                                        filters.type = '';
+                                                        filters.type = TransactionDirectionFilter.ALL;
                                                     }}
-                                                    class="w-full px-2 py-1.5 text-left text-sm rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors {filters.type === '' ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300' : 'text-zinc-700 dark:text-zinc-300'}"
+                                                    class="w-full px-2 py-1.5 text-left text-sm rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors {filters.type === TransactionDirectionFilter.ALL ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300' : 'text-zinc-700 dark:text-zinc-300'}"
                                                 >
                                                     All types
                                                 </button>
                                                 <button 
                                                     onclick={(e) => {
                                                         e.stopPropagation();
-                                                        filters.type = 'income';
+                                                        filters.type = TransactionDirectionFilter.INCOME;
                                                     }}
-                                                    class="w-full px-2 py-1.5 text-left text-sm rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors {filters.type === 'income' ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300' : 'text-zinc-700 dark:text-zinc-300'}"
+                                                    class="w-full px-2 py-1.5 text-left text-sm rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors {filters.type === TransactionDirectionFilter.INCOME ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300' : 'text-zinc-700 dark:text-zinc-300'}"
                                                 >
                                                     <div class="flex items-center gap-2">
                                                         <Triangle class="size-3 text-transparent fill-green-500" />
@@ -784,9 +807,9 @@
                                                 <button 
                                                     onclick={(e) => {
                                                         e.stopPropagation();
-                                                        filters.type = 'expense';
+                                                        filters.type = TransactionDirectionFilter.EXPENSE;
                                                     }}
-                                                    class="w-full px-2 py-1.5 text-left text-sm rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors {filters.type === 'expense' ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300' : 'text-zinc-700 dark:text-zinc-300'}"
+                                                    class="w-full px-2 py-1.5 text-left text-sm rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors {filters.type === TransactionDirectionFilter.EXPENSE ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300' : 'text-zinc-700 dark:text-zinc-300'}"
                                                 >
                                                     <div class="flex items-center gap-2">
                                                         <Triangle class="size-3 rotate-180 text-transparent fill-red-500" />
@@ -803,12 +826,12 @@
                     </thead>
                     <tbody>
                         {#each filteredFlattenedTransactions as transaction, index}
-                            {@const accountCurrency = $accounts.find(a => a.id === transaction.account_id)?.currency || 'EUR'}
+                            {@const accountCurrency = $accounts.find(a => a.id === transaction.account_id)?.currency || Currency.EUR}
                             <tr 
                                 in:fly={{ y: 100, duration: 500, delay: index * 30 }}
                                 class="border-b border-zinc-100 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors"
                             >
-                                <td class="px-4 py-3 text-sm text-zinc-500">{transaction.dateString}</td>
+                                <td class="px-4 py-3 text-sm text-zinc-500">{new Date(transaction.date).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}</td>
                                 <td class="px-4 py-3">
                                     <div class="flex items-center">
                                         <div class="size-2 rounded-full mr-2" style="background-color: {$categories.find(c => c.id === transaction.category_id)?.hex_color.replaceAll('0xff', '#')};"></div>
@@ -821,7 +844,7 @@
                                     <td class="px-4 py-3 text-sm text-zinc-700">{getAccountName(transaction.account_id)}</td>
                                 {/if}
                                 <td class="px-4 py-3 text-sm text-right {transaction.income ? 'text-green-500' : 'text-red-500'}">
-                                    {transaction.income ? '+' : '-'}{@html formatAmount(transaction.amount, currencies[accountCurrency])}
+                                    {transaction.income ? '+' : '-'}{@html formatAmount(transaction.amount, currencySymbolsMap[accountCurrency as Currency])}
                                 </td>
                                 <td class="px-4 py-3 text-center">
                                     {#if transaction.income}
@@ -859,6 +882,34 @@
     </div>
 </div>
 
+<Modal isOpen={isDeleteConfirmationModalOpen} onClose={toggleDeleteConfirmationModal}>
+	<div class="flex flex-col p-6">
+		<div class="flex flex-col gap-4">
+			<p class="text-lg font-medium">Delete Transaction</p>
+			<p class="text-zinc-500">Are you sure you want to delete this transaction? This action cannot be undone.</p>
+		</div>
+
+		<div class="flex flex-row justify-end gap-2">
+			<button
+				onclick={() => toggleDeleteConfirmationModal()}
+				class="px-4 py-2 rounded-md text-sm font-medium text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-900 hover:text-zinc-900 transition-colors duration-200"
+			>
+				Cancel
+			</button>
+			<button
+				onclick={() => {
+					if (deleteConfirmationModalTransaction) {
+						void deleteTransaction(deleteConfirmationModalTransaction);
+					}
+				}}
+				class="px-4 py-2 rounded-md text-sm font-medium bg-red-500 text-white hover:bg-red-600 transition-colors duration-200"
+			>
+				Delete
+			</button>
+		</div>
+	</div>
+</Modal>
+
 <style>
     .filter-dropdown {
         position: fixed;
@@ -873,27 +924,3 @@
         scrollbar-width: none;
     }
 </style>
-
-<Modal isOpen={isDeleteConfirmationModalOpen} onClose={toggleDeleteConfirmationModal}>
-	<div class="flex flex-col p-6">
-		<div class="flex flex-col gap-4">
-			<p class="text-lg font-medium">Delete Transaction</p>
-			<p class="text-zinc-500">Are you sure you want to delete this transaction? This action cannot be undone.</p>
-		</div>
-
-		<div class="flex flex-row justify-end gap-2">
-			<button
-				onclick={toggleDeleteConfirmationModal}
-				class="px-4 py-2 rounded-md text-sm font-medium text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-900 hover:text-zinc-900 transition-colors duration-200"
-			>
-				Cancel
-			</button>
-			<button
-				onclick={() => deleteTransaction(deleteConfirmationModalTransaction)}
-				class="px-4 py-2 rounded-md text-sm font-medium bg-red-500 text-white hover:bg-red-600 transition-colors duration-200"
-			>
-				Delete
-			</button>
-		</div>
-	</div>
-</Modal>

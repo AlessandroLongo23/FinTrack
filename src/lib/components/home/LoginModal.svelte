@@ -1,16 +1,16 @@
-<script>
+<script lang="ts">
 	import { supabase } from '$lib/supabase';
 	import { goto } from '$app/navigation';
-	
+
 	import Modal from '$lib/components/Modal.svelte';
 
-	let { isOpen, onClose, onSwitchToRegister, isInstantTransition } = $props();
+	let { isOpen, onClose, onSwitchToRegister, isInstantTransition }: { isOpen: boolean; onClose: () => void; onSwitchToRegister: () => void; isInstantTransition: boolean } = $props();
 
-	let email = $state('');
-	let password = $state('');
-	let loading = $state(false);
-	let error = $state(null);
-	let isNavigating = $state(false);
+	let email: string = $state('');
+	let password: string = $state('');
+	let loading: boolean = $state(false);
+	let error: string | null = $state(null);
+	let isNavigating: boolean = $state(false);
 
 	$effect(() => {
 		if (!isOpen) {
@@ -21,15 +21,17 @@
 		}
 	});
 
-	const handleLogin = async (event) => {
+	const handleLogin = async (event: Event) => {
 		if (isNavigating) return;
-		
+
 		event.preventDefault();
 		loading = true;
 		error = null;
 
+		if (!supabase) return;
+
 		try {
-			const { data, error: signInError } = await supabase.auth.signInWithPassword({ 
+			const { data, error: signInError } = await supabase.auth.signInWithPassword({
 				email, 
 				password 
 			});
@@ -44,8 +46,8 @@
 				await new Promise(resolve => setTimeout(resolve, 500));
 				await goto('/private/dashboard');
 			}
-		} catch (err) {
-			error = err.message;
+		} catch (err: unknown) {
+			error = (err as Error).message;
             console.error(err);
 		} finally {
 			loading = false;

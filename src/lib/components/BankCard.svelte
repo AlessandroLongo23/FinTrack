@@ -1,8 +1,13 @@
-<script>
-    let { 
-        selectedBank = $bindable(), 
-        bank 
-    } = $props();
+<script lang="ts">
+    interface Bank {
+        name: string;
+        hex_color: string;
+    }
+
+    let {
+        selectedBank = $bindable(),
+        bank
+    }: { selectedBank: Bank | null; bank: Bank } = $props();
 </script>
 
 <button

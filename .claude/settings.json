@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"c:/Coding/WebDev/InProgress/FinTrack\" && npm run check 2>&1"
+          }
+        ]
+      }
+    ]
+  }
+}

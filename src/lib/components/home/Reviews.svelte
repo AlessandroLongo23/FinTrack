@@ -1,6 +1,6 @@
-<script>
+<script lang="ts">
     import Review from '$lib/components/home/Review.svelte';
-    import { reviews } from '$lib/stores/reviews.js';
+    import { reviews } from '$lib/stores/reviews';
 </script>
 
 <section id="reviews" class="w-full py-12 md:py-24 lg:py-32 bg-zinc-100 dark:bg-zinc-925">

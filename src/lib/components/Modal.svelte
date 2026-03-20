@@ -1,14 +1,16 @@
-<script>
+<script lang="ts">
 	import { fade, fly } from 'svelte/transition';
-	
-	let { 
-		isOpen = false, 
-		onClose = () => {}, 
-		isInstantTransition = false, 
-		children 
-	} = $props();
+	import type { Snippet } from 'svelte';
 
-	const handleBackdropClick = (e) => {
+	let {
+		isOpen = false,
+		onClose = () => {},
+		isInstantTransition = false,
+		closeOnOutsideClick = true,
+		children
+	}: { isOpen?: boolean; onClose?: () => void; isInstantTransition?: boolean; closeOnOutsideClick?: boolean; children: Snippet } = $props();
+
+	const handleBackdropClick = (e: Event) => {
 		if (e.target === e.currentTarget)
 			onClose();
 	}

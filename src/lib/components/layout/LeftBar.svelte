@@ -1,6 +1,6 @@
-<script>
+<script lang="ts">
     import * as ls from 'lucide-svelte';
-    import { isHovering, widgetStyle } from '$lib/stores/appearance.js';
+    import { isHovering, widgetStyle } from '$lib/stores/appearance';
 
     import NavigationButton from '$lib/components/layout/NavigationButton.svelte';
 

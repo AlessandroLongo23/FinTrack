@@ -1,22 +1,27 @@
-<script>
-	import { deleteTransaction, updateTransaction } from '$lib/utils/transactions.svelte.js';
+<script lang="ts">
+	import { deleteTransaction, updateTransaction } from '$lib/utils/transactions.svelte';
 	import { Trash2, Triangle, X, SquarePen, ArrowRightLeft } from 'lucide-svelte';
-    import { activeAccount, accounts } from '$lib/stores/accounts.js';
-	import { formatAmount } from '$lib/utils/format.svelte.js';
-	import { categories } from '$lib/stores/categories.js';
-	import { currencies } from '$lib/stores/currency.js';
+    import { activeAccount, accounts } from '$lib/stores/accounts';
+	import { formatAmount } from '$lib/utils/format.svelte';
+	import { categories } from '$lib/stores/categories';
+	import { currencySymbolsMap } from '$lib/stores/currency';
+	import { Currency } from '$lib/types';
 
 	import Modal from '$lib/components/Modal.svelte';
 
-	let { transaction } = $props();
+	import type { Transaction } from '$lib/types';
 
-	let isDeleteConfirmationModalOpen = $state(false);
-	let isEditModalOpen = $state(false);
-	let editedTransaction = $state(null);
-	let category_name = $state($categories.find(c => c.id === transaction.category_id)?.name);
-	let subcategory_name = $state($categories.find(c => c.id === transaction.category_id)?.subcategory_name);
-	let originalAccountId = $state(null);
-	let showAccountChangeWarning = $state(false);
+	type EditedTransaction = Omit<Transaction, 'amount'> & { amount: number | string; originalAccountId?: string };
+
+	let { transaction }: { transaction: Transaction } = $props();
+
+	let isDeleteConfirmationModalOpen: boolean = $state(false);
+	let isEditModalOpen: boolean = $state(false);
+	let editedTransaction: EditedTransaction = $state({ ...transaction });
+	let category_name: string | undefined = $state($categories.find(c => c.id === transaction.category_id)?.name);
+	let subcategory_name: string | undefined = $state($categories.find(c => c.id === transaction.category_id)?.subcategory_name);
+	let originalAccountId: string | undefined = $state(undefined);
+	let showAccountChangeWarning: boolean = $state(false);
 	let isAllAccountsView = $derived($activeAccount === null);
 	let accountName = $derived.by(() => {
 		if (!isAllAccountsView) return null;
@@ -31,7 +36,7 @@
 	const toggleEditModal = () => {
 		isEditModalOpen = !isEditModalOpen;
 		if (isEditModalOpen) {
-			editedTransaction = JSON.parse(JSON.stringify(transaction));
+			editedTransaction = JSON.parse(JSON.stringify(transaction)) as EditedTransaction;
 			originalAccountId = editedTransaction.account_id;
 			showAccountChangeWarning = false;
 		}
@@ -41,8 +46,8 @@
 		isDeleteConfirmationModalOpen = !isDeleteConfirmationModalOpen;
 	}
 
-	const formatAmountInput = (e) => {
-		let value = e.target.value;
+	const formatAmountInput = (e: Event) => {
+		let value = (e.target as HTMLInputElement).value;
 		value = value.replace(/[^\d.,]/g, '');
 		value = value.replace(',', '.');
 
@@ -58,28 +63,27 @@
 		editedTransaction.amount = value;
 	}
 
-	const handleSubmit = (e) => {
+	const handleSubmit = (e: Event) => {
 		e.preventDefault();
-		
-		const accountChanged = originalAccountId !== editedTransaction.account_id;
-		
-		if (accountChanged) {
-			editedTransaction.originalAccountId = originalAccountId;
+
+		const submitData = {
+			...editedTransaction,
+			amount: Number(editedTransaction.amount)
+		};
+
+		if (originalAccountId !== submitData.account_id) {
+			submitData.originalAccountId = originalAccountId;
 		}
-		
-		updateTransaction(editedTransaction);
+
+		updateTransaction(submitData);
 		isEditModalOpen = false;
 	}
 
 	const handleAccountChange = () => {
-		if (originalAccountId !== editedTransaction.account_id) {
-			showAccountChangeWarning = true;
-		} else {
-			showAccountChangeWarning = false;
-		}
+		showAccountChangeWarning = originalAccountId !== editedTransaction.account_id;
 	}
 
-	const formatDateForInput = (date) => {
+	const formatDateForInput = (date: string | null): string => {
 		if (!date) return '';
 		const d = new Date(date);
 		return d.toISOString().split('T')[0];
@@ -110,7 +114,7 @@
 
 	<div class="flex flex-row items-center gap-4">
 		<p class="text-sm font-medium {transaction.income ? 'text-green-500' : 'text-red-500'}">
-			{transaction.income ? '+' : '-'}{@html formatAmount(transaction.amount, currencies[$accounts.find(a => a.id === transaction.account_id).currency])}
+			{transaction.income ? '+' : '-'}{@html formatAmount(transaction.amount, currencySymbolsMap[$accounts.find(a => a.id === transaction.account_id)!.currency as Currency])}
 		</p>
 
 		<button 
@@ -205,7 +209,7 @@
 						required
 						class="w-full px-3 py-2 text-right bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
 					/>
-					<p class="ms-2 font-medium">{currencies[$accounts.find(a => a.id === editedTransaction.account_id).currency]}</p>
+					<p class="ms-2 font-medium">{currencySymbolsMap[$accounts.find(a => a.id === editedTransaction.account_id)!.currency as Currency]}</p>
 				</div>
 			</div>
 		</div>
@@ -216,7 +220,7 @@
 				type="date" 
 				id="date"
 				value={formatDateForInput(editedTransaction.date)}
-				oninput={(e) => editedTransaction.date = e.target.value}
+				oninput={(e) => editedTransaction.date = (e.target as HTMLInputElement).value}
 				required
 				class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
 			/>
@@ -234,7 +238,7 @@
 				class="w-full px-3 py-2 bg-background border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-input"
 			>
 				{#each $accounts as account}
-					<option value={account.id}>{account.name} ({currencies[account.currency]})</option>
+					<option value={account.id}>{account.name} ({currencySymbolsMap[account.currency as Currency]})</option>
 				{/each}
 			</select>
 			

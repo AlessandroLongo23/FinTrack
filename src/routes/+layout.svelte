@@ -1,10 +1,11 @@
-<script>
+<script lang="ts">
 	import '../styles/style.css';
 	import '../app.css';
 
 	import ThemeProvider from '$lib/components/ThemeProvider.svelte';
-	
-	let { children } = $props();
+	import type { Snippet } from 'svelte';
+
+	let { children }: { children: Snippet } = $props();
 </script>
 
 <ThemeProvider>

@@ -1,26 +1,27 @@
-<script>
-    import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance.js';
-    import { groupTransactionsByCategory } from '$lib/utils.svelte.js';
-    import { transactions } from '$lib/stores/transactions.js';
-    import { activeAccount } from '$lib/stores/accounts.js';
-    import { currencies } from '$lib/stores/currency.js';
-    import { themeStore } from '$lib/stores/theme.js';
+<script lang="ts">
+    import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance';
+    import { groupTransactionsByCategory } from '$lib/utils.svelte';
+    import { transactions } from '$lib/stores/transactions';
+    import { activeAccount } from '$lib/stores/accounts';
+    import { currencySymbolsMap } from '$lib/stores/currency';
+    import { Currency } from '$lib/types';
+    import { themeStore } from '$lib/stores/theme';
     import { ChartPie, Triangle } from 'lucide-svelte';
     import { Chart } from 'chart.js/auto';
     import { createEventDispatcher } from 'svelte';
-    
+
     import ChartTooltip from '$lib/components/ChartTooltip.svelte';
 
-    const { pieSide } = $props();
+    const { pieSide }: { pieSide: string } = $props();
     const dispatch = createEventDispatcher();
 
-    let canvas = $state(null);
-    let chart;
+    let canvas: HTMLCanvasElement | null = $state(null);
+    let chart: Chart | undefined;
 
-    let views = ['income', 'expense'];
-    let viewIndex = $state(1);
+    let views: string[] = ['income', 'expense'];
+    let viewIndex: number = $state(1);
     let transactionGroups = $derived(groupTransactionsByCategory($transactions));
-    let selectedCategoryIndex = $state(null);
+    let selectedCategoryIndex: number | null = $state(null);
 
     let pieData = $derived.by(() => {
         return views.map(view => {
@@ -34,11 +35,11 @@
 
     let currentData = $derived(pieData[viewIndex]);
 
-    let tooltipVisible = $state(false);
+    let tooltipVisible: boolean = $state(false);
     let tooltipData = $state({
         title: '',
         value: 0,
-        percentage: 0,
+        percentage: '' as string | number,
         color: '',
         x: 0,
         y: 0
@@ -56,8 +57,10 @@
     });
 
     const renderChart = () => {
+        if (!canvas) return;
         const ctx = canvas.getContext('2d');
-        
+        if (!ctx) return;
+
         if (chart) {
             chart.destroy();
         }
@@ -228,7 +231,7 @@
                             <div class="flex flex-col gap-2 p-3">
                                 <div class="flex items-center justify-between gap-4">
                                     <p class="text-sm text-zinc-500">Amount</p>
-                                    <p class="text-sm font-medium text-zinc-900 dark:text-zinc-50">{tooltipData.value.toLocaleString()} {currencies[$activeAccount ? $activeAccount.currency : 'EUR']}</p>
+                                    <p class="text-sm font-medium text-zinc-900 dark:text-zinc-50">{tooltipData.value.toLocaleString()} {currencySymbolsMap[$activeAccount ? $activeAccount.currency as Currency : Currency.EUR]}</p>
                                 </div>
                                 <div class="flex items-center justify-between gap-4">
                                     <p class="text-sm text-zinc-500">Percentage</p>

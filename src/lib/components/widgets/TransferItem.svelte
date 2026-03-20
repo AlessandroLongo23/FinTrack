@@ -1,15 +1,18 @@
-<script>
-    import { deleteTransaction, updateTransaction } from '$lib/utils/transactions.svelte.js';
+<script lang="ts">
+    import { deleteTransaction, updateTransaction } from '$lib/utils/transactions.svelte';
     import { Trash2, X, ArrowRightLeft, ArrowRight } from 'lucide-svelte';
-    import { activeAccount, accounts } from '$lib/stores/accounts.js';
-    import { formatAmount } from '$lib/utils/format.svelte.js';
-    import { currencies } from '$lib/stores/currency.js';
+    import { activeAccount, accounts } from '$lib/stores/accounts';
+    import { formatAmount } from '$lib/utils/format.svelte';
+    import { currencySymbolsMap } from '$lib/stores/currency';
+    import { Currency } from '$lib/types';
     import { fade } from 'svelte/transition';
     import { onMount } from 'svelte';
 
     import Modal from '$lib/components/Modal.svelte';
 
-    let { transaction } = $props();
+    import type { Transaction } from '$lib/types';
+
+    let { transaction }: { transaction: Transaction } = $props();
 
     let isDeleteConfirmationModalOpen = $state(false);
     let isAllAccountsView = $derived($activeAccount === null);
@@ -88,7 +91,7 @@
 
         <div class="flex flex-row items-center gap-3">
             <p class="text-sm font-medium {transaction.income ? 'text-green-500' : 'text-red-500'}">
-                {transaction.income ? '+' : '-'}{@html formatAmount(transaction.amount, currencies[currency])}
+                {transaction.income ? '+' : '-'}{@html formatAmount(transaction.amount, currencySymbolsMap[currency as Currency])}
             </p>
 
             <button 
@@ -104,7 +107,7 @@
     <div class="flex flex-row items-center justify-between px-4 py-3 bg-zinc-50 dark:bg-zinc-800/50 rounded-lg">
         <!-- Source account -->
         <div class="flex flex-col items-start">
-            <p class="text-xs text-zinc-500 mb-1">From {sourceAccount.currency}</p>
+            <p class="text-xs text-zinc-500 mb-1">From {sourceAccount?.currency}</p>
             <div class="flex flex-row items-center gap-1.5">
                 <div class="size-2 rounded-full" style="background-color: {sourceAccount?.hex_color || '#6366f1'};"></div>
                 <p class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{sourceAccount?.name || 'Unknown Account'}</p>
@@ -118,7 +121,7 @@
         
         <!-- Destination account -->
         <div class="flex flex-col items-end">
-            <p class="text-xs text-zinc-500 mb-1">To {destinationAccount.currency}</p>
+            <p class="text-xs text-zinc-500 mb-1">To {destinationAccount?.currency}</p>
             <div class="flex flex-row items-center gap-1.5">
                 <div class="size-2 rounded-full" style="background-color: {destinationAccount?.hex_color || '#6366f1'};"></div>
                 <p class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{destinationAccount?.name || 'Unknown Account'}</p>

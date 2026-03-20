@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
 	import Budgeting from '$lib/components/home/Budgeting.svelte';
 	import Features from '$lib/components/home/Features.svelte';
 	import Reviews from '$lib/components/home/Reviews.svelte';

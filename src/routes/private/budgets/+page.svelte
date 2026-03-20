@@ -1,9 +1,15 @@
-<script>
+<script lang="ts">
     import BudgetList from '$lib/components/widgets/BudgetList.svelte';
     import TotalWorth from '$lib/components/widgets/TotalWorth.svelte';
     import AccountList from '$lib/components/widgets/AccountList.svelte';
 
-    let { data } = $props();
+    import type { User } from '$lib/types';
+
+    interface PageData {
+        user: User | null;
+    }
+
+    let { data }: { data: PageData } = $props();
 </script>
 
 <div class="flex flex-row w-full h-[calc(100vh-5.25rem)] p-4">
@@ -19,7 +25,7 @@
 
     <div class="flex flex-col w-1/2 h-full">
         <div class="w-full h-1/2 p-4">
-            <BudgetList user={data.user}/>
+            <BudgetList />
         </div>
     </div>
 </div>

@@ -1,6 +1,6 @@
-<script>
+<script lang="ts">
     import Card from '$lib/components/home/Card.svelte';
-    import { budgetingCards, investingCards } from '$lib/stores/cards.js';
+    import { budgetingCards, investingCards } from '$lib/stores/cards';
 </script>
 
 <section id="budgeting" class="w-full flex flex-col py-12 md:py-24 lg:py-32 gap-12 bg-zinc-50 dark:bg-zinc-950">

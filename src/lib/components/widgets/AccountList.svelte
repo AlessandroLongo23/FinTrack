@@ -1,30 +1,29 @@
-<script>
-    import { widgetTitleStyle, widgetStyle, colors } from '$lib/stores/appearance.js';
-    import { addAccount, reorderAccounts } from '$lib/utils/accounts.svelte.js';
+<script lang="ts">
+    import { widgetTitleStyle, widgetStyle, colors } from '$lib/stores/appearance';
+    import { addAccount, reorderAccounts } from '$lib/utils/accounts.svelte';
     import { Plus, X, CreditCard } from 'lucide-svelte';
-    import { accounts } from '$lib/stores/accounts.js';
+    import { accounts } from '$lib/stores/accounts';
+    import { Currency } from '$lib/types';
+    import type { Account as AccountType, User } from '$lib/types';
     import { dndzone } from 'svelte-dnd-action';
-    
+
     import ColorPicker from '$lib/components/ColorPicker.svelte';
     import Account from '$lib/components/widgets/Account.svelte';
     import Modal from '$lib/components/Modal.svelte';
 
-    let { user, shared = false } = $props();
-    
-    let items = $state([]);
+    let { user, shared = false }: { user: User | null; shared?: boolean } = $props();
+
+    let items: AccountType[] = $state([]);
 
     $effect(() => {
-        items = $accounts.map(account => ({
-            id: account.id,
-            ...account
-        }));
+        items = $accounts.map(account => ({ ...account }));
     });
 
-    const handleDndConsider = (e) => {
+    const handleDndConsider = (e: CustomEvent<{ items: AccountType[] }>) => {
         items = e.detail.items;
     }
 
-    const handleDndFinalize = (e) => {
+    const handleDndFinalize = (e: CustomEvent<{ items: AccountType[] }>) => {
         items = e.detail.items;
         reorderAccounts(items);
     }
@@ -35,7 +34,7 @@
         name: '',
         type: '',
         hex_color: colors[0].hex,
-        currency: 'EUR'
+        currency: Currency.EUR
     });
 
     const toggleModal = () => {
@@ -46,18 +45,19 @@
         isModalOpen = false;
     }
 
-    const handleColorSelect = (hex_color) => {
+    const handleColorSelect = (hex_color: string) => {
         newAccount.hex_color = hex_color;
     }
 
     const handleProceed = async () => {
+        if (!user) return;
         await addAccount(newAccount, user);
 
         newAccount = {
             name: '',
             type: '',
             hex_color: colors[0].hex,
-            currency: 'EUR',
+            currency: Currency.EUR,
 
         };
 

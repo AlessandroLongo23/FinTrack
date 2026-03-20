@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
     import { page } from '$app/stores';
     import { goto } from '$app/navigation';
     
@@ -7,6 +7,7 @@
     let confirmationUrl = $derived($page.url.searchParams.get('confirmation_url'));
     
     const handleConfirmation = async () => {
+        if (!confirmationUrl) return;
         try {
             loading = true;
             const response = await fetch(confirmationUrl, {

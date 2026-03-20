@@ -1,26 +1,31 @@
-<script>
+<script lang="ts">
     import { Landmark, TabletSmartphone, EllipsisVertical, X, SquarePen } from 'lucide-svelte';
-    import { activeAccount, accounts } from '$lib/stores/accounts.js';
-    import { switchActiveAccountData } from '$lib/stores/accountData.js';
-    import { editAccount, deleteAccount } from '$lib/utils/accounts.svelte.js';
-    import { currencies } from '$lib/stores/currency.js';
-    import { formatAmount } from '$lib/utils/format.svelte.js';
+    import { activeAccount, accounts } from '$lib/stores/accounts';
+    import { switchActiveAccountData } from '$lib/stores/accountData';
+    import { editAccount, deleteAccount } from '$lib/utils/accounts.svelte';
+    import { currencySymbolsMap } from '$lib/stores/currency';
+    import { formatAmount } from '$lib/utils/format.svelte';
+    import type { Account, Currency } from '$lib/types';
 
     import ColorPicker from '$lib/components/ColorPicker.svelte';
     import Modal from '$lib/components/Modal.svelte';
 
-    let { account } = $props();
+    let { account }: { account: Account } = $props();
     
     let currentAccount = $state(account);
-    let editableAccount = $state({
+    let editableAccount: Account = $state({
+        id: account.id,
+        user_id: account.user_id,
         name: account.name,
         type: account.type,
+        balance: account.balance,
+        order: account.order,
+        created_at: account.created_at,
         hex_color: account.hex_color,
         currency: account.currency
     });
 
-    let isModalOpen = $state(false);
-    let isAllAccountsView = $derived($activeAccount === null);
+    let isModalOpen: boolean = $state(false);
 
     $effect(() => {
         const unsubscribe = accounts.subscribe(currentAccounts => {
@@ -29,10 +34,15 @@
                 currentAccount = updatedAccount;
                 if (!isModalOpen) {
                     editableAccount = {
+                        id: updatedAccount.id,
+                        user_id: updatedAccount.user_id,
                         name: updatedAccount.name,
                         type: updatedAccount.type,
+                        balance: updatedAccount.balance,
+                        order: updatedAccount.order,
+                        created_at: updatedAccount.created_at,
                         hex_color: updatedAccount.hex_color,
-                        currency: updatedAccount.currency
+                        currency: updatedAccount.currency as Currency
                     };
                 }
             }
@@ -41,20 +51,25 @@
         return () => unsubscribe();
     });
 
-    const switchAccount = (e) => {
+    const switchAccount = (e: Event) => {
         e.stopPropagation();
         activeAccount.set(currentAccount);
         switchActiveAccountData(currentAccount.id);
     }
 
-    const openEditModal = (e) => {
+    const openEditModal = (e: Event) => {
         e.stopPropagation();
         editableAccount = {
+            id: currentAccount.id,
+            user_id: currentAccount.user_id,
             name: currentAccount.name,
             type: currentAccount.type,
             hex_color: currentAccount.hex_color,
-            currency: currentAccount.currency
-        };
+            balance: currentAccount.balance,
+            order: currentAccount.order,
+            created_at: currentAccount.created_at,
+            currency: currentAccount.currency as Currency
+        } as Account;
         isModalOpen = true;
     }
 
@@ -65,11 +80,13 @@
     const handleSave = async () => {
         const updatedAccount = {
             ...currentAccount,
+            id: editableAccount.id,
+            user_id: editableAccount.user_id,
             name: editableAccount.name,
             type: editableAccount.type,
             hex_color: editableAccount.hex_color,
             currency: editableAccount.currency,
-        };
+        } as Account;
 
         await editAccount(updatedAccount);
         closeModal();
@@ -80,7 +97,7 @@
         closeModal();
     }
 
-    const handleColorSelect = (hex_color) => {
+    const handleColorSelect = (hex_color: string) => {
         editableAccount.hex_color = hex_color;
     }
 </script>
@@ -126,8 +143,8 @@
             </div>
             
             <div class="flex flex-row items-center gap-1">
-                <p class="text-xs text-zinc-500">{currencies[currentAccount.currency]}</p>
-                <p class="text-xl font-bold dark:text-zinc-50 text-zinc-900">{@html formatAmount(account.balance, currencies[currentAccount.currency], false)}</p>
+                <p class="text-xs text-zinc-500">{currencySymbolsMap[currentAccount.currency as Currency]}</p>
+                <p class="text-xl font-bold dark:text-zinc-50 text-zinc-900">{@html formatAmount(account.balance, currentAccount.currency as Currency, false)}</p>
             </div>
         </div>
     </div>

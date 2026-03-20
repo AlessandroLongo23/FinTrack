@@ -1,7 +1,9 @@
-<script>
-    import { themeStore } from '$lib/stores/theme.js';
+<script lang="ts">
+    import { themeStore } from '$lib/stores/theme';
 
-    let { feature, index } = $props();
+    import type { FeatureCard } from '$lib/types';
+
+    let { feature, index }: { feature: FeatureCard; index: number } = $props();
 </script>
 
 <div class="flex flex-col items-center space-y-2 border-zinc-800 p-4 rounded-lg">

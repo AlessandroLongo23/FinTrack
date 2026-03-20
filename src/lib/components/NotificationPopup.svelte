@@ -1,22 +1,24 @@
-<script>
+<script lang="ts">
     import { fly } from 'svelte/transition';
     import { CheckCircle, Info, AlertTriangle } from 'lucide-svelte';
 
-    let { 
-        message = '',
-        type = 'info', // 'info', 'success', 'error'
-        duration = 3000,
-        position = 'top-right' // 'top-right', 'top-center', 'bottom-right', etc.
-    } = $props();
+    import type { NotificationType } from '$lib/types';
 
-    const positions = {
+    let {
+        message = '',
+        type = 'info',
+        duration = 3000,
+        position = 'top-right'
+    }: { message?: string; type?: NotificationType; duration?: number; position?: string } = $props();
+
+    const positions: Record<string, string> = {
         'top-right': 'top-4 right-4',
         'top-center': 'top-4 left-1/2 -translate-x-1/2',
         'bottom-right': 'bottom-4 right-4',
         'center': 'top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2'
     };
 
-    const types = {
+    const types: Record<string, string> = {
         info: 'bg-blue-100 border-blue-500 text-blue-700',
         success: 'bg-green-100 border-green-500 text-green-700',
         error: 'bg-red-100 border-red-500 text-red-700'

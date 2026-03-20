@@ -1,21 +1,24 @@
-<script>
-	import { updateBudget, deleteBudget } from '$lib/utils/budgets.svelte.js';
+<script lang="ts">
+	import { updateBudget, deleteBudget } from '$lib/utils/budgets.svelte';
 	import { EllipsisVertical, X, SquarePen } from 'lucide-svelte';
-	import { transactions } from '$lib/stores/transactions.js';
-    import { activeAccount } from '$lib/stores/accounts.js';
-    import { currencies } from '$lib/stores/currency.js';
-    import { budgets } from '$lib/stores/budgets.js';
+	import { transactions } from '$lib/stores/transactions';
+    import { activeAccount } from '$lib/stores/accounts';
+    import { currencySymbolsMap } from '$lib/stores/currency';
+    import { budgets } from '$lib/stores/budgets';
 
 	import ProgressBar from '$lib/components/widgets/ProgressBar.svelte';
 	import ColorPicker from '$lib/components/ColorPicker.svelte';
 	import Pie from '$lib/components/widgets/Pie.svelte';
 	import Modal from '$lib/components/Modal.svelte';
 
-	let { budget } = $props();
-	
-	let updatedBudget = $state({
+	import { Currency } from '$lib/types';
+	import type { Budget as BudgetType, Transaction } from '$lib/types';
+
+	let { budget }: { budget: BudgetType } = $props();
+
+	let updatedBudget: BudgetType = $state({
         ...budget,
-        hex_color: budget.hex_color || colors[0].hex
+        hex_color: budget.hex_color || '#6366f1'
     });
 
 	$effect(() => {
@@ -29,20 +32,20 @@
 		return () => unsubscribe();
 	});
 
-	let transactionsInRange = $state([]);
-	let isModalOpen = $state(false);
-	let isExpanded = $state(false);
+	let transactionsInRange: Transaction[] = $state([]);
+	let isModalOpen: boolean = $state(false);
+	let isExpanded: boolean = $state(false);
 
 	let spent = $derived(transactionsInRange.reduce((total, t) => {
 		if (!t.income)
-			return total + Math.abs(parseFloat(t.amount))
+			return total + Math.abs(parseFloat(String(t.amount)))
 
 		return total
     }, 0))
 
-	$effect(async() => {
-		transactionsInRange = $transactions.filter(t => 
-			new Date(t.date) >= new Date(updatedBudget.startDate) && 
+	$effect(() => {
+		transactionsInRange = $transactions.filter(t =>
+			new Date(t.date) >= new Date(updatedBudget.startDate) &&
 			new Date(t.date) <= new Date(updatedBudget.endDate)
 		);
 	});
@@ -55,17 +58,17 @@
         isModalOpen = false;
     }
 
-	const editBudget = (e) => {
+	const editBudget = (e: Event) => {
         e.stopPropagation();
 		isModalOpen = true;
 	}
 
-	const formatDateForInput = (dateString) => {
+	const formatDateForInput = (dateString: string): string => {
 		const date = new Date(dateString);
 		return date.toISOString().split('T')[0];
 	}
 
-    const handleColorSelect = (hex_color) => {
+    const handleColorSelect = (hex_color: string) => {
         updatedBudget.hex_color = hex_color;
     }
 </script>
@@ -85,9 +88,9 @@
 			</div>
 		</div>
 		<p>
-			<span class="text-sm text-zinc-900 dark:text-zinc-50">{Math.abs(updatedBudget.amount - spent).toFixed(2)} {currencies[$activeAccount.currency]}</span>
+			<span class="text-sm text-zinc-900 dark:text-zinc-50">{Math.abs(updatedBudget.amount - spent).toFixed(2)} {currencySymbolsMap[($activeAccount?.currency as Currency) ?? Currency.EUR]}</span>
 			<span class="text-sm text-zinc-500">{spent <= updatedBudget.amount ? 'left ' : 'over '}</span>
-			<span class="text-sm text-zinc-500">{spent <= updatedBudget.amount ? 'of ' : ''} {updatedBudget.amount.toFixed(2)} {currencies[$activeAccount.currency]}</span>
+			<span class="text-sm text-zinc-500">{spent <= updatedBudget.amount ? 'of ' : ''} {updatedBudget.amount.toFixed(2)} {currencySymbolsMap[($activeAccount?.currency as Currency) ?? Currency.EUR]}</span>
 		</p>
 	</div>
 
@@ -130,7 +133,7 @@
                     <input 
                         type="date" 
                         value={formatDateForInput(updatedBudget.startDate)} 
-                        oninput={(e) => updatedBudget.startDate = e.target.value}
+                        oninput={(e) => updatedBudget.startDate = (e.target as HTMLInputElement).value}
                         class="text-sm border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 p-2 rounded 
                         text-zinc-900 dark:text-zinc-50 placeholder:text-zinc-500 dark:placeholder:text-zinc-400
                         focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400" 
@@ -143,7 +146,7 @@
                     <input 
                         type="date" 
                         value={formatDateForInput(updatedBudget.endDate)} 
-                        oninput={(e) => updatedBudget.endDate = e.target.value}
+                        oninput={(e) => updatedBudget.endDate = (e.target as HTMLInputElement).value}
                         class="text-sm border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 p-2 rounded 
                         text-zinc-900 dark:text-zinc-50 placeholder:text-zinc-500 dark:placeholder:text-zinc-400
                         focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400" 
@@ -164,7 +167,7 @@
                             focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400"
                             placeholder="Insert Budget Amount"
                         />
-                        <p class="text-zinc-900 dark:text-zinc-100 ms-2">{currencies[$activeAccount.currency]}</p>
+                        <p class="text-zinc-900 dark:text-zinc-100 ms-2">{currencySymbolsMap[($activeAccount?.currency as Currency) ?? Currency.EUR]}</p>
                     </div>
                 </div>
                 

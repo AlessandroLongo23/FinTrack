@@ -45,8 +45,8 @@ src/
 │   │   └── home/             # Landing page sections
 │   ├── stores/               # Reactive state (accounts, transactions, budgets, etc.)
 │   ├── utils/                # CRUD operations (Supabase calls)
-│   └── supabase.js           # Supabase client init
-└── hooks.server.js           # Auth guard — redirects /private/* if not authenticated
+│   └── supabase.ts           # Supabase client init
+└── hooks.server.ts           # Auth guard — redirects /private/* if not authenticated
 ```
 
 ---
@@ -58,12 +58,12 @@ src/
 2. Add a nav entry in `src/lib/components/layout/LeftBar.svelte`
 
 **Stores:**
-- Use Svelte 5 runes pattern (`.svelte.js` extension)
+- Use Svelte 5 runes pattern (`.svelte.ts` extension)
 - Include a real-time Supabase subscription for any table-backed store
 - Filter by `activeAccount` where data is account-scoped
 
 **CRUD operations:**
-- Live in `src/lib/utils/` as `.svelte.js` files
+- Live in `src/lib/utils/` as `.svelte.ts` files
 - Always wrap in `try/catch`; use `notificationPopup` store for user feedback
 - Update the local store optimistically or rely on real-time subscription to reflect changes
 

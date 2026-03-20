@@ -1,10 +1,12 @@
-<script>
-    import { preferences } from "$lib/stores/preferences.js";
+<script lang="ts">
+    import { preferences } from "$lib/stores/preferences";
+
+    import type { Preference as PreferenceType } from '$lib/types';
 
     let {
-        preference = {},
+        preference = {} as PreferenceType,
         index = 0
-    } = $props();
+    }: { preference?: PreferenceType; index?: number } = $props();
 
     const togglePreference = () => {
         $preferences[index].value = !$preferences[index].value;
@@ -19,7 +21,7 @@
         </p>
     </div>
     <button
-        aria-label={`Toggle ${preference.key}`}
+        aria-label={`Toggle ${preference.title}`}
         class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out {preference.value ? 'bg-indigo-600' : 'dark:bg-zinc-800 bg-zinc-300'}"
         onclick={togglePreference}
     >

@@ -1,11 +1,11 @@
-<script>
+<script lang="ts">
     import ThemeToggle from '$lib/components/ThemeToggle.svelte';
     import LoginModal from '$lib/components/home/LoginModal.svelte';
     import RegisterModal from '$lib/components/home/RegisterModal.svelte';
 
-    let isLoginModalOpen = false;
-    let isRegisterModalOpen = false;
-    let isInstantTransition = false;
+    let isLoginModalOpen: boolean = false;
+    let isRegisterModalOpen: boolean = false;
+    let isInstantTransition: boolean = false;
 
     const openLoginModal = () => {
         isInstantTransition = false;

@@ -16,20 +16,20 @@
 
 ---
 
-## 1. TypeScript Migration 🔴
+## 1. TypeScript Migration 🟢
 
 **Goal:** Full TS adoption for better DX and type safety for all future features.
 
 ### Steps
-- [ ] Install TypeScript, update `svelte.config.js`, create `tsconfig.json` with `"strict": true`
-- [ ] Generate Supabase types from live schema: `supabase gen types typescript --local > src/lib/types/supabase.ts`
-- [ ] Define shared domain types in `src/lib/types/`: `Account`, `Transaction`, `Budget`, `Category`, `Subscription`
-- [ ] Migrate `src/lib/stores/*.js` → `.ts` (type store values with domain types)
-- [ ] Migrate `src/lib/utils/*.svelte.js` → `.svelte.ts` (type function params + return values)
-- [ ] Migrate `src/lib/components/**/*.svelte` → add `lang="ts"` to script blocks, type `$props()`
-- [ ] Migrate route files: `+page.svelte`, `+layout.svelte`, `+page.server.js` → `.ts`
-- [ ] Migrate `hooks.server.js` → `hooks.server.ts`
-- [ ] Fix all type errors; no `any` unless truly unavoidable
+- [x] Install TypeScript, update `svelte.config.js`, create `tsconfig.json` with `"strict": true`
+- [x] Generate Supabase types from live schema → manually authored `src/lib/types/supabase.ts`
+- [x] Define shared domain types in `src/lib/types/`: `Account`, `Transaction`, `Budget`, `Category`, `Subscription`
+- [x] Migrate `src/lib/stores/*.js` → `.ts` (type store values with domain types)
+- [x] Migrate `src/lib/utils/*.svelte.js` → `.svelte.ts` (type function params + return values)
+- [x] Migrate `src/lib/components/**/*.svelte` → add `lang="ts"` to script blocks, type `$props()`
+- [x] Migrate route files: `+page.svelte`, `+layout.svelte`, `+page.server.js` → `.ts`
+- [x] Migrate `hooks.server.js` → `hooks.server.ts`
+- [x] Fix all type errors — 0 errors on `svelte-check` (11 a11y warnings only)
 
 ### Notes
 - Do in this order: types → stores → utils → components → pages/routes

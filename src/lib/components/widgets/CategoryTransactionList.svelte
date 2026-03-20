@@ -1,32 +1,35 @@
-<script>
-    import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance.js';
-    import { transactions } from '$lib/stores/transactions.js';
-    import { accounts, activeAccount } from '$lib/stores/accounts.js';
-    import { formatAmount } from '$lib/utils/format.svelte.js';
-    import { currencies } from '$lib/stores/currency.js';
-    import { selectedTimeFrame } from '$lib/stores/filters.svelte.js';
+<script lang="ts">
+    import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance';
+    import { transactions } from '$lib/stores/transactions';
+    import { accounts, activeAccount } from '$lib/stores/accounts';
+    import { formatAmount } from '$lib/utils/format.svelte';
+    import { currencySymbolsMap } from '$lib/stores/currency';
+    import { Currency } from '$lib/types';
+    import { selectedTimeFrame } from '$lib/stores/filters.svelte';
     import { ListFilter, Receipt } from 'lucide-svelte';
-    import { categories } from '$lib/stores/categories.js';
+    import { categories } from '$lib/stores/categories';
 
-    let { selectedCategory } = $props();
-    
+    import type { Category } from '$lib/types';
+
+    let { selectedCategory }: { selectedCategory: Category | null } = $props();
+
     // Local date formatting function
-    function formatDate(date) {
+    function formatDate(date: Date): string {
         if (!date || isNaN(date.getTime())) {
             return 'Invalid date';
         }
-        return date.toLocaleDateString('en-US', { 
-            year: 'numeric', 
-            month: 'short', 
-            day: 'numeric' 
+        return date.toLocaleDateString('en-US', {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric'
         });
     }
-    
-    function isValidDate(date) {
+
+    function isValidDate(date: unknown): date is Date {
         return date instanceof Date && !isNaN(date.getTime());
     }
-    
-    function getTimeFrameLabel() {
+
+    function getTimeFrameLabel(): string {
         if (!$selectedTimeFrame) return '';
         
         if ($selectedTimeFrame.label) {
@@ -50,13 +53,15 @@
         return 'Selected period';
     }
     
-    let filteredTransactions = $derived(() => {
+    let filteredTransactions = $derived.by(() => {
         if (!selectedCategory) return [];
-        
+        const category = selectedCategory;
+
         // Filter by category_id
-        let filtered = $transactions.filter(transaction => 
+        let filtered = $transactions.filter(transaction =>
+            transaction.category_id !== null &&
             $categories
-                .filter(c => c.name === selectedCategory.name)
+                .filter(c => c.name === category.name)
                 .map(c => c.id)
                 .includes(transaction.category_id)
         );
@@ -126,7 +131,7 @@
         });
     });
     
-    function getAccountName(accountId) {
+    function getAccountName(accountId: string): string {
         const foundAccount = $accounts?.find(account => account.id === accountId);
         return foundAccount ? foundAccount.name : '';
     }
@@ -157,12 +162,12 @@
                         <div class="flex flex-col">
                             <div class="flex items-center gap-2">
                                 <p class="text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                                    {transaction.description}
+                                    {transaction.title}
                                 </p>
                                 
                                 {#if $activeAccount === null}
                                     <span class="text-xs px-2 py-0.5 bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 rounded-full">
-                                        {getAccountName(transaction.accountId)}
+                                        {getAccountName(transaction.account_id)}
                                     </span>
                                 {/if}
                             </div>
@@ -173,7 +178,7 @@
                         </div>
                         
                         <p class="text-sm font-medium {transaction.amount < 0 ? 'text-red-600 dark:text-red-500' : 'text-green-600 dark:text-green-500'}">
-                            {@html formatAmount(transaction.amount, currencies[$accounts.find(a => a.id === transaction.account_id).currency])}
+                            {@html formatAmount(transaction.amount, currencySymbolsMap[$accounts.find(a => a.id === transaction.account_id)!.currency as Currency])}
                         </p>
                     </div>
                 {/each}

@@ -1,10 +1,12 @@
-<script>
-    import { themeStore } from '$lib/stores/theme.js';
+<script lang="ts">
+    import { themeStore } from '$lib/stores/theme';
     import { BadgeCheck } from 'lucide-svelte';
 
-    let { review } = $props();
+    import type { Review as ReviewType } from '$lib/types';
 
-    function getStars(rating) {
+    let { review }: { review: ReviewType } = $props();
+
+    function getStars(rating: number): string {
         return '★'.repeat(rating) + '☆'.repeat(5 - rating);
     }
 </script>

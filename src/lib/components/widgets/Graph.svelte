@@ -1,18 +1,24 @@
-<script>
-    import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance.js';
-    import { graphState } from '$lib/stores/graphState.svelte.js';
+<script lang="ts">
+    import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance';
+    import { graphState } from '$lib/stores/graphState.svelte';
+    import { GraphInterval, type SelectedTimeFrame } from '$lib/types';
     import { Wallet } from 'lucide-svelte';
     import { createEventDispatcher } from 'svelte';
 
     import SpendingGraph from './SpendingGraph.svelte';
     import BalanceGraph from './BalanceGraph.svelte';
 
-    let { user } = $props();
-    const dispatch = createEventDispatcher();
+    const dispatch = createEventDispatcher<{ timeFrameSelected: SelectedTimeFrame | null }>();
 
-    function handleTimeFrameSelected(event) {
+    function handleTimeFrameSelected(event: CustomEvent<SelectedTimeFrame | null>): void {
         dispatch('timeFrameSelected', event.detail);
     }
+
+    const graphIntervals: readonly GraphInterval[] = [
+        GraphInterval.Daily,
+        GraphInterval.Weekly,
+        GraphInterval.Monthly,
+    ];
 </script>
 
 <div class="flex flex-col h-full transition-all duration-500 ease-in-out {widgetStyle}">
@@ -53,9 +59,9 @@
             </div>
 
             <div class="flex flex-row items-center gap-2">
-                {#each ['Daily', 'Weekly', 'Monthly'] as interval}
+                {#each graphIntervals as interval}
                     <button
-                        onclick={() => graphState.selectedInterval = interval}
+                        onclick={() => (graphState.selectedInterval = interval)}
                         class="p-2 text-xs rounded-md cursor-pointer text-zinc-900 dark:text-zinc-100 {graphState.selectedInterval === interval ? 'bg-zinc-100 dark:bg-zinc-700' : 'bg-zinc-50 dark:bg-zinc-900'}"
                     >
                         {interval}
@@ -66,9 +72,9 @@
 
         <div class="h-full flex-1">
             {#if graphState.activeGraph === 'spending'}
-                <SpendingGraph {user} on:timeFrameSelected={handleTimeFrameSelected} />
+                <SpendingGraph on:timeFrameSelected={handleTimeFrameSelected} />
             {:else}
-                <BalanceGraph {user} on:timeFrameSelected={handleTimeFrameSelected} />
+                <BalanceGraph on:timeFrameSelected={handleTimeFrameSelected} />
             {/if}
         </div>
     </div>

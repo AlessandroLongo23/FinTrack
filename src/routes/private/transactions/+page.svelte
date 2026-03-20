@@ -1,9 +1,15 @@
-<script>
+<script lang="ts">
     import BigTransactionList from '$lib/components/widgets/BigTransactionList.svelte';
     import AccountList from '$lib/components/widgets/AccountList.svelte';
     import TotalWorth from '$lib/components/widgets/TotalWorth.svelte';
 
-    let { data } = $props();
+    import type { User } from '$lib/types';
+
+    interface PageData {
+        user: User | null;
+    }
+
+    let { data }: { data: PageData } = $props();
 </script>
 
 <div class="flex flex-row w-full h-[calc(100vh-5.25rem)] p-4">
@@ -18,6 +24,6 @@
     </div>
 
     <div class="w-3/4 p-4">
-        <BigTransactionList user={data.user} expanded={true}/>
+        <BigTransactionList />
     </div>
 </div>

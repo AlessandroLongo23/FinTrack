@@ -1,5 +1,5 @@
-<script>
-	import { themeStore } from '$lib/stores/theme.js';
+<script lang="ts">
+	import { themeStore } from '$lib/stores/theme';
     import LoginModal from '$lib/components/home/LoginModal.svelte';
 	import RegisterModal from '$lib/components/home/RegisterModal.svelte';
 

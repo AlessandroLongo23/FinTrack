@@ -1,16 +1,19 @@
-<script>
-    import { formatDate, formatTime } from '$lib/utils/date.svelte.js';
+<script lang="ts">
+    import { formatDate, formatTime } from '$lib/utils/date.svelte';
     import { page } from '$app/stores';
     import { onDestroy } from 'svelte';
 
     import ActivityModal from "$lib/components/ActivityModal.svelte";
     import ThemeToggle from "$lib/components/ThemeToggle.svelte";
 
-    let { user } = $props();
+    import type { User } from '$lib/types';
+
+    let { user }: { user: User | null } = $props();
 
     let now = $state(new Date());
     let currentTime = $derived(formatTime(now));
-    let title = $derived($page.url.pathname.split('/').pop().charAt(0).toUpperCase() + $page.url.pathname.split('/').pop().slice(1));
+    let _pageName = $derived($page.url.pathname.split('/').pop() ?? '');
+    let title = $derived(_pageName.charAt(0).toUpperCase() + _pageName.slice(1));
     
     const interval = setInterval(() => {
         now = new Date();
@@ -29,7 +32,7 @@
 
     <div class="flex flex-row items-center gap-4">
         <ThemeToggle />
-        <ActivityModal user={user} />
+        <ActivityModal />
         
         <div class="size-10 rounded-full bg-zinc-200 dark:bg-zinc-800 flex items-center justify-center">
             <p class="font-medium">{user?.email?.charAt(0).toUpperCase()}</p>

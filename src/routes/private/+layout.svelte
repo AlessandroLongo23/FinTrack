@@ -1,19 +1,26 @@
-<script>
-    import { loadAllTransactions, loadAllBudgets, loadAllCategories } from '$lib/stores/accountData.js';
-    import { initializeAccounts } from '$lib/utils/accounts.svelte.js';
-    import { accounts } from '$lib/stores/accounts.js';
+<script lang="ts">
+    import { loadAllTransactions, loadAllBudgets, loadAllCategories } from '$lib/stores/accountData';
+    import { initializeAccounts } from '$lib/utils/accounts.svelte';
+    import { accounts } from '$lib/stores/accounts';
     import { onMount } from 'svelte';
 
     import NotificationPopupContainer from '$lib/components/NotificationPopupContainer.svelte';
     import LeftBar from '$lib/components/layout/LeftBar.svelte';
     import Header from '$lib/components/layout/Header.svelte';
 
-	let { children, data } = $props();
+	import type { Snippet } from 'svelte';
+	import type { User } from '$lib/types';
+
+	interface PageData {
+		user: User | null;
+	}
+
+	let { children, data }: { children: Snippet; data: PageData } = $props();
 
     let hasLoaded = $state(false);
 
     onMount(async () => {
-        await initializeAccounts(data.user);
+        if (data.user) await initializeAccounts(data.user);
 
         await Promise.all([
             loadAllTransactions($accounts),

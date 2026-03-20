@@ -1,7 +1,7 @@
-<script>
-    import { monthNames } from '$lib/data.svelte.js'
+<script lang="ts">
+    import { monthNames } from '$lib/data.svelte'
 
-    let { spent, max, start, end } = $props();
+    let { spent, max, start, end }: { spent: number; max: number; start: string; end: string } = $props();
 
     let startMonth = $derived(monthNames[new Date(start).getMonth()].abbr);
     let startDay = $derived(new Date(start).getDate());

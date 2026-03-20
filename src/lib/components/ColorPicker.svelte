@@ -1,17 +1,17 @@
-<script>
+<script lang="ts">
     import { fade, scale } from 'svelte/transition';
     import { quintOut } from 'svelte/easing';
-    import { colors } from '$lib/stores/appearance.js';
+    import { colors } from '$lib/stores/appearance';
 
-    let { selectedColor, onColorSelect } = $props();
+    let { selectedColor, onColorSelect }: { selectedColor: string; onColorSelect: (color: string) => void } = $props();
 
-    let isOpen = $state(false);
+    let isOpen: boolean = $state(false);
 
     const togglePicker = () => {
         isOpen = !isOpen;
     }
 
-    const selectColor = (hex_color) => {
+    const selectColor = (hex_color: string) => {
         onColorSelect(hex_color);
         isOpen = false;
     }

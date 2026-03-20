@@ -1,10 +1,10 @@
-<script>
+<script lang="ts">
     import { Search, X } from 'lucide-svelte';
-    import { searchStore } from '$lib/stores/search.svelte.js';
+    import { searchStore } from '$lib/stores/search.svelte';
     
-    let inputRef;
-    
-    const handleKeyDown = (e) => {
+    let inputRef: HTMLInputElement | undefined;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
         if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
             e.preventDefault();
             searchStore.toggleActive();
@@ -39,7 +39,7 @@
                placeholder:text-zinc-400
                outline-none transition-all duration-200"
         value={searchStore.query}
-        oninput={(e) => searchStore.setQuery(e.target.value)}
+        oninput={(e) => searchStore.setQuery((e.target as HTMLInputElement).value)}
         onfocus={() => searchStore.isActive = true}
         onblur={() => !searchStore.query && (searchStore.isActive = false)}
     />

@@ -1,29 +1,74 @@
-<script>
-    import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance.js';
-    import { transactions } from '$lib/stores/transactions.js';
+<script lang="ts">
+    import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance';
+    import { transactions } from '$lib/stores/transactions';
     import { ChevronLeft, ChevronRight, List, Clock } from 'lucide-svelte';
-    import { activeAccount } from '$lib/stores/accounts.js';
-    import { currencies } from '$lib/stores/currency.js';
-    import { monthNames, weekDays } from '$lib/data.svelte.js';
-    import { formatAmount } from '$lib/utils/format.svelte.js';
-    import { searchStore } from '$lib/stores/search.svelte.js';
-    import { divideByDate } from '$lib/utils.svelte.js';
-    import { selectedTimeFrame } from '$lib/stores/filters.svelte.js';
+    import { activeAccount } from '$lib/stores/accounts';
+    import { currencySymbolsMap } from '$lib/stores/currency';
+    import { monthNames, weekDays } from '$lib/data.svelte';
+    import { formatAmount } from '$lib/utils/format.svelte';
+    import { searchStore } from '$lib/stores/search.svelte';
+    import { divideByDate } from '$lib/utils.svelte';
+    import { selectedTimeFrame } from '$lib/stores/filters.svelte';
     import { onMount } from 'svelte';
-    
+    import { Currency, type DateGroupedTransactions } from '$lib/types';
+
     import TransactionItem from '$lib/components/widgets/TransactionItem.svelte';
     import TransferItem from '$lib/components/widgets/TransferItem.svelte';
     import Searchbar from '$lib/components/widgets/Searchbar.svelte';
 
-    let processedTransactions = $state({});
-    let timeFilteredTransactions = $state({});
-    
-    let isLoaded = $state(false);
-    let yearIndex = $state(0);
-    let monthIndex = $state(0);
+    let processedTransactions: DateGroupedTransactions = $state({});
+    let timeFilteredTransactions: DateGroupedTransactions = $state({});
+
+    let isLoaded: boolean = $state(false);
+    let yearIndex: number = $state(0);
+    let monthIndex: number = $state(0);
+
+    let filteredTransactions = $derived.by((): DateGroupedTransactions => {
+        const hasTimeFrame: boolean =
+            $selectedTimeFrame?.start != null && $selectedTimeFrame?.end != null;
+        const transactionsToFilter: DateGroupedTransactions = hasTimeFrame
+            ? timeFilteredTransactions
+            : processedTransactions;
+
+        if (!searchStore.query) {
+            return transactionsToFilter;
+        }
+
+        const filtered: DateGroupedTransactions = {};
+        const query: string = searchStore.query.toLowerCase();
+
+        for (const year in transactionsToFilter) {
+            filtered[year] = {};
+            for (const month in transactionsToFilter[year]) {
+                filtered[year][month] = {};
+                for (const day in transactionsToFilter[year][month]) {
+                    const matchingTransactions = transactionsToFilter[year][month][day].filter(transaction =>
+                        transaction.title?.toLowerCase().includes(query) ||
+                        transaction.category_name?.toLowerCase().includes(query) ||
+                        transaction.subcategory_name?.toLowerCase().includes(query) ||
+                        transaction.amount.toString().includes(query)
+                    );
+
+                    if (matchingTransactions.length > 0) {
+                        filtered[year][month][day] = matchingTransactions;
+                    }
+                }
+
+                if (Object.keys(filtered[year][month]).length === 0) {
+                    delete filtered[year][month];
+                }
+            }
+
+            if (Object.keys(filtered[year]).length === 0) {
+                delete filtered[year];
+            }
+        }
+
+        return filtered;
+    });
 
     let yearName = $derived(Object.keys(filteredTransactions || {}).at(yearIndex) ?? '');
-    let monthName = $derived(yearName ? Object.keys(filteredTransactions[yearName]).at(monthIndex): '');
+    let monthName = $derived(yearName ? (Object.keys(filteredTransactions[yearName]).at(monthIndex) ?? '') : '');
     let years = $derived(Object.keys(filteredTransactions || {}));
     let isFirstYear = $derived(yearIndex === 0);
     let isFirstMonth = $derived(monthIndex === 0);
@@ -60,57 +105,19 @@
     });
 
     $effect(() => {
-        if ($selectedTimeFrame && $transactions) {
-            const filteredTxs = $transactions.filter(tx => {
-                const txDate = new Date(tx.date);
-                return txDate >= $selectedTimeFrame.start && txDate <= $selectedTimeFrame.end;
+        const tf = $selectedTimeFrame;
+        if (tf?.start != null && tf?.end != null && $transactions) {
+            const start: Date = new Date(tf.start);
+            const end: Date = new Date(tf.end);
+            const filteredTxs = $transactions.filter((tx) => {
+                const txDate: Date = new Date(tx.date);
+                return txDate >= start && txDate <= end;
             });
-            
+
             timeFilteredTransactions = divideByDate(filteredTxs);
         }
     });
 
-    let filteredTransactions = $derived.by(() => {
-        // Start with either time-filtered transactions or all processed transactions
-        const transactionsToFilter = $selectedTimeFrame ? timeFilteredTransactions : processedTransactions;
-        
-        if (!searchStore.query) {
-            return transactionsToFilter;
-        }
-
-        const filtered = {};
-        const query = searchStore.query.toLowerCase();
-        
-        for (const year in transactionsToFilter) {
-            filtered[year] = {};
-            for (const month in transactionsToFilter[year]) {
-                filtered[year][month] = {};
-                for (const day in transactionsToFilter[year][month]) {
-                    const matchingTransactions = transactionsToFilter[year][month][day].filter(transaction => 
-                        transaction.title?.toLowerCase().includes(query) ||
-                        transaction.category_name?.toLowerCase().includes(query) ||
-                        transaction.subcategory_name?.toLowerCase().includes(query) ||
-                        transaction.amount.toString().includes(query)
-                    );
-                    
-                    if (matchingTransactions.length > 0) {
-                        filtered[year][month][day] = matchingTransactions;
-                    }
-                }
-
-                if (Object.keys(filtered[year][month]).length === 0) {
-                    delete filtered[year][month];
-                }
-            }
-
-            if (Object.keys(filtered[year]).length === 0) {
-                delete filtered[year];
-            }
-        }
-
-        return filtered;
-    });
-    
     const clearTimeFrameFilter = () => {
         selectedTimeFrame.set(null);
     };
@@ -174,7 +181,7 @@
                         <ChevronLeft/>
                     </button>
                     
-                    <p class="w-full font-medium text-lg text-center dark:text-zinc-50 text-zinc-900">{monthName !== '' && monthNames[monthName] ? monthNames[monthName].full : ''} {yearName}</p> 
+                    <p class="w-full font-medium text-lg text-center dark:text-zinc-50 text-zinc-900">{monthName !== '' && monthNames[Number(monthName)] ? monthNames[Number(monthName)].full : ''} {yearName}</p> 
                     
                     <button onclick={nextMonth} class="{isThereNextMonth ? '' : 'pointer-events-none opacity-0'} p-1.5 transition-all duration-100 ease-in-out dark:text-zinc-50 text-zinc-950 dark:hover:bg-zinc-900 hover:bg-zinc-200 dark:active:bg-zinc-850 active:bg-zinc-300 rounded-lg" aria-label='next month'>
                         <ChevronRight/>
@@ -184,18 +191,19 @@
                 <!-- Card View (Original) -->
                 <div class="flex flex-col gap-4">
                     {#if filteredTransactions[yearName]?.[monthName]}
-                        {#each Object.keys(filteredTransactions[yearName][monthName]).sort((a, b) => b - a) as day}
-                            {@const weekDay = weekDays[filteredTransactions[yearName][monthName][day][0].date.getDay()].abbr}
-                            {@const dateString = `${weekDay} ${day}${day == 1 ? 'st' : day == 2 ? 'nd' : day == 3 ? 'rd' : 'th'}`}
-                            {@const dayTotal = filteredTransactions[yearName][monthName][day].reduce((total, t) => {
-                                total += t.income ? parseFloat(t.amount) : -parseFloat(t.amount);
-                                return total
+                        {#each Object.keys(filteredTransactions[yearName][monthName]).sort((a, b) => Number(b) - Number(a)) as day}
+                            {@const weekDay = weekDays[new Date(filteredTransactions[yearName][monthName][day][0].date).getDay()].abbr}
+                            {@const dayNum = Number(day)}
+                            {@const dateString = `${weekDay} ${day}${dayNum === 1 ? 'st' : dayNum === 2 ? 'nd' : dayNum === 3 ? 'rd' : 'th'}`}
+                            {@const dayTotal = filteredTransactions[yearName][monthName][day].reduce((total: number, t) => {
+                                total += t.income ? t.amount : -t.amount;
+                                return total;
                             }, 0)}
 
                             <div class="flex flex-col items-start gap-2">
                                 <div class="flex flex-row justify-between items-center w-full px-2 text-xs text-zinc-500">
                                     <p>{dateString}</p>
-                                    <p>{dayTotal > 0 ? '+' : ''}{@html formatAmount(dayTotal, $activeAccount ? currencies[$activeAccount.currency] : 'EUR')}</p>
+                                    <p>{dayTotal > 0 ? '+' : ''}{@html formatAmount(dayTotal, $activeAccount ? currencySymbolsMap[$activeAccount.currency as Currency] : currencySymbolsMap[Currency.EUR])}</p>
                                 </div>
                                 
                                 <div class="flex flex-col items-start w-full gap-1">
@@ -203,7 +211,7 @@
                                         {#if transaction.category_name === 'Transfers' && (transaction.subcategory_name === 'Incoming' || transaction.subcategory_name === 'Outgoing')}
                                             <TransferItem {transaction} />
                                         {:else}
-                                            <TransactionItem {transaction} expanded={false} />
+                                            <TransactionItem {transaction} />
                                         {/if}
                                     {/each}
                                 </div>

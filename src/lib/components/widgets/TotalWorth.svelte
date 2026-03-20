@@ -1,9 +1,10 @@
-<script>
-    import { exchangeRates, fetchExchangeRates } from '$lib/stores/exchangeRates.js';
-    import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance.js';
-    import { currencies, baseCurrency } from '$lib/stores/currency.js';
-    import { formatAmount } from '$lib/utils/format.svelte.js';
-    import { accounts, activeAccount } from '$lib/stores/accounts.js';
+<script lang="ts">
+    import { exchangeRates, fetchExchangeRates } from '$lib/stores/exchangeRates';
+    import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance';
+    import { currencySymbolsMap, baseCurrency } from '$lib/stores/currency';
+    import { Currency } from '$lib/types';
+    import { formatAmount } from '$lib/utils/format.svelte';
+    import { accounts, activeAccount } from '$lib/stores/accounts';
     import { Coins } from 'lucide-svelte';
     import { onMount } from 'svelte';
 
@@ -35,12 +36,12 @@
                 return total + balance;
             }
             
-            if ($baseCurrency === 'EUR') {
+            if ($baseCurrency === Currency.EUR) {
                 const rate = $exchangeRates[account.currency];
                 return total + (balance / rate);
             }
             
-            if (account.currency === 'EUR') {
+            if (account.currency === Currency.EUR) {
                 const rate = $exchangeRates[$baseCurrency];
                 return total + (balance * rate);
             }
@@ -54,7 +55,7 @@
     const toggleAllAccounts = () => {
         if ($activeAccount) {
             // Deselect active account to show all transactions
-            activeAccount.set(null);
+            activeAccount.set(undefined);
         } else if ($accounts.length > 0) {
             // If in all accounts view, select the first account
             activeAccount.set($accounts[0]);
@@ -73,7 +74,7 @@
             bind:value={$baseCurrency}
             class="px-4 py-2 text-sm rounded-md cursor-pointer select-none bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100"
         >
-            {#each Object.keys(currencies) as currency}
+            {#each Object.keys(currencySymbolsMap) as currency}
                 <option value={currency}>{currency}</option>
             {/each}
         </select>
@@ -89,7 +90,7 @@
         <div class="flex flex-col w-full">
             <div class="flex flex-row items-center justify-between">
                 <p class="text-2xl font-bold dark:text-zinc-50 text-zinc-900">
-                    {@html formatAmount(totalWorth, currencies[$baseCurrency])}
+                    {@html formatAmount(totalWorth, currencySymbolsMap[$baseCurrency])}
                 </p>
                 
                 {#if isAllAccountsSelected}

@@ -1,22 +1,24 @@
-<script>
-    import { currencies, baseCurrency } from '$lib/stores/currency.js';
-    import { accounts, activeAccount } from '$lib/stores/accounts.js';
-    import { selectedTimeFrame } from '$lib/stores/filters.svelte.js';
-    import { graphState } from '$lib/stores/graphState.svelte.js';
-    import { exchangeRates } from '$lib/stores/exchangeRates.js';
-    import { transactions } from '$lib/stores/transactions.js';
-    import { formatAmount } from '$lib/utils/format.svelte.js';
+<script lang="ts">
+    import { baseCurrency, currencySymbolsMap } from '$lib/stores/currency';
+    import { accounts, activeAccount } from '$lib/stores/accounts';
+    import { selectedTimeFrame } from '$lib/stores/filters.svelte';
+    import { graphState } from '$lib/stores/graphState.svelte';
+    import { exchangeRates } from '$lib/stores/exchangeRates';
+    import { transactions } from '$lib/stores/transactions';
+    import { formatAmount } from '$lib/utils/format.svelte';
     import { ArrowUp, ArrowDown, Equal } from 'lucide-svelte';
-    import { monthNames } from '$lib/data.svelte.js';
+    import { monthNames } from '$lib/data.svelte';
     import { createEventDispatcher } from 'svelte';
     import { Chart } from 'chart.js/auto';
+    import { Currency, GraphInterval, type SelectedTimeFrame } from '$lib/types';
 
     import ChartTooltip from '$lib/components/ChartTooltip.svelte';
+    import type { Transaction } from '$lib/types';
 
-    const dispatch = createEventDispatcher();
+    const dispatch = createEventDispatcher<{ timeFrameSelected: SelectedTimeFrame | null }>();
 
-    let canvas;
-    let chart;
+    let canvas: HTMLCanvasElement | undefined = $state();
+    let chart: Chart | undefined;
     let tooltipVisible = $state(false);
     let tooltipData = $state({
         title: '',
@@ -27,7 +29,7 @@
         dataIndex: 0
     });
     let isAllAccountsView = $derived($activeAccount === null);
-    let selectedPointIndex = $state(null);
+    let selectedPointIndex: number | null = $state(null);
 
     $effect(() => {
         if ($transactions) {
@@ -47,83 +49,81 @@
         }
     });
 
-    const getDateKey = (date, interval) => {
-        const year = date.getFullYear();
-        const month = date.getMonth();
-        const day = date.getDate();
-        const week = Math.floor(day / 7);
+    const getDateKey = (date: Date, interval: GraphInterval): string => {
+        const year: number = date.getFullYear();
+        const month: number = date.getMonth();
+        const day: number = date.getDate();
+        const week: number = Math.floor(day / 7);
 
         switch (interval) {
-            case 'Daily':
+            case GraphInterval.Daily:
                 return `${year}-${month}-${day}`;
-            case 'Weekly':
+            case GraphInterval.Weekly:
                 return `${year}-${month}-${week}`;
-            case 'Monthly':
+            case GraphInterval.Monthly:
             default:
                 return `${year}-${month}`;
         }
     };
 
-    const formatDateLabel = (date, interval, isFull = false) => {
+    const formatDateLabel = (date: Date, interval: GraphInterval, isFull: boolean = false): string => {
         switch (interval) {
-            case 'Daily':
+            case GraphInterval.Daily:
                 return isFull ? `${date.getDate()} ${monthNames[date.getMonth()].full} ${date.getFullYear()}` : `${date.getDate()} ${monthNames[date.getMonth()].abbr}`;
-            case 'Weekly':
-                const weekNum = Math.floor(date.getDate() / 7) + 1;
+            case GraphInterval.Weekly: {
+                const weekNum: number = Math.floor(date.getDate() / 7) + 1;
                 return isFull ? `W${weekNum} ${monthNames[date.getMonth()].full} ${date.getFullYear()}` : `W${weekNum} ${monthNames[date.getMonth()].abbr}`;
-            case 'Monthly':
+            }
+            case GraphInterval.Monthly:
                 return isFull ? `${monthNames[date.getMonth()].full} ${date.getFullYear()}` : monthNames[date.getMonth()].abbr;
         }
     };
 
-    const handleTimeFrameSelection = (index) => {
+    const handleTimeFrameSelection = (index: number | null): void => {
         if (index === selectedPointIndex) {
-            // Deselect if already selected
             selectedPointIndex = null;
             selectedTimeFrame.set(null);
             dispatch('timeFrameSelected', null);
-        } else {
+        } else if (index != null) {
             selectedPointIndex = index;
-            const selectedDate = balanceData[index].date;
-            
-            // Create start and end dates based on the interval
-            let startDate, endDate;
-            if (graphState.selectedInterval === 'Daily') {
+            const selectedDate: Date = balanceData[index].date;
+
+            let startDate: Date;
+            let endDate: Date;
+            if (graphState.selectedInterval === GraphInterval.Daily) {
                 startDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate());
                 endDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate(), 23, 59, 59);
-            } else if (graphState.selectedInterval === 'Weekly') {
-                const weekStart = selectedDate.getDate() - selectedDate.getDay();
+            } else if (graphState.selectedInterval === GraphInterval.Weekly) {
+                const weekStart: number = selectedDate.getDate() - selectedDate.getDay();
                 startDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), weekStart);
                 endDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), weekStart + 6, 23, 59, 59);
             } else {
                 startDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
                 endDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 0, 23, 59, 59);
             }
-            
-            const timeFrame = {
+
+            const timeFrame: SelectedTimeFrame = {
                 start: startDate,
                 end: endDate,
-                label: formatDateLabel(selectedDate, graphState.selectedInterval, true)
+                label: formatDateLabel(selectedDate, graphState.selectedInterval, true),
             };
-            
+
             selectedTimeFrame.set(timeFrame);
             dispatch('timeFrameSelected', timeFrame);
         }
-        
-        // renderChart(); // Update the chart to highlight the selected point
     };
 
-    const convertToBaseCurrency = (amount, currency) => {
+    const convertToBaseCurrency = (amount: number, currency: string): number => {
         if (currency === $baseCurrency) {
             return amount;
         }
         
-        if ($baseCurrency === 'EUR') {
+        if ($baseCurrency === Currency.EUR) {
             const rate = $exchangeRates[currency];
             return amount / rate;
         }
         
-        if (currency === 'EUR') {
+        if (currency === Currency.EUR) {
             const rate = $exchangeRates[$baseCurrency];
             return amount * rate;
         }
@@ -139,10 +139,10 @@
         
         let startDate;
         let periods;
-        if (graphState.selectedInterval === 'Daily') {
+        if (graphState.selectedInterval === GraphInterval.Daily) {
             periods = 30 * graphState.selectedMonths;
             startDate = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (periods - 1));
-        } else if (graphState.selectedInterval === 'Weekly') {
+        } else if (graphState.selectedInterval === GraphInterval.Weekly) {
             periods = 4 * graphState.selectedMonths;
             startDate = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((periods - 1) * 7));
         } else {
@@ -150,27 +150,27 @@
             startDate = new Date(today.getFullYear(), today.getMonth() - (periods - 1), 1);
         }
 
-        const pastTransactions = $transactions.filter(t => new Date(t.date) < startDate);
+        const pastTransactions = $transactions.filter((t) => new Date(t.date) < startDate);
 
-        pastTransactions.forEach(transaction => {
-            let amount = Number(transaction.amount);
-            let currency = $accounts.find(a => a.id === transaction.account_id).currency;
+        pastTransactions.forEach((transaction) => {
+            let amount: number = Number(transaction.amount);
+            const currency: string = $accounts.find((a) => a.id === transaction.account_id)!.currency;
 
             if (isAllAccountsView && currency !== $baseCurrency) {
                 amount = convertToBaseCurrency(amount, currency);
             }
-            
+
             initialBalance += transaction.income ? amount : -amount;
         });
 
-        const data = {};
-        let runningBalance = initialBalance;
-        
+        const data: Record<string, { balance: number; date: Date }> = {};
+        let runningBalance: number = initialBalance;
+
         for (let i = periods - 1; i >= 0; i--) {
-            let date;
-            if (graphState.selectedInterval === 'Daily') {
+            let date: Date;
+            if (graphState.selectedInterval === GraphInterval.Daily) {
                 date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
-            } else if (graphState.selectedInterval === 'Weekly') {
+            } else if (graphState.selectedInterval === GraphInterval.Weekly) {
                 date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (i * 7));
             } else {
                 date = new Date(today.getFullYear(), today.getMonth() - i, 1);
@@ -183,12 +183,12 @@
             };
         }
 
-        const periodTransactions = $transactions
+        const periodTransactions: Transaction[] = $transactions
             .filter(t => {
                 const transactionDate = new Date(t.date);
                 return transactionDate >= startDate && transactionDate <= today;
             })
-            .sort((a, b) => new Date(a.date) - new Date(b.date));
+            .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
         for (let transaction of periodTransactions) {
             const date = new Date(transaction.date);
@@ -196,7 +196,7 @@
             
             if (data[key]) {
                 let amount = Number(transaction.amount);
-                let currency = $accounts.find(a => a.id === transaction.account_id).currency;
+                let currency = $accounts.find(a => a.id === transaction.account_id)!.currency;
                 
                 if (isAllAccountsView && currency !== $baseCurrency) {
                     amount = convertToBaseCurrency(amount, currency);
@@ -213,12 +213,14 @@
             }
         }
 
-        return Object.values(data).sort((a, b) => a.date - b.date);
+        return Object.values(data).sort((a, b) => a.date.getTime() - b.date.getTime());
     });
 
-    const renderChart = () => {
-        const ctx = canvas.getContext('2d');
-        
+    const renderChart = (): void => {
+        if (!canvas) return;
+        const ctx: CanvasRenderingContext2D | null = canvas.getContext('2d');
+        if (!ctx) return;
+
         if (chart) {
             chart.destroy();
         }
@@ -235,14 +237,14 @@
                         backgroundColor: (context) => {
                             const chart = context.chart;
                             const {ctx, chartArea, scales} = chart;
-                            if (!chartArea) return null;
+                            if (!chartArea) return undefined;
                             
                             const yScale = scales.y;
                             const zeroLineY = yScale.getPixelForValue(0);
                             
                             const zeroLinePosition = Math.min(1, Math.max(0, (chartArea.bottom - zeroLineY) / (chartArea.bottom - chartArea.top)));
                             
-                            const gradient = ctx.createLinearGradient(0, chartArea.bottom, 0, chartArea.top);
+                            const gradient: CanvasGradient = ctx.createLinearGradient(0, chartArea.bottom, 0, chartArea.top);
                             gradient.addColorStop(0, $activeAccount ? $activeAccount.hex_color + '30' : '#00000030');
                             gradient.addColorStop(zeroLinePosition, $activeAccount ? $activeAccount.hex_color + '00' : '#00000000');
                             gradient.addColorStop(1, $activeAccount ? $activeAccount.hex_color + '30' : '#00000030');
@@ -317,18 +319,16 @@
                     y: {
                         grid: {
                             color: '#71717a20', // text-zinc-500/12.5%
-                            drawBorder: false
                         },
                         ticks: {
                             color: '#71717a', // text-zinc-500
-                            callback: (value) => `  ${value.toLocaleString()} ${currencies[$activeAccount ? $activeAccount.currency : $baseCurrency]}`,
+                            callback: (value) => `  ${value.toLocaleString()} ${currencySymbolsMap[$activeAccount ? ($activeAccount.currency as Currency) : ($baseCurrency as Currency)]}`,
                             stepSize: 2000
                         }
                     },
                     x: {
                         grid: {
                             color: '#71717a20', // text-zinc-500/12.5%
-                            drawBorder: false
                         },
                         ticks: {
                             color: '#71717a' // text-zinc-500
@@ -369,7 +369,7 @@
                 </div>
 
                 <span class="text-sm font-medium text-foreground">
-                    {@html formatAmount(tooltipData.balance, currencies[$baseCurrency])}
+                    {@html formatAmount(tooltipData.balance, currencySymbolsMap[$baseCurrency])}
                 </span>
             </div>
 
@@ -385,7 +385,7 @@
                 </div>
 
                 <span class="text-sm font-medium {tooltipData.change >= 0 ? 'text-green-500' : 'text-red-500'}">
-                    {@html formatAmount(Math.abs(tooltipData.change), currencies[$baseCurrency])}
+                    {@html formatAmount(Math.abs(tooltipData.change), currencySymbolsMap[$baseCurrency])}
                 </span>
             </div>
         </div>

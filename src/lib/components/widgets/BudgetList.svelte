@@ -1,31 +1,30 @@
-<script>
-    import { widgetStyle, widgetTitleStyle, colors } from '$lib/stores/appearance.js';
-    import { addBudget, reorderBudgets } from '$lib/utils/budgets.svelte.js';
-    import { activeAccount } from '$lib/stores/accounts.js';
-    import { currencies } from '$lib/stores/currency.js';
-    import { budgets } from '$lib/stores/budgets.js';
+<script lang="ts">
+    import { widgetStyle, widgetTitleStyle, colors } from '$lib/stores/appearance';
+    import { addBudget, reorderBudgets } from '$lib/utils/budgets.svelte';
+    import { activeAccount } from '$lib/stores/accounts';
+    import { currencySymbolsMap } from '$lib/stores/currency';
+    import { budgets } from '$lib/stores/budgets';
+    import { Currency } from '$lib/types';
+    import type { Budget as BudgetType } from '$lib/types';
     import { Wallet, Plus } from 'lucide-svelte';
     import { dndzone } from 'svelte-dnd-action';
-    
+
     import ColorPicker from '$lib/components/ColorPicker.svelte';
     import Budget from '$lib/components/widgets/Budget.svelte';
     import Modal from '$lib/components/Modal.svelte';
 
-    let isModalOpen = $state(false);
-    let items = $state([]);
+    let isModalOpen: boolean = $state(false);
+    let items: BudgetType[] = $state([]);
 
     $effect(() => {
-        items = $budgets.map(budget => ({
-            id: budget.id,
-            ...budget
-        }));
+        items = $budgets.map(budget => ({ ...budget }));
     });
 
-    const handleDndConsider = (e) => {
+    const handleDndConsider = (e: CustomEvent<{ items: BudgetType[] }>) => {
         items = e.detail.items;
     }
 
-    const handleDndFinalize = (e) => {
+    const handleDndFinalize = (e: CustomEvent<{ items: BudgetType[] }>) => {
         items = e.detail.items;
         reorderBudgets(items);
     }
@@ -33,8 +32,8 @@
     let newBudget = $state({
         name: '',
         hex_color: colors[0].hex,
-        startDate: new Date(),
-        endDate: new Date(),
+        startDate: new Date().toISOString().split('T')[0],
+        endDate: new Date().toISOString().split('T')[0],
         amount: 0
     });
 
@@ -46,13 +45,13 @@
         isModalOpen = false;
     }
 
-    const selectColor = (hex_color) => {
+    const selectColor = (hex_color: string) => {
         newBudget.hex_color = hex_color;
     }
 
-    const handleSubmit = async (e) => {
+    const handleSubmit = async (e: Event) => {
         e.preventDefault();
-        await addBudget(newBudget, $activeAccount.id);
+        await addBudget(newBudget, $activeAccount!.id);
         closeModal();
     }
 </script>
@@ -133,7 +132,7 @@
                             focus:outline-none focus:ring-2 focus:ring-zinc-500 dark:focus:ring-zinc-400"
                             placeholder="Insert Budget Amount"
                         />
-                        <p class="text-zinc-900 dark:text-zinc-100 ms-2">{currencies[$activeAccount.currency]}</p>
+                        <p class="text-zinc-900 dark:text-zinc-100 ms-2">{currencySymbolsMap[($activeAccount?.currency as Currency) ?? Currency.EUR]}</p>
                     </div>
                 </div>
                 
