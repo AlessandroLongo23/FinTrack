@@ -1,6 +1,7 @@
 <script lang="ts">
     import { deleteTransaction, updateTransaction } from '$lib/utils/transactions.svelte';
-    import { Trash2, Triangle, X, SquarePen, ArrowRightLeft } from 'lucide-svelte';
+    import { Trash2, Triangle, X, SquarePen, ArrowRightLeft, Copy } from 'lucide-svelte';
+    import { copyTarget } from '$lib/stores/copyTransaction.svelte';
     import { activeAccount, accounts } from '$lib/stores/accounts';
     import { formatAmount } from '$lib/utils/format.svelte';
     import { categories } from '$lib/stores/categories';
@@ -95,14 +96,25 @@
             {transaction.income ? '+' : '-'}{@html formatAmount(transaction.amount, currencySymbolsMap[$accounts.find(a => a.id === transaction.account_id)!.currency as Currency])}
         </p>
 
-        <button
-            type="button"
-            onclick={(e) => { isDeleteModalOpen = true; e.stopPropagation(); }}
-            class="btn-icon size-7 p-0"
-            aria-label="Delete {transaction.title}"
-        >
-            <Trash2 class="size-3.5" aria-hidden="true" />
-        </button>
+        <div class="flex items-center">
+            <button
+                type="button"
+                onclick={(e) => { copyTarget.set(transaction); e.stopPropagation(); }}
+                class="btn-icon size-7 p-0"
+                aria-label="Copy {transaction.title}"
+            >
+                <Copy class="size-3.5" aria-hidden="true" />
+            </button>
+
+            <button
+                type="button"
+                onclick={(e) => { isDeleteModalOpen = true; e.stopPropagation(); }}
+                class="btn-icon size-7 p-0"
+                aria-label="Delete {transaction.title}"
+            >
+                <Trash2 class="size-3.5" aria-hidden="true" />
+            </button>
+        </div>
     </div>
 </div>
 

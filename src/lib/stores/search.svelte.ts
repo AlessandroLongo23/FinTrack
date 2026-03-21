@@ -2,8 +2,12 @@ class SearchStore {
     query: string = $state('');
     isActive: boolean = $state(false);
 
+    get queryLower(): string {
+        return this.query.toLowerCase();
+    }
+
     setQuery(value: string): void {
-        this.query = value.toLowerCase();
+        this.query = value;
     }
 
     toggleActive(): void {

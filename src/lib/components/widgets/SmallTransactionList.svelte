@@ -10,6 +10,7 @@
     import { searchStore } from '$lib/stores/search.svelte';
     import { divideByDate } from '$lib/utils.svelte';
     import { selectedTimeFrame } from '$lib/stores/filters.svelte';
+    import { categories } from '$lib/stores/categories';
     import { onMount, untrack } from 'svelte';
     import { Currency, type DateGroupedTransactions } from '$lib/types';
 
@@ -29,19 +30,21 @@
         const base = hasTimeFrame ? timeFilteredTransactions : processedTransactions;
         if (!searchStore.query) return base;
 
-        const query = searchStore.query.toLowerCase();
+        const query = searchStore.queryLower;
         const filtered: DateGroupedTransactions = {};
         for (const year in base) {
             filtered[year] = {};
             for (const month in base[year]) {
                 filtered[year][month] = {};
                 for (const day in base[year][month]) {
-                    const matching = base[year][month][day].filter(t =>
-                        t.title?.toLowerCase().includes(query) ||
-                        t.category_name?.toLowerCase().includes(query) ||
-                        t.subcategory_name?.toLowerCase().includes(query) ||
-                        t.amount.toString().includes(query)
-                    );
+                    const matching = base[year][month][day].filter(t => {
+                        const cat = $categories.find(c => c.id === t.category_id);
+                        return (
+                            t.title?.toLowerCase().includes(query) ||
+                            cat?.name?.toLowerCase().includes(query) ||
+                            cat?.subcategory_name?.toLowerCase().includes(query)
+                        );
+                    });
                     if (matching.length > 0) filtered[year][month][day] = matching;
                 }
                 if (Object.keys(filtered[year][month]).length === 0) delete filtered[year][month];
@@ -84,6 +87,11 @@
             processedTransactions = divideByDate($transactions);
             untrack(goToLatest);
         }
+    });
+
+    $effect(() => {
+        searchStore.query; // track query changes
+        untrack(goToLatest);
     });
 
     $effect(() => {

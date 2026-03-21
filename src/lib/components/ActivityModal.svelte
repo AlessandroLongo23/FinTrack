@@ -11,6 +11,7 @@
     import { Currency } from '$lib/types';
     import type { Transaction } from '$lib/types';
     import Modal from '$lib/components/Modal.svelte';
+    import { copyTarget } from '$lib/stores/copyTransaction.svelte';
 
     let isLoading: boolean = $state(false);
     let isOpen: boolean = $state(false);
@@ -166,6 +167,23 @@
 
     $effect(() => { if (differentCurrencies && transferAmount && !isEditingReceivingAmount) { receivingAmount = convertCurrency(transferAmount, fromCurrency, toCurrency) || 0; receivingRaw = receivingAmount.toFixed(2); } });
     $effect(() => { if (differentCurrencies && receivingAmount && isEditingReceivingAmount)  { transferAmount  = convertCurrency(receivingAmount, toCurrency, fromCurrency) || 0; transferRaw = transferAmount.toFixed(2); } });
+
+    $effect(() => {
+        if (copyTarget.value) {
+            const t = copyTarget.value;
+            resetForms();
+            title = t.title;
+            amount = t.amount;
+            amountRaw = String(t.amount);
+            isIncome = t.income;
+            const cat = $categories.find(c => c.id === t.category_id);
+            category_name = cat?.name || '';
+            subcategory_name = cat?.subcategory_name || '';
+            activeTab = 'transaction';
+            isOpen = true;
+            copyTarget.clear();
+        }
+    });
 
     onMount(async () => {
         if (!$exchangeRates || !Object.keys($exchangeRates).length) {

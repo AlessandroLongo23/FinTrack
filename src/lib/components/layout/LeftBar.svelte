@@ -16,7 +16,7 @@
 <nav
     role="navigation"
     aria-label="Main navigation"
-    class="absolute top-0 left-0 h-full {$isHovering ? 'w-52' : 'w-16'} flex flex-col justify-between p-2 border-r border-border transition-all duration-200 ease-out bg-background !rounded-none"
+    class="hidden md:flex absolute top-0 left-0 h-full {$isHovering ? 'w-52' : 'w-16'} flex-col justify-between p-2 border-r border-border transition-all duration-200 ease-out bg-background !rounded-none"
     onmouseenter={() => $isHovering = true}
     onmouseleave={() => $isHovering = false}
 >
@@ -31,4 +31,4 @@
     </div>
 </nav>
 
-<div class="invisible {$isHovering ? 'min-w-52' : 'min-w-16'} transition-all duration-200 ease-in-out"></div>
+<div class="hidden md:block invisible {$isHovering ? 'min-w-52' : 'min-w-16'} transition-all duration-200 ease-in-out"></div>

@@ -26,41 +26,40 @@
     });
 </script>
 
-<header class="flex flex-row items-center justify-between w-full px-6 py-3 border-b border-border bg-card">
-    <!-- Left: page title + account switcher -->
+<header class="flex flex-row items-center justify-between w-full px-4 md:px-6 py-3 border-b border-border bg-card flex-shrink-0">
+    <!-- Left: logo + page title + account switcher -->
     <div class="flex items-center gap-3">
+        <a href="/private/dashboard" class="flex items-center gap-2 flex-shrink-0">
+            <img
+                src="/icon cropped.png"
+                alt="FinTrack logo"
+                class="h-8 w-8 rounded-lg object-cover"
+            />
+            <span class="hidden lg:flex text-xl font-bold tracking-tight items-center gap-0">
+                <span style="color: oklch(var(--foreground));">Fin</span>
+                <span class="text-brand">Track</span>
+            </span>
+        </a>
+        <div class="hidden md:block h-8 w-px flex-shrink-0" style="background-color: oklch(var(--border));"></div>
         <div class="flex flex-col">
-            <p class="text-xs" style="color: oklch(var(--muted-foreground));">{currentTime} · {formatDate(now)}</p>
+            <p class="hidden md:block text-xs" style="color: oklch(var(--muted-foreground));">{currentTime} · {formatDate(now)}</p>
             <h1 class="page-title">{title}</h1>
         </div>
-        <div class="h-8 w-px flex-shrink-0" style="background-color: oklch(var(--border));"></div>
-        <AccountSwitcher {user} />
-    </div>
-
-    <!-- Centre: search bar -->
-    <div class="flex-1 max-w-sm mx-6">
-        <div class="relative">
-            <Search
-                class="absolute left-3 top-1/2 -translate-y-1/2 size-4 pointer-events-none"
-                style="color: oklch(var(--muted-foreground));"
-                aria-hidden="true"
-            />
-            <input
-                type="search"
-                placeholder="Search transactions…"
-                class="input-base pl-9 w-full"
-                aria-label="Search transactions"
-            />
+        <div class="hidden md:block h-8 w-px flex-shrink-0" style="background-color: oklch(var(--border));"></div>
+        <div class="hidden md:block">
+            <AccountSwitcher {user} />
         </div>
     </div>
 
     <!-- Right: actions + user -->
-    <div class="flex flex-row items-center gap-3">
-        <ThemeToggle />
-        <ActivityModal />
+    <div class="flex flex-row items-center gap-2 md:gap-3">
+        <div class="hidden md:flex items-center gap-2">
+            <ThemeToggle />
+            <ActivityModal />
+        </div>
 
         <div
-            class="size-9 rounded-full flex items-center justify-center text-sm font-semibold"
+            class="size-9 rounded-full flex items-center justify-center text-sm font-semibold flex-shrink-0"
             style="background-color: oklch(var(--surface-hover)); color: oklch(var(--foreground));"
             aria-label="User account"
             title={user?.email ?? ''}

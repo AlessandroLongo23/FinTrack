@@ -38,18 +38,18 @@
     }
 </script>
 
-<div class="flex flex-row w-full h-[calc(100vh-5.25rem)] overflow-hidden p-5 gap-5">
-    <div class="flex flex-col flex-1 min-w-0 min-h-0 gap-5">
-        <div class="flex-1 min-h-0">
+<div class="flex flex-col md:flex-row w-full md:h-[calc(100vh-5.25rem)] md:overflow-hidden p-4 md:p-5 gap-4 md:gap-5">
+    <div class="flex flex-col md:flex-1 md:min-w-0 md:min-h-0 gap-4 md:gap-5">
+        <div class="h-72 md:flex-1 md:h-auto md:min-h-0">
             <PieChart pieSide='right' on:categorySelected={handleCategorySelected}/>
         </div>
 
-        <div class="flex-1 min-h-0">
+        <div class="h-72 md:flex-1 md:h-auto md:min-h-0">
             <CategorySpendingGraph selectedCategory={selectedCategory} on:timeFrameSelected={handleTimeFrameSelected} />
         </div>
     </div>
 
-    <div class="w-80 flex-shrink-0 h-full">
+    <div class="h-96 md:w-80 md:h-full md:flex-shrink-0">
         <CategoryTransactionList selectedCategory={selectedCategory} />
     </div>
 </div>

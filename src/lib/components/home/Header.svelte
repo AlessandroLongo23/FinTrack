@@ -44,9 +44,16 @@
 
 <header class="px-4 lg:px-6 h-14 flex items-center bg-white dark:bg-zinc-950 dark:text-zinc-50">
     <div class="flex gap-8 items-center">
-        <a href="/" class="flex text-3xl font-bold items-center gap-0">
-            <span class="m-0 text-zinc-900 dark:text-zinc-50">Fin</span>
-            <span class="m-0 text-indigo-500">Track</span>
+        <a href="/" class="flex items-center gap-2.5">
+            <img
+                src="/icon cropped.png"
+                alt="FinTrack logo"
+                class="h-8 w-8 rounded-lg object-cover"
+            />
+            <span class="hidden lg:flex text-xl font-bold tracking-tight items-center gap-0">
+                <span class="text-foreground">Fin</span>
+                <span class="text-brand">Track</span>
+            </span>
         </a>
     </div>
 

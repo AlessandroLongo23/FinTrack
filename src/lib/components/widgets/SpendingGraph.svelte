@@ -440,7 +440,7 @@
                 </div>
 
                 <span class="text-sm font-medium text-green-500">
-                    {@html formatAmount(tooltipData.income, currencySymbolsMap[$baseCurrency as Currency])}
+                    {@html formatAmount(tooltipData.income, currencySymbolsMap[$activeAccount ? ($activeAccount.currency as Currency) : ($baseCurrency as Currency)])}
                 </span>
             </div>
 
@@ -451,7 +451,7 @@
                 </div>
 
                 <span class="text-sm font-medium text-red-500">
-                    {@html formatAmount(tooltipData.expense, currencySymbolsMap[$baseCurrency as Currency])}
+                    {@html formatAmount(tooltipData.expense, currencySymbolsMap[$activeAccount ? ($activeAccount.currency as Currency) : ($baseCurrency as Currency)])}
                 </span>
             </div>
         </div>
@@ -466,7 +466,7 @@
                 </div>
 
                 <span class="text-sm font-medium {tooltipData.income - tooltipData.expense >= 0 ? 'text-green-500' : 'text-red-500'}">
-                    {@html formatAmount(tooltipData.income - tooltipData.expense, currencySymbolsMap[$baseCurrency as Currency])}
+                    {@html formatAmount(tooltipData.income - tooltipData.expense, currencySymbolsMap[$activeAccount ? ($activeAccount.currency as Currency) : ($baseCurrency as Currency)])}
                 </span>
             </div>
         </div>

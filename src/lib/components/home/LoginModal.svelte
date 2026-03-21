@@ -56,7 +56,7 @@
 	}
 </script>
 
-<Modal {isOpen} {onClose} {isInstantTransition} closeOnOutsideClick={false}>
+<Modal {isOpen} {onClose} {isInstantTransition} closeOnOutsideClick={true}>
 	<div class="card overflow-hidden">
 		<div class="flex flex-col space-y-2 text-center px-6 py-5 card-header">
 			<p class="section-title text-lg">Welcome back</p>

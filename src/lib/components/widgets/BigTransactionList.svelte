@@ -1,13 +1,15 @@
 <script lang="ts">
     import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance';
     import { accounts, activeAccount } from '$lib/stores/accounts';
-    import { deleteTransaction } from '$lib/utils/transactions.svelte';
+    import { deleteTransaction, updateTransaction } from '$lib/utils/transactions.svelte';
+    import { copyTarget } from '$lib/stores/copyTransaction.svelte';
     import { transactions } from '$lib/stores/transactions';
     import { formatAmount } from '$lib/utils/format.svelte';
     import { searchStore } from '$lib/stores/search.svelte';
     import { categories } from '$lib/stores/categories';
-    import { List, Triangle, Trash2 } from 'lucide-svelte';
-    import { currencySymbolsMap } from '$lib/stores/currency';
+    import { List, Triangle, Trash2, Copy, SquarePen, X, ArrowRightLeft, SlidersHorizontal } from 'lucide-svelte';
+    import { currencySymbolsMap, baseCurrency } from '$lib/stores/currency';
+    import { exchangeRates } from '$lib/stores/exchangeRates';
     import { fly } from 'svelte/transition';
     import { onMount } from 'svelte';
     import { Currency, type Transaction, type TransactionTableFilters, type TransactionFilterColumn } from '$lib/types';
@@ -361,9 +363,48 @@
         currentPage = Math.min(Math.max(1, page), totalPages);
     };
 
+    // ── Search summary ─────────────────────────
+    const convertToDisplayCurrency = (amount: number, fromCurrency: string, toCurrency: string): number => {
+        if (fromCurrency === toCurrency) return amount;
+        if (toCurrency === Currency.EUR) return amount / ($exchangeRates[fromCurrency] ?? 1);
+        if (fromCurrency === Currency.EUR) return amount * ($exchangeRates[toCurrency] ?? 1);
+        return (amount / ($exchangeRates[fromCurrency] ?? 1)) * ($exchangeRates[toCurrency] ?? 1);
+    };
+
+    let searchSummary = $derived.by(() => {
+        if (!searchStore.query) return null;
+
+        // When a single account is active use its currency; otherwise use baseCurrency
+        const displayCurrency = ($activeAccount?.currency ?? $baseCurrency) as Currency;
+        const symbol = currencySymbolsMap[displayCurrency];
+
+        let expenses = 0;
+        let income = 0;
+
+        for (const t of filteredFlattenedTransactions) {
+            const fromCurrency = ($accounts.find(a => a.id === t.account_id)?.currency ?? Currency.EUR) as string;
+            const converted = convertToDisplayCurrency(t.amount, fromCurrency, displayCurrency);
+            if (t.income) {
+                income += converted;
+            } else {
+                expenses += converted;
+            }
+        }
+
+        return {
+            count: filteredFlattenedTransactions.length,
+            expenses,
+            income,
+            symbol,
+            displayCurrency,
+        };
+    });
+
+    let isFilterSheetOpen: boolean = $state(false);
+
     let isDeleteConfirmationModalOpen: boolean = $state(false);
     let deleteConfirmationModalTransaction: Transaction | null = $state(null);
-    
+
     const toggleDeleteConfirmationModal = (transaction?: Transaction | null): void => {
         if (transaction) {
             deleteConfirmationModalTransaction = transaction;
@@ -373,21 +414,132 @@
             deleteConfirmationModalTransaction = null;
         }
     };
+
+    type EditedTransaction = Omit<Transaction, 'amount'> & { amount: number | string; originalAccountId?: string };
+    let isEditModalOpen: boolean = $state(false);
+    let editedTransaction: EditedTransaction = $state({} as EditedTransaction);
+    let editCategoryName: string = $state('');
+    let editSubcategoryName: string = $state('');
+    let originalAccountId: string | undefined = $state(undefined);
+    let showAccountChangeWarning: boolean = $state(false);
+
+    const openEditModal = (transaction: Transaction): void => {
+        editedTransaction = JSON.parse(JSON.stringify(transaction)) as EditedTransaction;
+        originalAccountId = transaction.account_id;
+        const cat = $categories.find(c => c.id === transaction.category_id);
+        editCategoryName = cat?.name ?? '';
+        editSubcategoryName = cat?.subcategory_name ?? '';
+        showAccountChangeWarning = false;
+        isEditModalOpen = true;
+    };
+
+    const handleEditSubmit = (e: Event): void => {
+        e.preventDefault();
+        const cat = $categories.find(c =>
+            c.name === editCategoryName &&
+            (editSubcategoryName ? c.subcategory_name === editSubcategoryName : true)
+        );
+        const submitData = {
+            ...editedTransaction,
+            amount: Number(editedTransaction.amount),
+            category_id: cat?.id ?? editedTransaction.category_id,
+        };
+        if (originalAccountId !== submitData.account_id) submitData.originalAccountId = originalAccountId;
+        updateTransaction(submitData);
+        isEditModalOpen = false;
+    };
+
+    const formatAmountInput = (e: Event): void => {
+        let value = (e.target as HTMLInputElement).value.replace(/[^\d.,]/g, '').replace(',', '.');
+        const parts = value.split('.');
+        if (parts.length > 2) value = parts[0] + '.' + parts.slice(1).join('');
+        if (parts[1]?.length > 2) value = parts[0] + '.' + parts[1].slice(0, 2);
+        editedTransaction.amount = value;
+    };
+
+    const formatDateForInput = (date: string | null): string => {
+        if (!date) return '';
+        return new Date(date).toISOString().split('T')[0];
+    };
 </script>
 
-<div class="flex flex-col h-full transition-all duration-500 ease-in-out {widgetStyle}">
+<div class="flex flex-col md:h-full transition-all duration-500 ease-in-out {widgetStyle}">
     <div class="flex flex-row items-center justify-between p-3 border-b">
         <div class="flex flex-row items-center gap-2 ps-2">
             <List class="w-5 h-5 {widgetTitleStyle}" />
             <p class="{widgetTitleStyle}">{activeFilters.length > 0 ? 'Filtered' : $activeAccount ? $activeAccount.name : 'All'} transactions {isLoaded ? `(${filteredFlattenedTransactions.length})` : ''}</p>
         </div>
 
-        <Searchbar />
+        <div class="flex items-center gap-2">
+            <!-- Mobile filter button -->
+            <button
+                onclick={() => isFilterSheetOpen = true}
+                class="md:hidden btn-icon relative"
+                aria-label="Open filters"
+            >
+                <SlidersHorizontal class="size-4" aria-hidden="true" />
+                {#if activeFilters.length > 0}
+                    <span
+                        class="absolute -top-0.5 -right-0.5 size-4 rounded-full text-[0.6rem] font-bold flex items-center justify-center"
+                        style="background-color: oklch(var(--brand)); color: white;"
+                    >{activeFilters.length}</span>
+                {/if}
+            </button>
+            <div class="hidden md:block">
+                <Searchbar />
+            </div>
+        </div>
     </div>
 
-    <div class="flex flex-col gap-8 w-full flex-1 min-h-0 p-4 overflow-scroll scroll-hidden">
+    <div class="flex flex-col w-full md:flex-1 md:min-h-0 md:overflow-y-auto md:scroll-hidden">
         {#if isLoaded}
-            <div class="w-full overflow-x-auto relative">
+            <!-- ── Mobile card list ─────────────────────────────────── -->
+            <div class="md:hidden flex flex-col gap-1 px-3 py-3">
+                {#if paginatedTransactions.length === 0}
+                    <p class="py-8 text-center text-sm" style="color: oklch(var(--muted-foreground));">No transactions found</p>
+                {:else}
+                    {#each paginatedTransactions as transaction (transaction.id)}
+                        {@const accountCurrency = $accounts.find(a => a.id === transaction.account_id)?.currency || Currency.EUR}
+                        {@const category = $categories.find(c => c.id === transaction.category_id)}
+                        <div
+                            in:fly={{ y: 20, duration: 200 }}
+                            class="flex items-center gap-3 px-3 py-3 rounded-lg"
+                            style="background-color: oklch(var(--card)); border: 1px solid oklch(var(--border));"
+                        >
+                            <span
+                                class="size-2.5 rounded-full flex-shrink-0"
+                                style="background-color: {category?.hex_color?.replace('0xff', '#') ?? '#888'};"
+                            ></span>
+                            <div class="flex flex-col flex-1 min-w-0">
+                                <span class="text-sm font-medium truncate" style="color: oklch(var(--foreground));">{transaction.title}</span>
+                                <span class="text-xs" style="color: oklch(var(--muted-foreground));">
+                                    {new Date(transaction.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}{#if category?.name} · {category.name}{/if}
+                                </span>
+                            </div>
+                            <span
+                                class="text-sm font-semibold tabular-nums flex-shrink-0"
+                                style="color: {transaction.income ? 'oklch(var(--success))' : 'oklch(var(--danger))'};"
+                            >
+                                {transaction.income ? '+' : '-'}{@html formatAmount(transaction.amount, currencySymbolsMap[accountCurrency as Currency])}
+                            </span>
+                            <div class="flex items-center gap-0.5 flex-shrink-0">
+                                <button onclick={() => copyTarget.set(transaction)} class="btn-icon size-7 p-0" aria-label="Copy">
+                                    <Copy class="size-3.5" aria-hidden="true" />
+                                </button>
+                                <button onclick={() => openEditModal(transaction)} class="btn-icon size-7 p-0" aria-label="Edit">
+                                    <SquarePen class="size-3.5" aria-hidden="true" />
+                                </button>
+                                <button onclick={() => toggleDeleteConfirmationModal(transaction)} class="btn-icon size-7 p-0" style="color: oklch(var(--danger));" aria-label="Delete">
+                                    <Trash2 class="size-3.5" aria-hidden="true" />
+                                </button>
+                            </div>
+                        </div>
+                    {/each}
+                {/if}
+            </div>
+
+            <!-- ── Desktop table ────────────────────────────────────── -->
+            <div class="hidden md:block w-full overflow-x-auto relative px-4 py-4">
                 {#if activeFilters.length > 0}
                     <div class="mb-3 flex flex-wrap gap-2 items-center">
                         <span class="text-xs text-zinc-500 font-medium">Active filters:</span>
@@ -878,12 +1030,29 @@
                                     {/if}
                                 </td>
                                 <td class="px-4 py-3 text-right">
-                                    <button 
-                                        onclick={() => toggleDeleteConfirmationModal(transaction)}
-                                        class="size-8 inline-flex items-center justify-center rounded-md text-zinc-500 hover:text-red-500 transition-colors"
-                                    >
-                                        <Trash2 class="size-4"/>
-                                    </button>
+                                    <div class="flex items-center justify-end">
+                                        <button
+                                            onclick={() => copyTarget.set(transaction)}
+                                            class="btn-icon size-8 p-0"
+                                            aria-label="Copy {transaction.title}"
+                                        >
+                                            <Copy class="size-4" aria-hidden="true" />
+                                        </button>
+                                        <button
+                                            onclick={() => openEditModal(transaction)}
+                                            class="btn-icon size-8 p-0"
+                                            aria-label="Edit {transaction.title}"
+                                        >
+                                            <SquarePen class="size-4" aria-hidden="true" />
+                                        </button>
+                                        <button
+                                            onclick={() => toggleDeleteConfirmationModal(transaction)}
+                                            class="btn-icon size-8 p-0 hover:text-[oklch(var(--danger))]"
+                                            aria-label="Delete {transaction.title}"
+                                        >
+                                            <Trash2 class="size-4" aria-hidden="true" />
+                                        </button>
+                                    </div>
                                 </td>
                             </tr>
                         {/each}
@@ -905,6 +1074,31 @@
         {/if}
     </div>
 
+    {#if searchSummary}
+        <div class="border-t flex flex-wrap items-center gap-x-5 gap-y-1 px-5 py-2.5" style="border-color: oklch(var(--border)); background-color: oklch(var(--surface-hover) / 0.6);">
+            <span class="text-xs" style="color: oklch(var(--muted-foreground));">
+                <span class="font-semibold" style="color: oklch(var(--foreground));">{searchSummary.count}</span>
+                {searchSummary.count !== 1 ? 'results' : 'result'}
+            </span>
+            {#if searchSummary.expenses > 0}
+                <span class="text-xs" style="color: oklch(var(--muted-foreground));">
+                    Spent: <span class="font-semibold" style="color: oklch(var(--danger));">-{@html formatAmount(searchSummary.expenses, searchSummary.symbol)}</span>
+                </span>
+            {/if}
+            {#if searchSummary.income > 0}
+                <span class="text-xs" style="color: oklch(var(--muted-foreground));">
+                    Received: <span class="font-semibold" style="color: oklch(var(--success));">+{@html formatAmount(searchSummary.income, searchSummary.symbol)}</span>
+                </span>
+            {/if}
+            {#if searchSummary.expenses > 0 && searchSummary.income > 0}
+                {@const net = searchSummary.income - searchSummary.expenses}
+                <span class="text-xs" style="color: oklch(var(--muted-foreground));">
+                    Net: <span class="font-semibold" style="color: {net >= 0 ? 'oklch(var(--success))' : 'oklch(var(--danger))'}">{net >= 0 ? '+' : '-'}{@html formatAmount(Math.abs(net), searchSummary.symbol)}</span>
+                </span>
+            {/if}
+        </div>
+    {/if}
+
     {#if isLoaded && filteredFlattenedTransactions.length > 0}
         <div class="border-t px-4" style="border-color: oklch(var(--border));">
             <Pagination
@@ -917,6 +1111,219 @@
         </div>
     {/if}
 </div>
+
+<!-- Mobile filter bottom sheet -->
+{#if isFilterSheetOpen}
+    <div
+        class="md:hidden fixed inset-0 flex flex-col justify-end"
+        style="z-index: var(--z-modal); background-color: oklch(var(--foreground) / 0.3);"
+        onclick={(e) => { if (e.target === e.currentTarget) isFilterSheetOpen = false; }}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Filter transactions"
+    >
+        <div
+            class="card rounded-b-none"
+            style="border-radius: var(--radius-lg) var(--radius-lg) 0 0; padding-bottom: env(safe-area-inset-bottom);"
+        >
+            <div class="card-header">
+                <p class="section-title">Filters</p>
+                <button onclick={() => isFilterSheetOpen = false} class="btn-icon" aria-label="Close filters">
+                    <X class="size-4" aria-hidden="true" />
+                </button>
+            </div>
+            <div class="card-body flex flex-col gap-5">
+                <div class="form-group">
+                    <label class="label-base">Type</label>
+                    <div class="flex gap-2">
+                        {#each [
+                            { value: TransactionDirectionFilter.ALL, label: 'All' },
+                            { value: TransactionDirectionFilter.INCOME, label: 'Income' },
+                            { value: TransactionDirectionFilter.EXPENSE, label: 'Expense' }
+                        ] as opt}
+                            <button
+                                onclick={() => filters.type = opt.value}
+                                class="flex-1 py-2 text-sm font-medium rounded-lg transition-colors duration-[--duration-fast]"
+                                style="background-color: {filters.type === opt.value ? 'oklch(var(--brand))' : 'oklch(var(--surface-hover))'}; color: {filters.type === opt.value ? 'white' : 'oklch(var(--foreground))'};"
+                            >
+                                {opt.label}
+                            </button>
+                        {/each}
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="label-base">Date period</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button
+                            onclick={() => { dateFilterPreset = DateFilterPresets.NONE; filters.date = ''; }}
+                            class="py-2 text-sm rounded-lg transition-colors duration-[--duration-fast]"
+                            style="background-color: {filters.date === '' ? 'oklch(var(--brand) / 0.1)' : 'oklch(var(--surface-hover))'}; color: {filters.date === '' ? 'oklch(var(--brand))' : 'oklch(var(--foreground))'}; border: 1px solid {filters.date === '' ? 'oklch(var(--brand) / 0.3)' : 'oklch(var(--border))'};"
+                        >
+                            All time
+                        </button>
+                        {#each TRANSACTION_DATE_PRESET_OPTIONS as preset}
+                            <button
+                                onclick={() => applyDatePreset(preset)}
+                                class="py-2 text-sm rounded-lg transition-colors duration-[--duration-fast]"
+                                style="background-color: {dateFilterPreset === preset ? 'oklch(var(--brand) / 0.1)' : 'oklch(var(--surface-hover))'}; color: {dateFilterPreset === preset ? 'oklch(var(--brand))' : 'oklch(var(--foreground))'}; border: 1px solid {dateFilterPreset === preset ? 'oklch(var(--brand) / 0.3)' : 'oklch(var(--border))'};"
+                            >
+                                {DATE_FILTER_PRESET_LABEL[preset] ?? preset}
+                            </button>
+                        {/each}
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="mobile-filter-category" class="label-base">Category</label>
+                    <select id="mobile-filter-category" bind:value={filters.category} class="input-base cursor-pointer">
+                        <option value="">All categories</option>
+                        {#each $categories as cat (cat.id)}
+                            <option value={cat.name}>{cat.name}</option>
+                        {/each}
+                    </select>
+                </div>
+
+                <div class="flex gap-3 pt-2">
+                    <button
+                        onclick={(e) => { clearAllFilters(e); isFilterSheetOpen = false; }}
+                        class="btn-secondary flex-1 justify-center"
+                    >
+                        Clear all
+                    </button>
+                    <button
+                        onclick={() => isFilterSheetOpen = false}
+                        class="btn-brand flex-1 justify-center"
+                    >
+                        Apply
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+{/if}
+
+<!-- Edit modal -->
+<Modal isOpen={isEditModalOpen} onClose={() => isEditModalOpen = false}>
+    <div class="card w-full max-w-lg" style="box-shadow: var(--shadow-lg);">
+        <div class="card-header">
+            <div class="flex items-center gap-2">
+                <SquarePen class="size-5" style="color: oklch(var(--foreground));" aria-hidden="true" />
+                <p class="section-title">Edit Transaction</p>
+            </div>
+            <button onclick={() => isEditModalOpen = false} class="btn-icon" aria-label="Close modal">
+                <X class="size-4" aria-hidden="true" />
+            </button>
+        </div>
+
+        <form class="card-body flex flex-col gap-5" onsubmit={handleEditSubmit}>
+            <div class="form-group">
+                <label for="big-edit-title" class="label-base">Title</label>
+                <input type="text" id="big-edit-title" bind:value={editedTransaction.title} required class="input-base" />
+            </div>
+
+            <div class="flex gap-4">
+                <div class="form-group">
+                    <label class="label-base">Type</label>
+                    <div class="flex gap-1 p-1 rounded-lg" style="background-color: oklch(var(--surface-hover));">
+                        <button
+                            type="button"
+                            onclick={() => editedTransaction.income = false}
+                            class="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors"
+                            style="{!editedTransaction.income ? 'background-color: oklch(var(--card)); box-shadow: var(--shadow-card);' : ''}"
+                        >
+                            Expense <Triangle class="size-3 rotate-180 text-transparent fill-danger" aria-hidden="true" />
+                        </button>
+                        <button
+                            type="button"
+                            onclick={() => editedTransaction.income = true}
+                            class="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors"
+                            style="{editedTransaction.income ? 'background-color: oklch(var(--card)); box-shadow: var(--shadow-card);' : ''}"
+                        >
+                            Income <Triangle class="size-3 text-transparent fill-success" aria-hidden="true" />
+                        </button>
+                    </div>
+                </div>
+
+                <div class="form-group flex-1">
+                    <label for="big-edit-amount" class="label-base">Amount</label>
+                    <div class="flex items-center gap-2">
+                        <input
+                            type="text"
+                            inputmode="decimal"
+                            id="big-edit-amount"
+                            value={editedTransaction.amount}
+                            oninput={formatAmountInput}
+                            required
+                            class="input-base text-right"
+                        />
+                        <span class="text-sm font-medium" style="color: oklch(var(--muted-foreground));">
+                            {currencySymbolsMap[$accounts.find(a => a.id === editedTransaction.account_id)?.currency as Currency]}
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="big-edit-date" class="label-base">Date</label>
+                <input
+                    type="date"
+                    id="big-edit-date"
+                    value={formatDateForInput(editedTransaction.date)}
+                    oninput={(e) => editedTransaction.date = (e.target as HTMLInputElement).value}
+                    required
+                    class="input-base"
+                />
+            </div>
+
+            <div class="form-group">
+                <label for="big-edit-account" class="label-base flex items-center gap-1.5">
+                    <ArrowRightLeft class="size-3.5" aria-hidden="true" /> Account
+                </label>
+                <select
+                    id="big-edit-account"
+                    bind:value={editedTransaction.account_id}
+                    onchange={() => showAccountChangeWarning = originalAccountId !== editedTransaction.account_id}
+                    class="input-base cursor-pointer"
+                >
+                    {#each $accounts as account}
+                        <option value={account.id}>{account.name} ({currencySymbolsMap[account.currency as Currency]})</option>
+                    {/each}
+                </select>
+                {#if showAccountChangeWarning}
+                    <div class="warning-box mt-1">Moving this transaction will update the balance of both accounts.</div>
+                {/if}
+            </div>
+
+            <div class="flex gap-4">
+                <div class="form-group flex-1">
+                    <label for="big-edit-category" class="label-base">Category</label>
+                    <select id="big-edit-category" bind:value={editCategoryName} class="input-base cursor-pointer">
+                        {#each $categories as cat}
+                            <option value={cat.name}>{cat.name ?? ''}</option>
+                        {/each}
+                    </select>
+                </div>
+
+                {#if editCategoryName}
+                    <div class="form-group flex-1">
+                        <label for="big-edit-subcategory" class="label-base">Subcategory</label>
+                        <select id="big-edit-subcategory" bind:value={editSubcategoryName} class="input-base cursor-pointer">
+                            {#each $categories.filter(c => c.name === editCategoryName && c.subcategory_name) as cat}
+                                <option value={cat.subcategory_name}>{cat.subcategory_name ?? ''}</option>
+                            {/each}
+                        </select>
+                    </div>
+                {/if}
+            </div>
+
+            <div class="flex justify-end gap-2 pt-1">
+                <button type="button" onclick={() => isEditModalOpen = false} class="btn-ghost">Cancel</button>
+                <button type="submit" class="btn-brand">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</Modal>
 
 <Modal isOpen={isDeleteConfirmationModalOpen} onClose={toggleDeleteConfirmationModal}>
 	<div class="flex flex-col p-6">

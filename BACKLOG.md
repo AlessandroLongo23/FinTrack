@@ -9,10 +9,12 @@
 1. TypeScript Migration
 2. Design System
 3. Nav & Layout Refactor
-4. Category Icons
-5. Subscriptions Page
-6. House Page
-7. Shared / Joined Accounts
+4. UI Polish & Quick Wins
+5. Category Visual Identity
+6. Balance Graph Enhancements
+7. Subscriptions Page
+8. House Page
+9. Shared / Joined Accounts
 
 ---
 
@@ -83,42 +85,116 @@
 
 ---
 
-## 3. Category Icons 🔴
+## 4. UI Polish & Quick Wins 🔴
 
-**Goal:** Give each category a visual icon (emoji or line icon) alongside its color, making categories more expressive and scannable.
-
-### Icon Packs
-- **Fluent Emoji** — colorful expressive emoji-style icons (fluentemoji.com)
-- **Solar Icons** — clean monoline SVG icons (solar-icons.vercel.app)
-- Toggle in **Settings** to switch between packs globally
-- Future: part of a broader "themes" system (colors + UI style + icon pack)
+**Goal:** Tighten up small inconsistencies across the UI — remove dead UI, fix dark mode, and improve component-level polish without touching core architecture.
 
 ### Steps
-- [ ] Add `icon` field (string identifier) to `categories` table in Supabase
-- [ ] Define a default icon map for common category names (Food, Rent, Travel, Shopping, etc.)
-- [ ] Update category create/edit UI to include icon picker (searchable, shows preview)
-- [ ] Add icon pack toggle to `/private/settings` under Preferences
-- [ ] Store user icon pack preference in preferences store / DB
-- [ ] Display icon everywhere categories appear:
-  - Category list (`CategoriesList.svelte`)
-  - Pie chart legend
-  - Transaction rows (`SmallTransactionList`, `BigTransactionList`)
-  - Category card on the Categories page
-- [ ] Auto-assign default icons on first load for existing categories that have none
+- [ ] **Remove navbar search bar** — delete the placeholder search input from `Header.svelte` (no store hookup, pure visual dead code)
+- [ ] **Dark mode audit** — review all pages and widgets in dark mode; fix inconsistent widget backgrounds, text contrast, border colors, and chart line colors
+- [ ] **Categories page layout** — increase the `CategoryTransactionList` column width (currently equal thirds); make transaction rows consistent in style with `SmallTransactionList` / `BigTransactionList`; enforce design token usage throughout
+- [ ] **Account name color in transaction rows** — when all accounts are selected (`!$activeAccount`), render the account name/badge in the account's own color (`hex_color` from `$accounts` store) so the source account is immediately scannable
+- [ ] **Widget header toggle styling** — audit all interval pickers and view toggles across widgets; reduce padding/font-size/height; standardize to a single pill/segment-control pattern
 
 ### Files
-- `src/lib/stores/categories.js`
-- `src/lib/utils/categories.svelte.js`
-- `src/lib/components/widgets/CategoriesList.svelte`
+- `src/lib/components/layout/Header.svelte`
+- `src/lib/components/widgets/TransactionItem.svelte`
+- `src/lib/components/widgets/CategoryTransactionList.svelte`
+- `src/routes/private/categories/+page.svelte`
+- All widget components with header toggles (BalanceGraph, SpendingGraph, etc.)
+
+---
+
+## 5. Category Visual Identity 🔴
+
+**Goal:** Give every category a consistent, expressive visual identity — a curated Solar icon and an OKLCH color where only hue varies between categories, keeping chroma fixed for perceptual uniformity.
+
+### Color System
+- All category colors use OKLCH with **fixed lightness and chroma** — only hue differs
+- Recommended base: `oklch(0.65 0.15 <hue>)` — adjust after visual testing
+- Ensures no category looks brighter, more saturated, or washed-out compared to another
+- Store as full oklch string in DB (e.g. `oklch(0.65 0.15 142)`)
+
+### Icon Pack: Solar Icons
+- Use the **Solar** icon pack (Bold style) — clean monoline SVGs, distinct from Lucide which is used for interface chrome
+- Install: `unplugin-icons` or import SVGs directly from the `@iconify-json/solar` dataset
+- Store icon name as a Solar icon identifier string (e.g. `"bowl-spoon-bold"`)
+
+### Default Icon + Color Map (Solar Bold icon names)
+| Category | Solar Icon | Hue |
+|---|---|---|
+| Food & Dining | `bowl-spoon-bold` | 38 |
+| Groceries | `cart-large-2-bold` | 90 |
+| Transport | `car-bold` | 200 |
+| Housing / Rent | `home-2-bold` | 240 |
+| Utilities | `electricity-bold` | 55 |
+| Health | `heart-pulse-bold` | 355 |
+| Shopping | `bag-3-bold` | 280 |
+| Entertainment | `clapperboard-play-bold` | 310 |
+| Travel | `planet-bold` | 185 |
+| Education | `book-bold` | 220 |
+| Personal Care | `mirror-bold` | 320 |
+| Subscriptions | `refresh-circle-bold` | 170 |
+| Transfers | `transfer-horizontal-bold` | 0 |
+| Other | `widget-5-bold` | 0 |
+
+### Steps
+- [ ] Install Solar icon pack (`@iconify-json/solar` + `unplugin-icons` or direct SVG imports)
+- [ ] Add `icon` field (Solar icon name string) to `categories` table in Supabase
+- [ ] Update `color` field to store full oklch string; migration script to convert existing hex colors
+- [ ] Define default icon + oklch color map for all standard categories
+- [ ] Auto-assign defaults on first load for categories missing icon or color
+- [ ] Update category create/edit UI: icon picker (searchable Solar icon names + preview) + hue slider (chroma/lightness locked)
+- [ ] Display icon everywhere categories appear:
+  - Category list
+  - Pie chart legend
+  - Transaction rows (`SmallTransactionList`, `BigTransactionList`, `CategoryTransactionList`)
+  - Category card on the Categories page
+- [ ] Settings: icon style toggle (Solar Bold vs Solar Outline) — store preference in DB
+
+### Files
+- `src/lib/stores/categories.ts`
+- `src/lib/utils/categories.svelte.ts`
+- `src/lib/components/widgets/PieChart.svelte`
 - `src/lib/components/widgets/SmallTransactionList.svelte`
 - `src/lib/components/widgets/BigTransactionList.svelte`
-- `src/lib/components/widgets/PieChart.svelte`
+- `src/lib/components/widgets/CategoryTransactionList.svelte`
 - `src/routes/private/settings/+page.svelte`
 - Supabase: `categories` table migration
 
 ---
 
-## 4. Subscriptions Page 🔴
+## 6. Balance Graph Enhancements 🔴
+
+**Goal:** Make the wallet and spending graphs more informative by adding a projected trend line with confidence band and average reference lines.
+
+### a. Projected Balance Trend (BalanceGraph)
+- **Algorithm:** Linear regression on monthly balance snapshots → project 3 months forward
+  - Fit a line to the last N months of end-of-month balances
+  - Compute residuals (actual − predicted); use their std dev to build a ±1σ prediction band that widens with forecast horizon
+  - Alternative if seasonality is detected: Holt's double exponential smoothing (level + trend)
+- **Rendering:**
+  - Dashed line extending from the last real data point for 3 projected months
+  - Semi-transparent shaded band between upper and lower confidence bounds
+  - Projection only visible in **Monthly** interval mode (daily/weekly data is too noisy)
+  - Clearly labeled "Projected" in the legend or as a chart annotation
+- **Implementation:** Entirely client-side — no new DB reads; uses the existing `balanceData` array
+
+### b. Average Income / Expense Reference Lines (SpendingGraph)
+- Calculate mean income and mean expense across all months currently visible
+- Render as two horizontal dashed reference lines:
+  - Green dashed line = average income
+  - Red dashed line = average expense
+- Add "Avg. Income" / "Avg. Expense" entries to the chart legend
+- Implementation: add two constant-value Chart.js datasets or use the chartjs-plugin-annotation
+
+### Files
+- `src/lib/components/widgets/BalanceGraph.svelte`
+- `src/lib/components/widgets/SpendingGraph.svelte`
+
+---
+
+## 7. Subscriptions Page 🔴
 
 **Goal:** Track all recurring expenses with flexible recurrence intervals and a normalized monthly cost view.
 
@@ -164,7 +240,7 @@ is_paused (bool), created_at
 
 ---
 
-## 5. House Page 🔴
+## 8. House Page 🔴
 
 **Goal:** A dedicated view for all household expenses — bills, utilities, recurring costs.
 
@@ -190,7 +266,7 @@ is_paused (bool), created_at
 
 ---
 
-## 6. Shared / Joined Accounts 🔴
+## 9. Shared / Joined Accounts 🔴
 
 **Goal:** Replace the empty `/private/shared` page with a proper shared account system integrated into the existing account switcher.
 

@@ -2,7 +2,7 @@
     import { accounts, activeAccount } from '$lib/stores/accounts';
     import { switchActiveAccountData } from '$lib/stores/accountData';
     import { addAccount } from '$lib/utils/accounts.svelte';
-    import { currencySymbolsMap, baseCurrency } from '$lib/stores/currency';
+    import { currencySymbolsMap, currenciesNameMap, baseCurrency } from '$lib/stores/currency';
     import { exchangeRates, fetchExchangeRates } from '$lib/stores/exchangeRates';
     import { colors } from '$lib/stores/appearance';
     import { ChevronDown, Plus, X, Layers } from 'lucide-svelte';
@@ -14,11 +14,25 @@
     import ColorPicker from '$lib/components/ColorPicker.svelte';
     import Modal from '$lib/components/Modal.svelte';
 
+    const currencyFlagsMap: Record<Currency, string> = {
+        [Currency.EUR]: '🇪🇺',
+        [Currency.USD]: '🇺🇸',
+        [Currency.GBP]: '🇬🇧',
+        [Currency.DKK]: '🇩🇰',
+        [Currency.NOK]: '🇳🇴',
+        [Currency.SEK]: '🇸🇪',
+        [Currency.CHF]: '🇨🇭',
+        [Currency.JPY]: '🇯🇵',
+        [Currency.CNY]: '🇨🇳',
+    };
+
     let { user }: { user: User | null } = $props();
 
     let isOpen = $state(false);
+    let isCurrencyOpen = $state(false);
     let isModalOpen = $state(false);
     let wrapperEl: HTMLElement | undefined = $state(undefined);
+    let currencyWrapperEl: HTMLElement | undefined = $state(undefined);
     let totalWorth = $state(0);
 
     const isAllSelected = $derived(!$activeAccount);
@@ -48,6 +62,14 @@
 
     const toggle = () => { isOpen = !isOpen; };
     const close  = () => { isOpen = false; };
+
+    const toggleCurrency = () => { isCurrencyOpen = !isCurrencyOpen; };
+    const closeCurrency  = () => { isCurrencyOpen = false; };
+
+    function selectCurrency(currency: Currency) {
+        baseCurrency.set(currency);
+        closeCurrency();
+    }
 
     function selectAccount(account: Account) {
         activeAccount.set(account);
@@ -82,6 +104,15 @@
         if (!isOpen) return;
         function handleOutside(e: MouseEvent) {
             if (wrapperEl && !wrapperEl.contains(e.target as Node)) close();
+        }
+        document.addEventListener('click', handleOutside);
+        return () => document.removeEventListener('click', handleOutside);
+    });
+
+    $effect(() => {
+        if (!isCurrencyOpen) return;
+        function handleOutside(e: MouseEvent) {
+            if (currencyWrapperEl && !currencyWrapperEl.contains(e.target as Node)) closeCurrency();
         }
         document.addEventListener('click', handleOutside);
         return () => document.removeEventListener('click', handleOutside);
@@ -246,18 +277,97 @@
             transition:fly={{ x: -4, duration: 150, opacity: 0 }}
         >
             <div class="h-4 w-px flex-shrink-0" style="background-color: oklch(var(--border));"></div>
-            <select
-                bind:value={$baseCurrency}
-                class="px-2 py-1.5 rounded-lg text-sm font-medium cursor-pointer border-0 outline-none"
-                style="background-color: transparent; color: oklch(var(--foreground));"
-                onmouseenter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'oklch(var(--surface-hover))'; }}
-                onmouseleave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}
-                aria-label="Display currency for all accounts"
-            >
-                {#each Object.keys(currencySymbolsMap) as currency}
-                    <option value={currency}>{currency}</option>
-                {/each}
-            </select>
+
+            <!-- Custom currency dropdown -->
+            <div class="relative" bind:this={currencyWrapperEl}>
+                <!-- Trigger -->
+                <button
+                    onclick={toggleCurrency}
+                    class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium cursor-pointer"
+                    style="background-color: {isCurrencyOpen ? 'oklch(var(--surface-hover))' : 'transparent'}; color: oklch(var(--foreground));"
+                    onmouseenter={(e) => { if (!isCurrencyOpen) (e.currentTarget as HTMLElement).style.backgroundColor = 'oklch(var(--surface-hover))'; }}
+                    onmouseleave={(e) => { if (!isCurrencyOpen) (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}
+                    aria-haspopup="listbox"
+                    aria-expanded={isCurrencyOpen}
+                    aria-label="Select display currency"
+                >
+                    <span class="text-base leading-none">{currencyFlagsMap[$baseCurrency as Currency]}</span>
+                    <span>{$baseCurrency}</span>
+                    <ChevronDown
+                        class="size-3.5 {isCurrencyOpen ? 'rotate-180' : 'rotate-0'} transition-transform duration-200"
+                        style="color: oklch(var(--muted-foreground));"
+                        aria-hidden="true"
+                    />
+                </button>
+
+                <!-- Dropdown panel -->
+                {#if isCurrencyOpen}
+                    <div
+                        transition:fly={{ y: -6, duration: 150, opacity: 0 }}
+                        role="listbox"
+                        aria-label="Select display currency"
+                        class="absolute top-full left-0 mt-2 w-72 card overflow-hidden"
+                        style="box-shadow: var(--shadow-lg); z-index: var(--z-dropdown, 100);"
+                    >
+                        <div class="p-1.5 flex flex-col gap-0.5">
+                            {#each Object.keys(currencyFlagsMap) as currency}
+                                {@const isSelected = currency === $baseCurrency}
+                                {@const rate = currency === Currency.EUR
+                                    ? null
+                                    : ($exchangeRates[currency as Currency] ?? null)}
+                                <button
+                                    onclick={() => selectCurrency(currency as Currency)}
+                                    role="option"
+                                    aria-selected={isSelected}
+                                    class="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-left text-sm cursor-pointer"
+                                    style="background-color: {isSelected ? 'oklch(var(--brand) / 0.07)' : 'transparent'};"
+                                    onmouseenter={(e) => {
+                                        (e.currentTarget as HTMLElement).style.backgroundColor = isSelected
+                                            ? 'oklch(var(--brand) / 0.11)'
+                                            : 'oklch(var(--surface-hover))';
+                                    }}
+                                    onmouseleave={(e) => {
+                                        (e.currentTarget as HTMLElement).style.backgroundColor = isSelected
+                                            ? 'oklch(var(--brand) / 0.07)'
+                                            : 'transparent';
+                                    }}
+                                >
+                                    <!-- Flag -->
+                                    <span class="text-xl leading-none w-7 text-center flex-shrink-0" aria-hidden="true">
+                                        {currencyFlagsMap[currency as Currency]}
+                                    </span>
+
+                                    <!-- Name + code -->
+                                    <span class="flex-1 min-w-0">
+                                        <span
+                                            class="block font-semibold"
+                                            style="color: {isSelected ? 'oklch(var(--brand))' : 'oklch(var(--foreground))'};"
+                                        >{currency}</span>
+                                        <span class="block text-xs truncate" style="color: oklch(var(--muted-foreground));">
+                                            {currenciesNameMap[currency as Currency]}
+                                        </span>
+                                    </span>
+
+                                    <!-- Exchange rate -->
+                                    {#if rate !== null}
+                                        <span class="text-right flex-shrink-0">
+                                            <span class="block text-xs font-semibold tabular-nums" style="color: oklch(var(--foreground));">
+                                                {currencySymbolsMap[currency as Currency]}{rate.toFixed(2)}
+                                            </span>
+                                            <span class="block text-xs" style="color: oklch(var(--muted-foreground));">per €1</span>
+                                        </span>
+                                    {:else}
+                                        <span
+                                            class="text-xs font-medium px-1.5 py-0.5 rounded"
+                                            style="background-color: oklch(var(--brand) / 0.1); color: oklch(var(--brand));"
+                                        >base</span>
+                                    {/if}
+                                </button>
+                            {/each}
+                        </div>
+                    </div>
+                {/if}
+            </div>
         </div>
     {/if}
 

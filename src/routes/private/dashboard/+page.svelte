@@ -93,9 +93,9 @@
     const fmt = (n: number) => formatAmount(n, symbol);
 </script>
 
-<div class="flex flex-col w-full h-[calc(100vh-5.25rem)] overflow-hidden p-4 gap-4">
-    <!-- Row 1: KPI cards -->
-    <div class="grid grid-cols-4 gap-4 flex-shrink-0">
+<div class="flex flex-col w-full md:h-[calc(100vh-5.25rem)] md:overflow-hidden p-4 gap-4">
+    <!-- Row 1: KPI cards — 2×2 on mobile, 4-col on desktop -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 flex-shrink-0">
         <KpiCard
             label="Total Balance"
             value={fmt(totalBalance)}
@@ -122,20 +122,20 @@
         />
     </div>
 
-    <!-- Row 2: Main content -->
-    <div class="flex flex-row gap-4 flex-1 min-h-0">
-        <!-- Left column: pie chart + transaction list stacked -->
-        <div class="flex flex-col gap-4 flex-1 min-w-0">
-            <div class="flex-1 min-h-0">
+    <!-- Row 2: Main content — stacked on mobile, side-by-side on desktop -->
+    <div class="flex flex-col md:flex-row gap-4 md:flex-1 md:min-h-0">
+        <!-- Left column: charts -->
+        <div class="flex flex-col gap-4 md:flex-1 md:min-w-0">
+            <div class="h-72 md:flex-1 md:h-auto md:min-h-0">
                 <Graph on:timeFrameSelected={handleTimeFrameSelected} />
             </div>
-            <div class="flex-1 min-h-0">
+            <div class="h-72 md:flex-1 md:h-auto md:min-h-0">
                 <PieChart pieSide="right" on:categorySelected={handleCategorySelected} />
             </div>
         </div>
-        
-        <!-- Right column: spending graph fills full height -->
-        <div class="flex-1 min-w-0 h-full">
+
+        <!-- Right column: transaction list -->
+        <div class="h-96 md:flex-1 md:min-w-0 md:h-full">
             <SmallTransactionList />
         </div>
     </div>

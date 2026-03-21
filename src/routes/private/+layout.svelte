@@ -7,6 +7,8 @@
     import NotificationPopupContainer from '$lib/components/NotificationPopupContainer.svelte';
     import LeftBar from '$lib/components/layout/LeftBar.svelte';
     import Header from '$lib/components/layout/Header.svelte';
+    import BottomNav from '$lib/components/layout/BottomNav.svelte';
+    import AccountBanner from '$lib/components/layout/AccountBanner.svelte';
 
 	import type { Snippet } from 'svelte';
 	import type { User } from '$lib/types';
@@ -35,12 +37,18 @@
 {#if hasLoaded}
     <div class="flex flex-col w-full h-screen">
         <Header user={data.user}/>
-    
-        <div class="relative flex flex-row h-full bg-background text-foreground">
+
+        <div class="relative flex flex-row flex-1 min-h-0 bg-background text-foreground">
             <LeftBar/>
-            {@render children()}
+            <div class="flex flex-col flex-1 min-w-0 min-h-0">
+                <AccountBanner user={data.user} />
+                <div class="flex-1 min-h-0 overflow-y-auto md:overflow-hidden pb-16 md:pb-0">
+                    {@render children()}
+                </div>
+            </div>
         </div>
 
-	    <NotificationPopupContainer />
+        <BottomNav />
+        <NotificationPopupContainer />
     </div>
 {/if}
