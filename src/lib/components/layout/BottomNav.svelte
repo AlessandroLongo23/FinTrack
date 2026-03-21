@@ -1,6 +1,7 @@
 <script lang="ts">
     import { page } from '$app/stores';
-    import { LayoutDashboard, List, ChartPie, PiggyBank, Settings } from 'lucide-svelte';
+    import { LayoutDashboard, List, ChartPie, PiggyBank, Settings, Plus } from 'lucide-svelte';
+    import { activityModal } from '$lib/stores/activityModal.svelte';
 
     const tabs = [
         { text: 'Dashboard',    href: '/private/dashboard',   icon: LayoutDashboard },
@@ -10,6 +11,24 @@
         { text: 'Settings',     href: '/private/settings',    icon: Settings },
     ];
 </script>
+
+<!-- FAB: mobile-only floating action button to add a new transaction -->
+<button
+    onclick={() => activityModal.open()}
+    class="md:hidden fixed right-4 flex items-center justify-center rounded-xl size-14 transition-transform duration-[--duration-fast] active:scale-95 focus-visible:outline-none focus-visible:outline-offset-2"
+    style="
+        bottom: calc(4rem + 0.75rem + env(safe-area-inset-bottom));
+        background-color: oklch(var(--brand));
+        color: oklch(var(--brand-foreground));
+        box-shadow: 0 4px 16px oklch(var(--brand) / 0.4), 0 1px 4px oklch(0 0 0 / 0.15);
+        z-index: calc(var(--z-dropdown) + 1);
+        outline-color: oklch(var(--brand) / 0.6);
+    "
+    aria-label="Add transaction"
+    aria-haspopup="dialog"
+>
+    <Plus class="size-6" aria-hidden="true" />
+</button>
 
 <nav
     class="md:hidden fixed bottom-0 left-0 right-0 border-t border-border bg-card"

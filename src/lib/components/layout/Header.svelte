@@ -65,9 +65,9 @@
     <div class="flex flex-row items-center gap-2 md:gap-3">
         <div class="hidden md:flex items-center gap-2">
             <ThemeToggle />
-            <ActivityModal />
         </div>
 
+        <ActivityModal />
         <UserMenu {user} />
     </div>
 </header>

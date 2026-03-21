@@ -12,10 +12,10 @@
     import type { Transaction } from '$lib/types';
     import Modal from '$lib/components/Modal.svelte';
     import { copyTarget } from '$lib/stores/copyTransaction.svelte';
+    import { activityModal } from '$lib/stores/activityModal.svelte';
 
     let triggerBtn: HTMLElement | undefined = $state();
     let isLoading: boolean = $state(false);
-    let isOpen: boolean = $state(false);
     let activeTab: string = $state('transaction');
     let isLoadingRates: boolean = $state(false);
 
@@ -99,7 +99,7 @@
         showSuggestions = false;
     };
 
-    const toggleModal = () => { isOpen = !isOpen; resetForms(); };
+    const toggleModal = () => { activityModal.toggle(); resetForms(); };
 
     const resetForms = () => {
         showSuggestions = false;
@@ -116,7 +116,7 @@
         isLoading = true;
         await addTransaction(transaction);
         isLoading = false;
-        isOpen = false;
+        activityModal.close();
         resetForms();
     };
 
@@ -131,7 +131,7 @@
         await addTransaction({ account_id: fromAccount, amount: transferAmount, title: outgoingTitle, date: transferDate, income: false, category_id: transfersCategoryId });
         await addTransaction({ account_id: toAccount, amount: differentCurrencies ? receivingAmount : transferAmount, title: incomingTitle, date: transferDate, income: true, category_id: transfersCategoryId });
         isLoading = false;
-        isOpen = false;
+        activityModal.close();
         resetForms();
     };
 
@@ -181,7 +181,7 @@
             category_name = cat?.name || '';
             subcategory_name = cat?.subcategory_name || '';
             activeTab = 'transaction';
-            isOpen = true;
+            activityModal.open();
             copyTarget.clear();
         }
     });
@@ -196,12 +196,12 @@
 </script>
 
 <!-- Trigger button — lives in the Header -->
-<button bind:this={triggerBtn} onclick={toggleModal} class="btn-brand" aria-haspopup="dialog" aria-expanded={isOpen}>
+<button bind:this={triggerBtn} onclick={toggleModal} class="hidden md:inline-flex btn-brand" aria-haspopup="dialog" aria-expanded={activityModal.isOpen}>
     <Plus class="size-4" aria-hidden="true" />
     <span>Add Transaction</span>
 </button>
 
-<Modal isOpen={isOpen} onClose={toggleModal} title="New Activity" triggerElement={triggerBtn}>
+<Modal isOpen={activityModal.isOpen} onClose={toggleModal} title="New Activity" triggerElement={triggerBtn}>
     <div class="card w-full max-w-lg" style="box-shadow: var(--shadow-xl);">
         <!-- Header -->
         <div class="card-header">
