@@ -66,7 +66,7 @@
     </div>
 </div>
 
-<Modal isOpen={isModalOpen} onClose={closeModal}>
+<Modal isOpen={isModalOpen} onClose={closeModal} title="Manage category">
     <div class="flex flex-col">
         <div class="flex flex-row items-center gap-4 px-6 py-4 border-b">
             <Folder class="size-5"/>

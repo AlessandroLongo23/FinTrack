@@ -7,6 +7,7 @@
     import ActivityModal from "$lib/components/ActivityModal.svelte";
     import ThemeToggle from "$lib/components/ThemeToggle.svelte";
     import AccountSwitcher from "$lib/components/layout/AccountSwitcher.svelte";
+    import UserMenu from "$lib/components/layout/UserMenu.svelte";
 
     import type { User } from '$lib/types';
 
@@ -25,6 +26,15 @@
         clearInterval(interval);
     });
 </script>
+
+<!-- Skip navigation link — visually hidden until focused by keyboard users -->
+<a
+    href="#main-content"
+    class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:text-sm focus:font-semibold"
+    style="background-color: oklch(var(--brand)); color: oklch(var(--brand-foreground));"
+>
+    Skip to main content
+</a>
 
 <header class="flex flex-row items-center justify-between w-full px-4 md:px-6 py-3 border-b border-border bg-card flex-shrink-0">
     <!-- Left: logo + page title + account switcher -->
@@ -58,13 +68,6 @@
             <ActivityModal />
         </div>
 
-        <div
-            class="size-9 rounded-full flex items-center justify-center text-sm font-semibold flex-shrink-0"
-            style="background-color: oklch(var(--surface-hover)); color: oklch(var(--foreground));"
-            aria-label="User account"
-            title={user?.email ?? ''}
-        >
-            {user?.email?.charAt(0).toUpperCase() ?? '?'}
-        </div>
+        <UserMenu {user} />
     </div>
 </header>

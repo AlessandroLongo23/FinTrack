@@ -59,7 +59,7 @@
 	}
 </script>
 
-<Modal {isOpen} {onClose} {isInstantTransition} closeOnOutsideClick={true}>
+<Modal {isOpen} {onClose} {isInstantTransition} closeOnOutsideClick={true} title="Create an account">
     <div class="card overflow-hidden">
         <div class="card-header flex-col items-start gap-1">
             <p class="section-title text-lg">{accountCreated ? 'Account created' : 'Create an account'}</p>

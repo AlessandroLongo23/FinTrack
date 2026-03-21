@@ -42,9 +42,9 @@
             <LeftBar/>
             <div class="flex flex-col flex-1 min-w-0 min-h-0">
                 <AccountBanner user={data.user} />
-                <div class="flex-1 min-h-0 overflow-y-auto md:overflow-hidden pb-16 md:pb-0">
+                <main id="main-content" class="flex-1 min-h-0 overflow-y-auto md:overflow-hidden pb-16 md:pb-0">
                     {@render children()}
-                </div>
+                </main>
             </div>
         </div>
 

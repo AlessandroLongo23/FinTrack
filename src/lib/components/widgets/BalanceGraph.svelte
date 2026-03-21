@@ -200,6 +200,13 @@
         return periodsArray;
     });
 
+    let chartAriaLabel = $derived.by(() => {
+        if (!balanceData || balanceData.length === 0) return 'Balance over time chart — no data available';
+        const latest = balanceData[balanceData.length - 1];
+        const symbol = currencySymbolsMap[$baseCurrency as Currency] ?? '';
+        return `Balance over time chart. Latest balance: ${symbol}${latest?.balance?.toFixed(2) ?? '0.00'}.`;
+    });
+
     const renderChart = (): void => {
         if (!canvas) return;
         const ctx: CanvasRenderingContext2D | null = canvas.getContext('2d');
@@ -336,7 +343,7 @@
         </div>
     {/if}
 
-    <canvas bind:this={canvas}></canvas>
+    <canvas bind:this={canvas} aria-label={chartAriaLabel}></canvas>
     
     <ChartTooltip visible={tooltipVisible} x={tooltipData.x} y={tooltipData.y} position="right">
         <div class="p-3">

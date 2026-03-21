@@ -74,6 +74,8 @@ export interface ColorOption {
 export interface FeatureCard {
 	title: string;
 	description: string;
+	icon?: string;
+	accent?: string;
 }
 
 export interface Preference {

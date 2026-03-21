@@ -118,7 +118,7 @@
 </div>
 
 <!-- Edit modal -->
-<Modal isOpen={isModalOpen} onClose={closeModal}>
+<Modal isOpen={isModalOpen} onClose={closeModal} title="Edit account">
     <div class="card w-full max-w-xl relative" style="box-shadow: var(--shadow-lg);">
         <div class="card-header">
             <div class="flex items-center gap-2">
@@ -160,7 +160,7 @@
                 </div>
 
                 <div class="form-group items-center">
-                    <label class="label-base">Color</label>
+                    <span class="label-base">Color</span>
                     <ColorPicker selectedColor={editableAccount.hex_color} onColorSelect={handleColorSelect} />
                 </div>
             </div>

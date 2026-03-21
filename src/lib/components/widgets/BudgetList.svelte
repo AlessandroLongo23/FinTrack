@@ -71,7 +71,7 @@
 </div>
 
 <!-- Add budget modal -->
-<Modal isOpen={isModalOpen} onClose={closeModal}>
+<Modal isOpen={isModalOpen} onClose={closeModal} title="Add budget">
     <div class="card w-full max-w-lg" style="box-shadow: var(--shadow-lg);">
         <div class="card-header">
             <p class="section-title">Add New Budget</p>
@@ -106,7 +106,7 @@
                     </div>
                 </div>
                 <div class="form-group items-center pb-0.5">
-                    <label class="label-base">Color</label>
+                    <span class="label-base">Color</span>
                     <ColorPicker selectedColor={newBudget.hex_color} onColorSelect={selectColor} />
                 </div>
             </div>

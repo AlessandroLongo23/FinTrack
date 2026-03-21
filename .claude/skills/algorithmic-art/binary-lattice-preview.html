@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Binary Lattice — Avatar Preview</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: #0f0f13;
+    color: #e8e8f0;
+    min-height: 100vh;
+    padding: 40px 32px;
+  }
+
+  h1 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #888;
+    margin-bottom: 8px;
+  }
+
+  .subtitle {
+    font-size: 0.8rem;
+    color: #555;
+    margin-bottom: 48px;
+    letter-spacing: 0.02em;
+  }
+
+  /* ── Controls ── */
+  .controls {
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    margin-bottom: 48px;
+    padding: 20px 24px;
+    background: #16161d;
+    border-radius: 12px;
+    border: 1px solid #222;
+  }
+
+  .control-group { display: flex; flex-direction: column; gap: 6px; }
+  .control-group label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: #666; }
+  .control-group input[type="range"] { width: 140px; accent-color: #8b6cf7; }
+  .control-group input[type="text"] {
+    background: #0f0f13;
+    border: 1px solid #333;
+    color: #e8e8f0;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 0.8rem;
+    width: 240px;
+    outline: none;
+  }
+  .control-group input[type="text"]:focus { border-color: #8b6cf7; }
+  .control-group span { font-size: 0.75rem; color: #8b6cf7; }
+
+  .btn {
+    padding: 8px 18px;
+    border: 1px solid #333;
+    background: #1e1e28;
+    color: #e8e8f0;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: background 0.15s;
+    align-self: flex-end;
+  }
+  .btn:hover { background: #282833; }
+  .btn.active { border-color: #8b6cf7; background: rgba(139,108,247,0.12); }
+
+  /* ── Gallery ── */
+  .section-title {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #555;
+    margin-bottom: 20px;
+  }
+
+  .gallery {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 32px;
+    margin-bottom: 56px;
+  }
+
+  .avatar-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .avatar-label {
+    font-size: 0.65rem;
+    color: #555;
+    text-align: center;
+    max-width: 80px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* ── Sizes row ── */
+  .sizes-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 24px;
+    padding: 24px;
+    background: #16161d;
+    border-radius: 12px;
+    border: 1px solid #222;
+    margin-bottom: 56px;
+  }
+
+  .size-item { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .size-label { font-size: 0.65rem; color: #555; }
+
+  /* ── Context mockup ── */
+  .mockup {
+    background: #16161d;
+    border: 1px solid #222;
+    border-radius: 12px;
+    padding: 0;
+    overflow: hidden;
+    max-width: 640px;
+    margin-bottom: 56px;
+  }
+
+  .mockup-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px;
+    border-bottom: 1px solid #222;
+  }
+
+  .mockup-logo {
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .mockup-logo span { color: #e85c4a; }
+
+  .mockup-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .mockup-icon {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    background: #222;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; color: #555;
+  }
+
+  .mockup-dropdown {
+    background: #1c1c24;
+    border: 1px solid #2a2a35;
+    border-radius: 10px;
+    width: 200px;
+    overflow: hidden;
+    margin: 8px 20px 20px auto;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  }
+
+  .dropdown-user {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border-bottom: 1px solid #2a2a35;
+  }
+
+  .dropdown-user-info { display: flex; flex-direction: column; }
+  .dropdown-user-name { font-size: 0.75rem; font-weight: 600; color: #ddd; }
+  .dropdown-user-email { font-size: 0.65rem; color: #666; }
+
+  .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 14px;
+    font-size: 0.75rem;
+    color: #aaa;
+  }
+  .dropdown-item + .dropdown-item { border-top: 1px solid #1a1a22; }
+  .dropdown-item.danger { color: #e85c4a; border-top: 1px solid #2a2a35; }
+  .dropdown-icon { font-size: 12px; }
+</style>
+</head>
+<body>
+
+<h1>Binary Lattice</h1>
+<p class="subtitle">Abstract symmetric grid identity — hash-derived, deterministic, finance-precise</p>
+
+<!-- Controls -->
+<div class="controls">
+  <div class="control-group">
+    <label>Custom email</label>
+    <input type="text" id="custom-email" placeholder="you@example.com" value="alice@fintrack.app" oninput="renderAll()">
+  </div>
+  <div class="control-group">
+    <label>Cell radius</label>
+    <input type="range" id="cell-radius" min="0" max="8" step="0.5" value="3" oninput="renderAll(); document.getElementById('cr-val').textContent = this.value">
+    <span id="cr-val">3</span>
+  </div>
+  <div class="control-group">
+    <label>Gap size</label>
+    <input type="range" id="gap-size" min="1" max="8" step="0.5" value="3.5" oninput="renderAll(); document.getElementById('gap-val').textContent = this.value">
+    <span id="gap-val">3.5</span>
+  </div>
+  <div class="control-group">
+    <label>3-state cells</label>
+    <button class="btn active" id="tristate-btn" onclick="toggleTristate()">ON</button>
+  </div>
+</div>
+
+<!-- Size stress test -->
+<p class="section-title">Sizes — same email, every context</p>
+<div class="sizes-row" id="sizes-row"></div>
+
+<!-- Context mockup -->
+<p class="section-title">Header context</p>
+<div class="mockup">
+  <div class="mockup-header">
+    <div class="mockup-logo">Fin<span>Track</span></div>
+    <div class="mockup-right">
+      <div class="mockup-icon">☀</div>
+      <div class="mockup-icon">🔔</div>
+      <canvas id="ctx-avatar" width="36" height="36" style="border-radius:50%;"></canvas>
+      <span style="font-size:10px;color:#555;">▾</span>
+    </div>
+  </div>
+  <div class="mockup-dropdown">
+    <div class="dropdown-user">
+      <canvas id="ctx-dropdown-avatar" width="32" height="32" style="border-radius:50%;"></canvas>
+      <div class="dropdown-user-info">
+        <span class="dropdown-user-name" id="dropdown-name">alice</span>
+        <span class="dropdown-user-email" id="dropdown-email">alice@fintrack.app</span>
+      </div>
+    </div>
+    <div class="dropdown-item"><span class="dropdown-icon">⌂</span> Homepage</div>
+    <div class="dropdown-item"><span class="dropdown-icon">⚙</span> Settings</div>
+    <div class="dropdown-item danger"><span class="dropdown-icon">→</span> Sign out</div>
+  </div>
+</div>
+
+<!-- Sample gallery -->
+<p class="section-title">Sample emails — unique per identity</p>
+<div class="gallery" id="gallery"></div>
+
+<script>
+// ───────────────────────────────────────
+// CORE ALGORITHM — Binary Lattice
+// ───────────────────────────────────────
+
+let tristate = true;
+
+function toggleTristate() {
+  tristate = !tristate;
+  const btn = document.getElementById('tristate-btn');
+  btn.textContent = tristate ? 'ON' : 'OFF';
+  btn.classList.toggle('active', tristate);
+  renderAll();
+}
+
+function hashCode(str) {
+  let h = 0;
+  for (let i = 0; i < str.length; i++) {
+    h = (Math.imul(31, h) + str.charCodeAt(i)) | 0;
+  }
+  return Math.abs(h);
+}
+
+function buildGrid(email) {
+  const h = hashCode(email || 'default');
+  const hue = h % 360;
+  // Distinct second hue (complementary-ish, 150-210 degrees away)
+  const secondHue = (hue + 150 + ((h >> 20) % 60)) % 360;
+
+  // Brightness of background: moderate range
+  const bgL = 0.30 + ((h >> 10) % 12) / 100;   // 0.30–0.42
+  const bgC = 0.14 + ((h >> 14) % 8) / 100;    // 0.14–0.22
+
+  // 5×3 cell matrix (3 cols, mirror to 5)
+  // 2 bits per cell → 3 states: 0=empty, 1=dim, 2=bright (11=bright)
+  const cells = [];
+  for (let row = 0; row < 5; row++) {
+    for (let col = 0; col < 3; col++) {
+      const idx = row * 3 + col;
+      const bits = tristate ? ((h >>> (idx * 2)) & 0b11) : (((h >>> idx) & 1) * 2);
+      const state = bits === 3 ? 2 : bits; // 0=empty, 1=dim, 2=bright
+      cells.push({ row, col, state });
+    }
+  }
+
+  return { hue, secondHue, bgL, bgC, cells };
+}
+
+function oklchToRgb(l, c, h) {
+  // Approximate OKLCH → RGB for canvas rendering
+  // Convert oklch → oklab → linear rgb → srgb
+  const hRad = h * Math.PI / 180;
+  const a_ = c * Math.cos(hRad);
+  const b_ = c * Math.sin(hRad);
+
+  // oklab → xyz (D65)
+  const l_ = l + 0.3963377774 * a_ + 0.2158037573 * b_;
+  const m_ = l - 0.1055613458 * a_ - 0.0638541728 * b_;
+  const s_ = l - 0.0894841775 * a_ - 1.2914855480 * b_;
+
+  const ll = l_ * l_ * l_;
+  const mm = m_ * m_ * m_;
+  const ss = s_ * s_ * s_;
+
+  let r =  4.0767416621 * ll - 3.3077115913 * mm + 0.2309699292 * ss;
+  let g = -1.2684380046 * ll + 2.6097574011 * mm - 0.3413193965 * ss;
+  let b = -0.0041960863 * ll - 0.7034186147 * mm + 1.7076147010 * ss;
+
+  // Gamma
+  const gam = x => x >= 0.0031308 ? 1.055 * Math.pow(x, 1/2.4) - 0.055 : 12.92 * x;
+  r = Math.round(Math.max(0, Math.min(1, gam(r))) * 255);
+  g = Math.round(Math.max(0, Math.min(1, gam(g))) * 255);
+  b = Math.round(Math.max(0, Math.min(1, gam(b))) * 255);
+  return [r, g, b];
+}
+
+function drawIdenticon(canvas, email, size) {
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const { hue, secondHue, bgL, bgC, cells } = buildGrid(email);
+
+  const gap = parseFloat(document.getElementById('gap-size').value);
+  const cornerR = parseFloat(document.getElementById('cell-radius').value);
+
+  // Scale to actual px
+  const scale = size / 100;
+  const padding = 8 * scale;
+  const available = size - padding * 2;
+  const cellSize = (available - 4 * gap * scale) / 5;
+
+  // Background circle
+  const [br, bg, bb] = oklchToRgb(bgL, bgC, hue);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+  ctx.fillStyle = `rgb(${br},${bg},${bb})`;
+  ctx.fill();
+  ctx.clip();
+
+  // Cell colors
+  const [cr, cg, cb] = oklchToRgb(0.94, 0.04, hue);       // bright: near-white tinted
+  const [dr, dg, db] = oklchToRgb(0.65, 0.08, secondHue);  // dim: medium accent
+
+  function drawCell(x, y, w, h, r, color, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.moveTo(x + rr, y);
+    ctx.lineTo(x + w - rr, y);
+    ctx.arcTo(x + w, y, x + w, y + rr, rr);
+    ctx.lineTo(x + w, y + h - rr);
+    ctx.arcTo(x + w, y + h, x + w - rr, y + h, rr);
+    ctx.lineTo(x + rr, y + h);
+    ctx.arcTo(x, y + h, x, y + h - rr, rr);
+    ctx.lineTo(x, y + rr);
+    ctx.arcTo(x, y, x + rr, y, rr);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Expand to full 5 cols
+  const fullGrid = [];
+  for (let row = 0; row < 5; row++) {
+    const rowCells = cells.filter(c => c.row === row);
+    // col 0,1,2 then mirror: col3=col1, col4=col0
+    for (let col = 0; col < 5; col++) {
+      const srcCol = col <= 2 ? col : 4 - col;
+      const cell = rowCells.find(c => c.col === srcCol);
+      fullGrid.push({ row, col, state: cell ? cell.state : 0 });
+    }
+  }
+
+  fullGrid.forEach(({ row, col, state }) => {
+    if (state === 0) return;
+    const x = padding + col * (cellSize + gap * scale);
+    const y = padding + row * (cellSize + gap * scale);
+    const r = cornerR * scale;
+
+    if (state === 2) {
+      drawCell(x, y, cellSize, cellSize, r, `rgb(${cr},${cg},${cb})`, 1.0);
+    } else {
+      drawCell(x, y, cellSize, cellSize, r, `rgb(${dr},${dg},${db})`, 0.85);
+    }
+  });
+
+  ctx.restore();
+}
+
+// ───────────────────────────────────────
+// RENDER
+// ───────────────────────────────────────
+
+const SAMPLE_EMAILS = [
+  'alice@fintrack.app', 'bob@gmail.com', 'carol@company.io',
+  'dave@startup.dev', 'eve@bank.com', 'frank@wealth.co',
+  'grace@invest.net', 'henry@budget.org', 'iris@crypto.io',
+  'jack@savings.app', 'kate@ledger.com', 'leo@funds.io',
+];
+
+const SIZES = [18, 24, 32, 36, 48, 64, 96];
+
+function renderAll() {
+  const email = document.getElementById('custom-email').value.trim() || 'default@email.com';
+
+  // Update dropdown display
+  const name = email.split('@')[0];
+  document.getElementById('dropdown-name').textContent = name;
+  document.getElementById('dropdown-email').textContent = email;
+
+  // Header context avatars
+  drawIdenticon(document.getElementById('ctx-avatar'), email, 36);
+  drawIdenticon(document.getElementById('ctx-dropdown-avatar'), email, 32);
+
+  // Sizes row
+  const sizesRow = document.getElementById('sizes-row');
+  sizesRow.innerHTML = '';
+  SIZES.forEach(s => {
+    const item = document.createElement('div');
+    item.className = 'size-item';
+    const canvas = document.createElement('canvas');
+    drawIdenticon(canvas, email, s);
+    canvas.style.borderRadius = '50%';
+    const label = document.createElement('span');
+    label.className = 'size-label';
+    label.textContent = s + 'px';
+    item.appendChild(canvas);
+    item.appendChild(label);
+    sizesRow.appendChild(item);
+  });
+
+  // Gallery
+  const gallery = document.getElementById('gallery');
+  gallery.innerHTML = '';
+  SAMPLE_EMAILS.forEach(e => {
+    const card = document.createElement('div');
+    card.className = 'avatar-card';
+    const canvas = document.createElement('canvas');
+    drawIdenticon(canvas, e, 64);
+    canvas.style.borderRadius = '50%';
+    canvas.style.cursor = 'pointer';
+    canvas.title = e;
+    canvas.onclick = () => {
+      document.getElementById('custom-email').value = e;
+      renderAll();
+    };
+    const label = document.createElement('span');
+    label.className = 'avatar-label';
+    label.textContent = e.split('@')[0];
+    card.appendChild(canvas);
+    card.appendChild(label);
+    gallery.appendChild(card);
+  });
+}
+
+renderAll();
+</script>
+</body>
+</html>

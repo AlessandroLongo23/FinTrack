@@ -6,9 +6,12 @@
 		"dev": "vite dev",
 		"build": "vite build",
 		"preview": "vite preview",
-		"check": "svelte-check --tsconfig ./tsconfig.json"
+		"check": "svelte-check --tsconfig ./tsconfig.json",
+		"lint": "eslint src --ext .ts,.svelte",
+		"lint:fix": "eslint src --ext .ts,.svelte --fix"
 	},
 	"devDependencies": {
+		"@eslint/js": "^10.0.1",
 		"@sveltejs/adapter-vercel": "^5.5.0",
 		"@sveltejs/kit": "^2.0.0",
 		"@sveltejs/vite-plugin-svelte": "^4.0.0",
@@ -16,11 +19,15 @@
 		"autoprefixer": "^10.4.20",
 		"bits-ui": "^0.21.16",
 		"clsx": "^2.1.1",
+		"eslint": "^10.1.0",
+		"eslint-plugin-svelte": "^3.16.0",
+		"globals": "^17.4.0",
 		"lucide-svelte": "^0.471.0",
-		"svelte": "^5.0.0",
+		"svelte": "^5.54.0",
 		"svelte-check": "^4.4.5",
 		"tailwindcss": "3.4.9",
 		"typescript": "^5.9.3",
+		"typescript-eslint": "^8.57.1",
 		"vite": "^5.4.11"
 	},
 	"dependencies": {

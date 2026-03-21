@@ -65,7 +65,7 @@
 </div>
 
 <!-- Add account modal -->
-<Modal isOpen={isModalOpen} onClose={closeModal}>
+<Modal isOpen={isModalOpen} onClose={closeModal} title="Add account">
     <div class="card w-full max-w-lg" style="box-shadow: var(--shadow-lg);">
         <div class="card-header">
             <p class="section-title">Add New Account</p>
@@ -104,7 +104,7 @@
                 </div>
 
                 <div class="form-group items-center">
-                    <label class="label-base">Color</label>
+                    <span class="label-base">Color</span>
                     <ColorPicker selectedColor={newAccount.hex_color} onColorSelect={handleColorSelect} />
                 </div>
             </div>

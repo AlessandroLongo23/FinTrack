@@ -13,6 +13,7 @@
     import Modal from '$lib/components/Modal.svelte';
     import { copyTarget } from '$lib/stores/copyTransaction.svelte';
 
+    let triggerBtn: HTMLElement | undefined = $state();
     let isLoading: boolean = $state(false);
     let isOpen: boolean = $state(false);
     let activeTab: string = $state('transaction');
@@ -195,13 +196,13 @@
 </script>
 
 <!-- Trigger button — lives in the Header -->
-<button onclick={toggleModal} class="btn-brand" aria-haspopup="dialog" aria-expanded={isOpen}>
+<button bind:this={triggerBtn} onclick={toggleModal} class="btn-brand" aria-haspopup="dialog" aria-expanded={isOpen}>
     <Plus class="size-4" aria-hidden="true" />
     <span>Add Transaction</span>
 </button>
 
-<Modal isOpen={isOpen} onClose={toggleModal}>
-    <div class="card w-full max-w-lg" style="box-shadow: var(--shadow-xl);" role="dialog" aria-modal="true" aria-label="New Activity">
+<Modal isOpen={isOpen} onClose={toggleModal} title="New Activity" triggerElement={triggerBtn}>
+    <div class="card w-full max-w-lg" style="box-shadow: var(--shadow-xl);">
         <!-- Header -->
         <div class="card-header">
             <p class="section-title">New Activity</p>
@@ -213,8 +214,10 @@
         <!-- Tab bar -->
         <div class="divider flex" role="tablist">
             <button
+                id="tab-transaction"
                 role="tab"
                 aria-selected={activeTab === 'transaction'}
+                aria-controls="tab-transaction"
                 onclick={() => activeTab = 'transaction'}
                 class="px-6 py-3 text-sm font-medium border-b-2 transition-colors"
                 style="{activeTab === 'transaction'
@@ -224,8 +227,10 @@
                 Transaction
             </button>
             <button
+                id="tab-transfer"
                 role="tab"
                 aria-selected={activeTab === 'transfer'}
+                aria-controls="tab-transfer"
                 onclick={() => activeTab = 'transfer'}
                 class="px-6 py-3 text-sm font-medium border-b-2 transition-colors"
                 style="{activeTab === 'transfer'
@@ -238,7 +243,8 @@
 
         <!-- Transaction form -->
         {#if activeTab === 'transaction'}
-            <form onsubmit={handleTransactionSubmit} class="card-body flex flex-col gap-5" role="tabpanel">
+            <div role="tabpanel" aria-labelledby="tab-transaction">
+            <form onsubmit={handleTransactionSubmit} class="card-body flex flex-col gap-5">
                 <!-- Title with suggestions -->
                 <div class="form-group relative">
                     <label for="activity-title" class="label-base">Title</label>
@@ -251,9 +257,17 @@
                         required
                         class="input-base"
                         autocomplete="off"
+                        role="combobox"
+                        aria-expanded={showSuggestions}
+                        aria-autocomplete="list"
+                        aria-controls="activity-suggestions"
+                        aria-haspopup="listbox"
                     />
                     {#if showSuggestions}
                         <div
+                            id="activity-suggestions"
+                            role="listbox"
+                            aria-label="Transaction suggestions"
                             class="card absolute top-full left-0 right-0 mt-1 overflow-hidden"
                             style="z-index: var(--z-dropdown); box-shadow: var(--shadow-lg);"
                             transition:fade={{ duration: 100 }}
@@ -262,6 +276,8 @@
                                 {@const cat = $categories.find(c => c.id === suggestion.category_id)}
                                 <button
                                     type="button"
+                                    role="option"
+                                    aria-selected="false"
                                     onclick={() => selectSuggestion(suggestion)}
                                     class="data-row w-full px-3 py-2 text-left flex flex-col gap-0.5"
                                 >
@@ -279,8 +295,8 @@
                 <!-- Type + Amount -->
                 <div class="flex gap-4">
                     <div class="form-group">
-                        <label class="label-base">Type</label>
-                        <div class="flex gap-1 p-1 rounded-lg" style="background-color: oklch(var(--surface-hover));">
+                        <span id="type-label" class="label-base">Type</span>
+                        <div class="flex gap-1 p-1 rounded-lg" role="group" aria-labelledby="type-label" style="background-color: oklch(var(--surface-hover));">
                             <button type="button" onclick={() => isIncome = false}
                                 class="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors"
                                 style="{!isIncome ? 'background-color: oklch(var(--card)); box-shadow: var(--shadow-card);' : ''}">
@@ -363,10 +379,12 @@
                     </button>
                 </div>
             </form>
+            </div>
 
         <!-- Transfer form -->
         {:else}
-            <form onsubmit={handleTransferSubmit} class="card-body flex flex-col gap-5" role="tabpanel">
+            <div role="tabpanel" aria-labelledby="tab-transfer">
+            <form onsubmit={handleTransferSubmit} class="card-body flex flex-col gap-5">
                 <!-- From / To accounts -->
                 <div class="flex gap-3 items-end">
                     <div class="form-group flex-1">
@@ -454,6 +472,7 @@
                     </button>
                 </div>
             </form>
+            </div>
         {/if}
     </div>
 </Modal>

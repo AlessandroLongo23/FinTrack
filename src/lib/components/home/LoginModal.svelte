@@ -56,7 +56,7 @@
 	}
 </script>
 
-<Modal {isOpen} {onClose} {isInstantTransition} closeOnOutsideClick={true}>
+<Modal {isOpen} {onClose} {isInstantTransition} closeOnOutsideClick={true} title="Sign in to FinTrack">
 	<div class="card overflow-hidden">
 		<div class="flex flex-col space-y-2 text-center px-6 py-5 card-header">
 			<p class="section-title text-lg">Welcome back</p>
@@ -65,7 +65,7 @@
 
 		<form class="flex flex-col gap-4 p-6" onsubmit={handleLogin}>
 			{#if error}
-				<div class="warning-box" style="background-color: oklch(var(--danger-bg)); border-color: oklch(var(--danger) / 0.3); color: oklch(var(--danger-foreground));" role="alert">
+				<div id="login-error" class="warning-box" style="background-color: oklch(var(--danger-bg)); border-color: oklch(var(--danger) / 0.3); color: oklch(var(--danger-foreground));" role="alert">
 					{error}
 				</div>
 			{/if}
@@ -81,6 +81,7 @@
 					disabled={loading}
 					required
 					autocomplete="email"
+					aria-describedby={error ? 'login-error' : undefined}
 				/>
 			</div>
 			<div class="form-group">
@@ -94,6 +95,7 @@
 					disabled={loading}
 					required
 					autocomplete="current-password"
+					aria-describedby={error ? 'login-error' : undefined}
 				/>
 			</div>
 			<button

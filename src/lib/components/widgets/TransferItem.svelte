@@ -137,7 +137,7 @@
     {/if}
 </div>
 
-<Modal isOpen={isDeleteConfirmationModalOpen} onClose={toggleDeleteConfirmationModal}>
+<Modal isOpen={isDeleteConfirmationModalOpen} onClose={toggleDeleteConfirmationModal} title="Delete transaction">
     <div class="flex flex-col p-6">
         <div class="flex flex-col gap-4">
             <p class="text-lg font-medium">Delete Transfer</p>

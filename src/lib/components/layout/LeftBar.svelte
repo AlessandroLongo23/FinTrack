@@ -14,11 +14,12 @@
 </script>
 
 <nav
-    role="navigation"
     aria-label="Main navigation"
     class="hidden md:flex absolute top-0 left-0 h-full {$isHovering ? 'w-52' : 'w-16'} flex-col justify-between p-2 border-r border-border transition-all duration-200 ease-out bg-background !rounded-none"
     onmouseenter={() => $isHovering = true}
     onmouseleave={() => $isHovering = false}
+    onfocusin={() => $isHovering = true}
+    onfocusout={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) $isHovering = false; }}
 >
     <div class="flex flex-col gap-1">
         {#each tabs as tab}

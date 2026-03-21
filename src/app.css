@@ -256,7 +256,11 @@
     outline-offset: 2px;
   }
   .btn-brand:disabled {
-    @apply opacity-50 cursor-not-allowed pointer-events-none;
+    /* Use explicit muted tokens instead of opacity — ensures WCAG AA contrast */
+    background-color: oklch(var(--muted));
+    color: oklch(var(--muted-foreground));
+    cursor: not-allowed;
+    pointer-events: none;
   }
 
   .btn-secondary {
@@ -274,7 +278,11 @@
     outline-offset: 2px;
   }
   .btn-secondary:disabled {
-    @apply opacity-50 cursor-not-allowed pointer-events-none;
+    background-color: oklch(var(--muted));
+    color: oklch(var(--muted-foreground));
+    border-color: oklch(var(--border));
+    cursor: not-allowed;
+    pointer-events: none;
   }
 
   .btn-ghost {
@@ -305,7 +313,10 @@
     outline-offset: 2px;
   }
   .btn-danger:disabled {
-    @apply opacity-50 cursor-not-allowed pointer-events-none;
+    background-color: oklch(var(--muted));
+    color: oklch(var(--muted-foreground));
+    cursor: not-allowed;
+    pointer-events: none;
   }
 
   .btn-icon {
@@ -337,7 +348,8 @@
   .input-base:focus {
     outline: none;
     border-color: oklch(var(--brand));
-    box-shadow: 0 0 0 3px oklch(var(--brand) / 0.15);
+    /* Increased opacity from 0.15 → 0.4 for WCAG-visible focus ring */
+    box-shadow: 0 0 0 3px oklch(var(--brand) / 0.4);
   }
 
   .label-base {
@@ -495,5 +507,50 @@
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
     border-width: 0;
+  }
+
+  /* ── Landing Page Section Typography ────── */
+  .section-label {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: oklch(var(--brand));
+    margin-bottom: 0.75rem;
+    font-family: ui-monospace, 'SF Mono', 'Cascadia Code', monospace;
+  }
+
+  .section-heading {
+    font-size: clamp(1.875rem, 4vw, 3rem);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+    color: oklch(var(--foreground));
+  }
+
+  .section-sub-copy {
+    margin-top: 1rem;
+    font-size: 1.0625rem;
+    line-height: 1.7;
+    color: oklch(var(--muted-foreground));
+    max-width: 34rem;
+  }
+}
+
+/* ── Landing Page Keyframe Animations ─────── */
+@keyframes marquee-scroll {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }

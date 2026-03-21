@@ -35,15 +35,15 @@
     }
 </script>
 
-<div class="card-padded flex flex-row gap-4 animate-appear">
+<div class="card-padded flex flex-row gap-2 md:gap-4 animate-appear !p-3 md:!p-6">
     <!-- Top row: icon + label -->
     <div class="flex items-center justify-between">
         <div
-            class="size-10 rounded-lg flex items-center justify-center flex-shrink-0"
+            class="size-8 md:size-10 rounded-lg flex items-center justify-center flex-shrink-0"
             style="background-color: {iconBg(iconColor)};"
             aria-hidden="true"
         >
-            <Icon class="size-5" style="color: {iconColor};" />
+            <Icon class="size-4 md:size-5" style="color: {iconColor};" />
         </div>
 
         {#if hasTrend && trendText}
@@ -62,7 +62,7 @@
     <div class="flex flex-col gap-0.5">
         <p class="kpi-label">{label}</p>
         <!-- eslint-disable-next-line svelte/no-at-html-tags -->
-        <p class="kpi-value">{@html value}</p>
+        <p class="kpi-value !text-lg md:!text-3xl">{@html value}</p>
         {#if hasTrend && trendLabel}
             <p class="text-xs mt-0.5" style="color: oklch(var(--muted-foreground));">{trendLabel}</p>
         {/if}

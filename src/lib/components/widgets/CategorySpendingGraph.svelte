@@ -172,6 +172,14 @@
         return Object.values(data).sort((a, b) => a.date.getTime() - b.date.getTime());
     });
 
+    let chartAriaLabel = $derived.by(() => {
+        if (!selectedCategory) return 'Category spending trend chart — select a category to view data';
+        if (!categorySpendingData || categorySpendingData.length === 0) return `Spending trend for ${selectedCategory.name} — no data available`;
+        const symbol = currencySymbolsMap[($activeAccount?.currency as Currency) ?? ($baseCurrency as Currency)] ?? '';
+        const total = categorySpendingData.reduce((acc, item) => acc + item.amount, 0);
+        return `Spending trend for ${selectedCategory.name}. Total over period: ${symbol}${total.toFixed(2)}.`;
+    });
+
     function handleTimeFrameSelection(index: number | null): void {
         if (selectedPointIndex === index) {
             selectedPointIndex = null;
@@ -409,7 +417,7 @@
                 </span>
             </div>
 
-            <canvas bind:this={canvas} class="w-full h-full"></canvas>
+            <canvas bind:this={canvas} class="w-full h-full" aria-label={chartAriaLabel}></canvas>
             
             <ChartTooltip visible={tooltipVisible} x={tooltipData.x} y={tooltipData.y} position="right">
                 <div class="p-3">

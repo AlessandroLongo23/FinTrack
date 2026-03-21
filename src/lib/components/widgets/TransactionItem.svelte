@@ -119,7 +119,7 @@
 </div>
 
 <!-- Delete confirmation modal -->
-<Modal isOpen={isDeleteModalOpen} onClose={() => isDeleteModalOpen = false}>
+<Modal isOpen={isDeleteModalOpen} onClose={() => isDeleteModalOpen = false} title="Delete transaction">
     <div class="card w-full max-w-sm" style="box-shadow: var(--shadow-lg);">
         <div class="card-body flex flex-col gap-4">
             <p class="section-title">Delete Transaction</p>
@@ -135,7 +135,7 @@
 </Modal>
 
 <!-- Edit modal -->
-<Modal isOpen={isEditModalOpen} onClose={toggleEditModal}>
+<Modal isOpen={isEditModalOpen} onClose={toggleEditModal} title="Edit transaction">
     <div class="card w-full max-w-lg" style="box-shadow: var(--shadow-lg);">
         <div class="card-header">
             <div class="flex items-center gap-2">
@@ -156,8 +156,8 @@
             <div class="flex gap-4">
                 <!-- Type toggle -->
                 <div class="form-group">
-                    <label class="label-base">Type</label>
-                    <div class="flex gap-1 p-1 rounded-lg" style="background-color: oklch(var(--surface-hover));">
+                    <span id="type-label-edit" class="label-base">Type</span>
+                    <div class="flex gap-1 p-1 rounded-lg" role="group" aria-labelledby="type-label-edit" style="background-color: oklch(var(--surface-hover));">
                         <button
                             type="button"
                             onclick={() => editedTransaction.income = false}

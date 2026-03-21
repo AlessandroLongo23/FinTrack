@@ -55,6 +55,17 @@
 
     let currentData = $derived(pieData[viewIndex]);
 
+    let chartAriaLabel = $derived.by(() => {
+        const viewName = views[viewIndex] === 'income' ? 'Income' : 'Expense';
+        if (!currentData || currentData.length === 0) return `${viewName} breakdown pie chart — no data available`;
+        const top3 = [...currentData]
+            .sort((a, b) => Math.abs(b.total) - Math.abs(a.total))
+            .slice(0, 3)
+            .map(d => d.name)
+            .join(', ');
+        return `${viewName} breakdown pie chart. Top categories: ${top3}.`;
+    });
+
     let tooltipVisible: boolean = $state(false);
     let tooltipData = $state({
         title: '',
@@ -164,38 +175,41 @@
         </div>
 
         <div class="flex flex-row items-center gap-2 bg-zinc-100 dark:bg-zinc-900 rounded-md p-1">
-            <button 
-                class="flex flex-row items-center gap-2 cursor-pointer transition-all duration-200 ease-in-out {viewIndex == 0 ? 'dark:bg-zinc-925 bg-zinc-50' : ''} rounded-md px-4 py-2" 
+            <button
+                class="flex flex-row items-center gap-2 cursor-pointer transition-all duration-200 ease-in-out {viewIndex == 0 ? 'dark:bg-zinc-925 bg-zinc-50' : ''} rounded-md px-2 py-1 md:px-4 md:py-2"
                 onclick={() => viewIndex = 0}
             >
-                <p class="text-sm dark:text-zinc-50 text-zinc-950 font-medium">Income</p>
+                <p class="text-xs md:text-sm dark:text-zinc-50 text-zinc-950 font-medium">Income</p>
                 <Triangle class="size-3 text-transparent fill-green-500" />
             </button>
 
-            <button 
-                class="flex flex-row items-center gap-2 cursor-pointer transition-all duration-200 ease-in-out {viewIndex == 1 ? 'dark:bg-zinc-925 bg-zinc-50' : ''} rounded-md px-4 py-2" 
+            <button
+                class="flex flex-row items-center gap-2 cursor-pointer transition-all duration-200 ease-in-out {viewIndex == 1 ? 'dark:bg-zinc-925 bg-zinc-50' : ''} rounded-md px-2 py-1 md:px-4 md:py-2"
                 onclick={() => viewIndex = 1}
             >
-                <p class="text-sm dark:text-zinc-50 text-zinc-950 font-medium">Expenses</p>
+                <p class="text-xs md:text-sm dark:text-zinc-50 text-zinc-950 font-medium">Expenses</p>
                 <Triangle class="size-3 text-transparent fill-red-500 rotate-180" />
             </button>
         </div>
     </div>
 
-    <div class="relative flex flex-row items-center overflow-visible p-6 w-full flex-1 min-h-0 transition duration-200 {pieSide === 'left' ? 'justify-start' : 'justify-end'}">
+    <div class="relative flex flex-row items-center overflow-visible p-3 md:p-6 w-full flex-1 min-h-0 transition duration-200 {pieSide === 'left' ? 'justify-start' : 'justify-end'}">
         <div class="flex flex-row justify-evenly items-center w-full h-full transition-all duration-500 ease-in-out">
             {#if pieSide === 'left'}
                 <div class="w-48 h-48 cursor-pointer">
-                    <canvas bind:this={canvas}></canvas>
+                    <canvas bind:this={canvas} aria-label={chartAriaLabel}></canvas>
                 </div>
             {/if}
             
-            <div class="flex flex-col justify-start h-full gap-4">
+            <div class="hidden md:flex flex-col justify-start h-full gap-4">
                 <div class="flex flex-col gap-2 justify-start overflow-y-auto scroll-hidden max-h-48 {pieSide == 'right' ? 'items-start' : 'items-end'} min-w-48">
                     {#if currentData.length > 0}
                         {#each currentData.sort((a, b) => Math.abs(b.total) - Math.abs(a.total)) as cd, i}
-                            <div 
-                                class="group flex flex-row gap-2 items-center dark:text-zinc-50 text-zinc-950 cursor-pointer hover:bg-zinc-100 dark:hover:bg-zinc-800 px-2 py-1 rounded-md {selectedCategoryIndex === i ? 'bg-zinc-100 dark:bg-zinc-800' : ''}"
+                            <button
+                                type="button"
+                                class="group flex flex-row gap-2 items-center dark:text-zinc-50 text-zinc-950 cursor-pointer hover:bg-zinc-100 dark:hover:bg-zinc-800 px-2 py-1 rounded-md text-left {selectedCategoryIndex === i ? 'bg-zinc-100 dark:bg-zinc-800' : ''}"
+                                aria-pressed={selectedCategoryIndex === i}
+                                aria-label="{cd.name} — {Math.round((Math.abs(cd.total) / currentData.reduce((acc, curr) => acc + Math.abs(curr.total), 0)) * 100)}%"
                                 onclick={() => {
                                     if (selectedCategoryIndex === i) {
                                         selectedCategoryIndex = null;
@@ -225,7 +239,7 @@
                                         </p>
                                     </div>
                                 {/if}
-                            </div>
+                            </button>
                         {/each}
                     {:else}
                         <p class="text-zinc-500 text-sm">No data</p>
@@ -235,7 +249,7 @@
 
             {#if pieSide === 'right'}
                 <div class="relative w-48 h-48 cursor-pointer">
-                    <canvas bind:this={canvas} class="pie-chart"></canvas>
+                    <canvas bind:this={canvas} class="pie-chart" aria-label={chartAriaLabel}></canvas>
 
                     {#if tooltipVisible}
                         <ChartTooltip visible={tooltipVisible} x={tooltipData.x} y={tooltipData.y} position="top">

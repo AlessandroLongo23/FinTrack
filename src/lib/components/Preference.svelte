@@ -21,7 +21,9 @@
         </p>
     </div>
     <button
-        aria-label={`Toggle ${preference.title}`}
+        role="switch"
+        aria-checked={preference.value}
+        aria-label={`${preference.title}: ${preference.value ? 'on' : 'off'}`}
         class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out {preference.value ? 'bg-indigo-600' : 'dark:bg-zinc-800 bg-zinc-300'}"
         onclick={togglePreference}
     >

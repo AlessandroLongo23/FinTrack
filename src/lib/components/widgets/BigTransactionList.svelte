@@ -494,14 +494,14 @@
     <div class="flex flex-col w-full md:flex-1 md:min-h-0 md:overflow-y-auto md:scroll-hidden">
         {#if isLoaded}
             <!-- ── Mobile card list ─────────────────────────────────── -->
-            <div class="md:hidden flex flex-col gap-1 px-3 py-3">
+            <ul class="md:hidden flex flex-col gap-1 px-3 py-3 list-none" aria-label="Transactions">
                 {#if paginatedTransactions.length === 0}
-                    <p class="py-8 text-center text-sm" style="color: oklch(var(--muted-foreground));">No transactions found</p>
+                    <li class="py-8 text-center text-sm" style="color: oklch(var(--muted-foreground));">No transactions found</li>
                 {:else}
                     {#each paginatedTransactions as transaction (transaction.id)}
                         {@const accountCurrency = $accounts.find(a => a.id === transaction.account_id)?.currency || Currency.EUR}
                         {@const category = $categories.find(c => c.id === transaction.category_id)}
-                        <div
+                        <li
                             in:fly={{ y: 20, duration: 200 }}
                             class="flex items-center gap-3 px-3 py-3 rounded-lg"
                             style="background-color: oklch(var(--card)); border: 1px solid oklch(var(--border));"
@@ -509,6 +509,7 @@
                             <span
                                 class="size-2.5 rounded-full flex-shrink-0"
                                 style="background-color: {category?.hex_color?.replace('0xff', '#') ?? '#888'};"
+                                aria-hidden="true"
                             ></span>
                             <div class="flex flex-col flex-1 min-w-0">
                                 <span class="text-sm font-medium truncate" style="color: oklch(var(--foreground));">{transaction.title}</span>
@@ -520,23 +521,24 @@
                                 class="text-sm font-semibold tabular-nums flex-shrink-0"
                                 style="color: {transaction.income ? 'oklch(var(--success))' : 'oklch(var(--danger))'};"
                             >
+                                <span class="sr-only">{transaction.income ? 'Income' : 'Expense'}:</span>
                                 {transaction.income ? '+' : '-'}{@html formatAmount(transaction.amount, currencySymbolsMap[accountCurrency as Currency])}
                             </span>
                             <div class="flex items-center gap-0.5 flex-shrink-0">
-                                <button onclick={() => copyTarget.set(transaction)} class="btn-icon size-7 p-0" aria-label="Copy">
+                                <button onclick={() => copyTarget.set(transaction)} class="btn-icon size-7 p-0" aria-label="Copy {transaction.title}">
                                     <Copy class="size-3.5" aria-hidden="true" />
                                 </button>
-                                <button onclick={() => openEditModal(transaction)} class="btn-icon size-7 p-0" aria-label="Edit">
+                                <button onclick={() => openEditModal(transaction)} class="btn-icon size-7 p-0" aria-label="Edit {transaction.title}">
                                     <SquarePen class="size-3.5" aria-hidden="true" />
                                 </button>
-                                <button onclick={() => toggleDeleteConfirmationModal(transaction)} class="btn-icon size-7 p-0" style="color: oklch(var(--danger));" aria-label="Delete">
+                                <button onclick={() => toggleDeleteConfirmationModal(transaction)} class="btn-icon size-7 p-0" style="color: oklch(var(--danger));" aria-label="Delete {transaction.title}">
                                     <Trash2 class="size-3.5" aria-hidden="true" />
                                 </button>
                             </div>
-                        </div>
+                        </li>
                     {/each}
                 {/if}
-            </div>
+            </ul>
 
             <!-- ── Desktop table ────────────────────────────────────── -->
             <div class="hidden md:block w-full overflow-x-auto relative px-4 py-4">
@@ -564,10 +566,16 @@
                     </div>
                 {/if}
                 
-                <table class="w-full border-collapse">
+                <div aria-live="polite" aria-atomic="false" class="sr-only" aria-label="Transaction list status">
+                    {filteredFlattenedTransactions.length} transaction{filteredFlattenedTransactions.length === 1 ? '' : 's'} shown
+                </div>
+                <table class="w-full border-collapse" aria-label="Transactions">
+                    <caption class="sr-only">
+                        Transaction history — {filteredFlattenedTransactions.length} result{filteredFlattenedTransactions.length === 1 ? '' : 's'}
+                    </caption>
                     <thead>
                         <tr class="border-b border-zinc-200 dark:border-zinc-800">
-                            <th class="px-4 py-2 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
+                            <th scope="col" class="px-4 py-2 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
                                 <div class="flex items-center gap-1 relative">
                                     <span>Date</span>
                                     <button 
@@ -614,33 +622,36 @@
                                                     
                                                     {#if dateFilterType === DateFilterType.EXACT}
                                                         <div class="flex flex-col gap-2">
-                                                            <label class="text-xs text-zinc-500">Exact date</label>
-                                                            <input 
-                                                                type="date" 
-                                                                bind:value={exactDate} 
+                                                            <label for="filter-exact-date" class="text-xs text-zinc-500">Exact date</label>
+                                                            <input
+                                                                id="filter-exact-date"
+                                                                type="date"
+                                                                bind:value={exactDate}
                                                                 class="w-full px-2 py-1.5 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:text-zinc-100"
                                                             />
                                                         </div>
                                                     {:else if dateFilterType === DateFilterType.INTERVAL}
                                                         <div class="flex flex-col gap-2">
-                                                            <label class="text-xs text-zinc-500">Date range</label>
+                                                            <span class="text-xs text-zinc-500">Date range</span>
                                                             <div class="flex gap-2 items-center">
-                                                                <input 
-                                                                    type="date" 
-                                                                    bind:value={dateRange.start} 
+                                                                <input
+                                                                    type="date"
+                                                                    bind:value={dateRange.start}
+                                                                    aria-label="Start date"
                                                                     class="w-full px-2 py-1.5 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:text-zinc-100"
                                                                 />
                                                                 <span class="text-zinc-500">to</span>
-                                                                <input 
-                                                                    type="date" 
-                                                                    bind:value={dateRange.end} 
+                                                                <input
+                                                                    type="date"
+                                                                    bind:value={dateRange.end}
+                                                                    aria-label="End date"
                                                                     class="w-full px-2 py-1.5 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:text-zinc-100"
                                                                 />
                                                             </div>
                                                         </div>
                                                     {:else if dateFilterType === DateFilterType.PRESET}
                                                         <div class="flex flex-col gap-2">
-                                                            <label class="text-xs text-zinc-500">Preset periods</label>
+                                                            <span class="text-xs text-zinc-500">Preset periods</span>
                                                             <div class="grid grid-cols-2 gap-2">
                                                                 {#each TRANSACTION_DATE_PRESET_OPTIONS as preset}
                                                                     <button 
@@ -689,7 +700,7 @@
                                     {/if}
                                 </div>
                             </th>
-                            <th class="px-4 py-2 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
+                            <th scope="col" class="px-4 py-2 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
                                 <div class="flex items-center gap-1 relative">
                                     <span>Name</span>
                                     <button 
@@ -713,7 +724,7 @@
                                     {/if}
                                 </div>
                             </th>
-                            <th class="px-4 py-2 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
+                            <th scope="col" class="px-4 py-2 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
                                 <div class="flex items-center gap-1 relative">
                                     <span>Category</span>
                                     <button 
@@ -752,7 +763,7 @@
                                     {/if}
                                 </div>
                             </th>
-                            <th class="px-4 py-2 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
+                            <th scope="col" class="px-4 py-2 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
                                 <div class="flex items-center gap-1 relative">
                                     <span>Subcategory</span>
                                     <button 
@@ -792,7 +803,7 @@
                                 </div>
                             </th>
                             {#if !$activeAccount}
-                                <th class="px-4 py-2 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
+                                <th scope="col" class="px-4 py-2 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
                                     <div class="flex items-center gap-1 relative">
                                         <span>Account</span>
                                         <button 
@@ -831,7 +842,7 @@
                                     </div>
                                 </th>
                             {/if}
-                            <th class="px-4 py-2 text-right text-xs font-medium text-zinc-500 uppercase tracking-wider">
+                            <th scope="col" class="px-4 py-2 text-right text-xs font-medium text-zinc-500 uppercase tracking-wider">
                                 <div class="flex items-center justify-end gap-1 relative">
                                     <span>Amount</span>
                                     <button 
@@ -845,8 +856,9 @@
                                     {#if openFilterDropdown === 'amount'}
                                         <div class="filter-dropdown fixed mt-1 w-72 bg-white dark:bg-zinc-900 shadow-lg rounded-md border border-zinc-200 dark:border-zinc-700 z-50">                                                <div class="p-2">
                                                 <div class="flex flex-col gap-2">
-                                                    <label class="text-xs text-zinc-500">Amount filter type</label>
-                                                    <select 
+                                                    <label for="filter-amount-type" class="text-xs text-zinc-500">Amount filter type</label>
+                                                    <select
+                                                        id="filter-amount-type"
                                                         bind:value={amountFilterType}
                                                         class="px-2 py-1.5 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:text-zinc-100"
                                                     >
@@ -859,18 +871,19 @@
                                                 
                                                 {#if amountFilterType === AmountFilterType.EXACT}
                                                     <div class="flex flex-col gap-2">
-                                                        <label class="text-xs text-zinc-500">Exact amount</label>
-                                                        <input 
-                                                            type="number" 
-                                                            bind:value={exactAmount} 
-                                                            placeholder="Enter exact amount" 
+                                                        <label for="filter-exact-amount" class="text-xs text-zinc-500">Exact amount</label>
+                                                        <input
+                                                            id="filter-exact-amount"
+                                                            type="number"
+                                                            bind:value={exactAmount}
+                                                            placeholder="Enter exact amount"
                                                             step="0.01"
                                                             class="w-full px-2 py-1.5 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:text-zinc-100"
                                                         />
                                                     </div>
                                                 {:else if amountFilterType === AmountFilterType.INTERVAL}
                                                     <div class="flex flex-col gap-2">
-                                                        <label class="text-xs text-zinc-500">Amount range</label>
+                                                        <span class="text-xs text-zinc-500">Amount range</span>
                                                         <div class="flex gap-2 items-center">
                                                             <input 
                                                                 type="number" 
@@ -891,21 +904,23 @@
                                                     </div>
                                                 {:else if amountFilterType === AmountFilterType.COMPARISON}
                                                     <div class="flex flex-col gap-2">
-                                                        <label class="text-xs text-zinc-500">Compare amount</label>
-                                                        <div class="flex gap-2 items-center">
-                                                            <select 
+                                                        <span class="text-xs text-zinc-500" id="compare-amount-label">Compare amount</span>
+                                                        <div class="flex gap-2 items-center" role="group" aria-labelledby="compare-amount-label">
+                                                            <select
                                                                 bind:value={amountComparison.operator}
+                                                                aria-label="Comparison operator"
                                                                 class="px-2 py-1.5 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:text-zinc-100"
                                                             >
                                                                 <option value="gt">Greater than</option>
                                                                 <option value="lt">Less than</option>
                                                                 <option value="eq">Equal to</option>
                                                             </select>
-                                                            <input 
-                                                                type="number" 
-                                                                bind:value={amountComparison.value} 
+                                                            <input
+                                                                type="number"
+                                                                bind:value={amountComparison.value}
                                                                 placeholder="Value"
                                                                 step="0.01"
+                                                                aria-label="Comparison value"
                                                                 class="w-full px-2 py-1.5 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:text-zinc-100"
                                                             />
                                                         </div>
@@ -946,7 +961,7 @@
                                     {/if}
                                 </div>
                             </th>
-                            <th class="px-4 py-2 text-center text-xs font-medium text-zinc-500 uppercase tracking-wider">
+                            <th scope="col" class="px-4 py-2 text-center text-xs font-medium text-zinc-500 uppercase tracking-wider">
                                 <div class="flex items-center justify-center gap-1 relative">
                                     <span>Type</span>
                                     <button 
@@ -997,7 +1012,7 @@
                                     {/if}
                                 </div>
                             </th>
-                            <th class="px-4 py-2 text-right text-xs font-medium text-zinc-500 uppercase tracking-wider">Actions</th>
+                            <th scope="col" class="px-4 py-2 text-right text-xs font-medium text-zinc-500 uppercase tracking-wider">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -1024,9 +1039,11 @@
                                 </td>
                                 <td class="px-4 py-3 text-center">
                                     {#if transaction.income}
-                                        <Triangle class="size-3 mx-auto text-transparent fill-green-500" />
+                                        <Triangle class="size-3 mx-auto text-transparent fill-green-500" aria-hidden="true" />
+                                        <span class="sr-only">Income</span>
                                     {:else}
-                                        <Triangle class="size-3 mx-auto rotate-180 text-transparent fill-red-500" />
+                                        <Triangle class="size-3 mx-auto rotate-180 text-transparent fill-red-500" aria-hidden="true" />
+                                        <span class="sr-only">Expense</span>
                                     {/if}
                                 </td>
                                 <td class="px-4 py-3 text-right">
@@ -1118,9 +1135,11 @@
         class="md:hidden fixed inset-0 flex flex-col justify-end"
         style="z-index: var(--z-modal); background-color: oklch(var(--foreground) / 0.3);"
         onclick={(e) => { if (e.target === e.currentTarget) isFilterSheetOpen = false; }}
+        onkeydown={(e) => { if (e.key === 'Escape') isFilterSheetOpen = false; }}
         role="dialog"
         aria-modal="true"
         aria-label="Filter transactions"
+        tabindex="-1"
     >
         <div
             class="card rounded-b-none"
@@ -1134,8 +1153,8 @@
             </div>
             <div class="card-body flex flex-col gap-5">
                 <div class="form-group">
-                    <label class="label-base">Type</label>
-                    <div class="flex gap-2">
+                    <span class="label-base" id="mobile-filter-type-label">Type</span>
+                    <div class="flex gap-2" role="group" aria-labelledby="mobile-filter-type-label">
                         {#each [
                             { value: TransactionDirectionFilter.ALL, label: 'All' },
                             { value: TransactionDirectionFilter.INCOME, label: 'Income' },
@@ -1153,8 +1172,8 @@
                 </div>
 
                 <div class="form-group">
-                    <label class="label-base">Date period</label>
-                    <div class="grid grid-cols-2 gap-2">
+                    <span class="label-base" id="mobile-filter-date-label">Date period</span>
+                    <div class="grid grid-cols-2 gap-2" role="group" aria-labelledby="mobile-filter-date-label">
                         <button
                             onclick={() => { dateFilterPreset = DateFilterPresets.NONE; filters.date = ''; }}
                             class="py-2 text-sm rounded-lg transition-colors duration-[--duration-fast]"
@@ -1204,7 +1223,7 @@
 {/if}
 
 <!-- Edit modal -->
-<Modal isOpen={isEditModalOpen} onClose={() => isEditModalOpen = false}>
+<Modal isOpen={isEditModalOpen} onClose={() => isEditModalOpen = false} title="Edit transaction">
     <div class="card w-full max-w-lg" style="box-shadow: var(--shadow-lg);">
         <div class="card-header">
             <div class="flex items-center gap-2">
@@ -1224,8 +1243,8 @@
 
             <div class="flex gap-4">
                 <div class="form-group">
-                    <label class="label-base">Type</label>
-                    <div class="flex gap-1 p-1 rounded-lg" style="background-color: oklch(var(--surface-hover));">
+                    <span id="big-edit-type-label" class="label-base">Type</span>
+                    <div class="flex gap-1 p-1 rounded-lg" role="group" aria-labelledby="big-edit-type-label" style="background-color: oklch(var(--surface-hover));">
                         <button
                             type="button"
                             onclick={() => editedTransaction.income = false}
@@ -1325,7 +1344,7 @@
     </div>
 </Modal>
 
-<Modal isOpen={isDeleteConfirmationModalOpen} onClose={toggleDeleteConfirmationModal}>
+<Modal isOpen={isDeleteConfirmationModalOpen} onClose={toggleDeleteConfirmationModal} title="Delete transaction">
 	<div class="flex flex-col p-6">
 		<div class="flex flex-col gap-4">
 			<p class="text-lg font-medium">Delete Transaction</p>

@@ -94,7 +94,7 @@
 </div>
 
 <!-- Edit modal -->
-<Modal isOpen={isModalOpen} onClose={closeModal}>
+<Modal isOpen={isModalOpen} onClose={closeModal} title="Edit budget">
     <div class="card w-full max-w-lg" style="box-shadow: var(--shadow-lg);">
         <div class="card-header">
             <div class="flex items-center gap-2">
@@ -150,7 +150,7 @@
                     </div>
                 </div>
                 <div class="form-group items-center pb-0.5">
-                    <label class="label-base">Color</label>
+                    <span class="label-base">Color</span>
                     <ColorPicker selectedColor={updatedBudget.hex_color} onColorSelect={handleColorSelect} />
                 </div>
             </div>
