@@ -385,18 +385,18 @@
 </script>
 
 <div class="relative flex flex-col h-full transition-all duration-500 ease-in-out {widgetStyle}">
-    <div class="flex flex-row items-center justify-between p-2 border-b">
-        <div class="flex flex-row items-center gap-2 ps-4">
-            <TrendingUp class="size-5 text-zinc-900 dark:text-zinc-100" />
-            <p class="{widgetTitleStyle}">{selectedCategory ? selectedCategory.name : 'Category'} Spending Over Time</p>
+    <div class="card-header">
+        <div class="flex items-center gap-2">
+            <TrendingUp class="size-5" style="color: oklch(var(--foreground));" aria-hidden="true" />
+            <p class={widgetTitleStyle}>{selectedCategory ? selectedCategory.name : 'Category'} Spending Over Time</p>
         </div>
-        
+
         {#if selectedPointIndex !== null}
-            <button 
-                class="text-xs text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300 px-2 py-1 rounded-md bg-zinc-100 dark:bg-zinc-800"
+            <button
+                class="btn-ghost text-xs"
                 onclick={() => handleTimeFrameSelection(selectedPointIndex)}
             >
-                Clear time filter
+                Clear filter
             </button>
         {/if}
     </div>

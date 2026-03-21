@@ -6,15 +6,16 @@
 ---
 
 ## Priority Order
-1. TypeScript Migration
-2. Design System
-3. Nav & Layout Refactor
-4. UI Polish & Quick Wins
-5. Category Visual Identity
-6. Balance Graph Enhancements
-7. Subscriptions Page
-8. House Page
-9. Shared / Joined Accounts
+1. TypeScript Migration ✅
+2. Design System ✅
+3. Nav & Layout Refactor 🟡
+4. UI Polish & Quick Wins 🟡
+5. Internationalisation (i18n) 🟡
+6. Category Visual Identity
+7. Balance Graph Enhancements
+8. Subscriptions Page
+9. House Page
+10. Shared / Joined Accounts
 
 ---
 
@@ -59,20 +60,20 @@
 
 ---
 
-## 3. Nav & Layout Refactor 🔴
+## 3. Nav & Layout Refactor 🟡
 
 **Goal:** Free up horizontal space on all pages, make the header leaner, and move account management to a navbar dropdown.
 
 ### Steps
-- [ ] **Header:** move date/time display to horizontal center of the navbar
-- [ ] **Header:** reduce top/bottom padding to make navbar thinner (~40–44px height target)
-- [ ] **AccountList widget:** remove from all pages except `/private/dashboard`
-- [ ] **TotalWorth widget:** remove from all pages except `/private/dashboard`
-- [ ] **Account switcher dropdown:** add to navbar (right of center, left of user avatar)
+- [x] **Header:** moved date/time to absolute horizontal center of the navbar; Clock + CalendarDays icons added; page title removed
+- [x] **AccountList widget:** removed from all pages except `/private/dashboard`
+- [x] **TotalWorth widget:** removed from all pages except `/private/dashboard`
+- [x] **Account switcher dropdown:** added to navbar (left side, next to page title)
   - Shows all accounts with color dot, name, balance
   - Active account is highlighted
   - "Add New Account" button at the bottom of the dropdown
   - Works in collapsed sidebar mode too
+- [x] **Search bar:** removed from `Header.svelte` (was dead UI — no store hookup)
 - [ ] Update all private page layouts to use the freed space
 
 ### Files
@@ -85,12 +86,12 @@
 
 ---
 
-## 4. UI Polish & Quick Wins 🔴
+## 4. UI Polish & Quick Wins 🟡
 
 **Goal:** Tighten up small inconsistencies across the UI — remove dead UI, fix dark mode, and improve component-level polish without touching core architecture.
 
 ### Steps
-- [ ] **Remove navbar search bar** — delete the placeholder search input from `Header.svelte` (no store hookup, pure visual dead code)
+- [x] **Remove navbar search bar** — deleted the placeholder search input from `Header.svelte` (no store hookup, pure visual dead code)
 - [ ] **Dark mode audit** — review all pages and widgets in dark mode; fix inconsistent widget backgrounds, text contrast, border colors, and chart line colors
 - [ ] **Categories page layout** — increase the `CategoryTransactionList` column width (currently equal thirds); make transaction rows consistent in style with `SmallTransactionList` / `BigTransactionList`; enforce design token usage throughout
 - [ ] **Account name color in transaction rows** — when all accounts are selected (`!$activeAccount`), render the account name/badge in the account's own color (`hex_color` from `$accounts` store) so the source account is immediately scannable
@@ -105,7 +106,34 @@
 
 ---
 
-## 5. Category Visual Identity 🔴
+## 5. Internationalisation (i18n) 🟡
+
+**Goal:** Full multi-language support across all pages and components.
+
+### Languages
+English (en), Italian (it), Spanish (es), French (fr), Danish (da)
+
+### Already Done
+- [x] `src/lib/i18n/` — translation files per locale (en, it, es, fr, da) with a full `TranslationSchema`
+- [x] `src/lib/stores/locale.svelte.ts` — `LocaleStore` with localStorage persistence
+- [x] `src/lib/components/LanguageSelector.svelte` — language picker with flag icons, added to `Header.svelte`
+- [x] `LeftBar.svelte` — nav item labels use `t()` keys
+- [x] `src/lib/stores/currency.ts` — `baseCurrency` store with localStorage persistence; settings page has default currency picker + enabled/disabled currency management UI
+
+### Remaining Steps
+- [ ] Audit all private pages and widgets — replace hardcoded strings with `t()` calls
+- [ ] Add missing translation keys to `TranslationSchema` as new strings are covered
+- [ ] Verify all 5 locales have complete, accurate translations (no missing keys)
+- [ ] Settings page: language selector in the Preferences section (expose `localeStore.set()` via UI)
+
+### Files
+- `src/lib/i18n/` (all locale files)
+- `src/lib/components/LanguageSelector.svelte`
+- All private page and widget components
+
+---
+
+## 6. Category Visual Identity 🔴
 
 **Goal:** Give every category a consistent, expressive visual identity — a curated Solar icon and an OKLCH color where only hue varies between categories, keeping chroma fixed for perceptual uniformity.
 
@@ -164,7 +192,7 @@
 
 ---
 
-## 6. Balance Graph Enhancements 🔴
+## 7. Balance Graph Enhancements 🔴
 
 **Goal:** Make the wallet and spending graphs more informative by adding a projected trend line with confidence band and average reference lines.
 
@@ -194,7 +222,7 @@
 
 ---
 
-## 7. Subscriptions Page 🔴
+## 8. Subscriptions Page 🔴
 
 **Goal:** Track all recurring expenses with flexible recurrence intervals and a normalized monthly cost view.
 
@@ -240,7 +268,7 @@ is_paused (bool), created_at
 
 ---
 
-## 8. House Page 🔴
+## 9. House Page 🔴
 
 **Goal:** A dedicated view for all household expenses — bills, utilities, recurring costs.
 
@@ -266,7 +294,7 @@ is_paused (bool), created_at
 
 ---
 
-## 9. Shared / Joined Accounts 🔴
+## 10. Shared / Joined Accounts 🔴
 
 **Goal:** Replace the empty `/private/shared` page with a proper shared account system integrated into the existing account switcher.
 

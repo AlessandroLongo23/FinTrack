@@ -2,7 +2,7 @@
     import { accounts, activeAccount } from '$lib/stores/accounts';
     import { switchActiveAccountData } from '$lib/stores/accountData';
     import { addAccount } from '$lib/utils/accounts.svelte';
-    import { currencySymbolsMap, currenciesNameMap, currencyFlagCodesMap, baseCurrency, enabledCurrencies } from '$lib/stores/currency';
+    import { currencySymbolsMap, currenciesNameMap, currencyFlagCodesMap, baseCurrency, defaultCurrency, enabledCurrencies } from '$lib/stores/currency';
     import { exchangeRates, fetchExchangeRates } from '$lib/stores/exchangeRates';
     import { colors } from '$lib/stores/appearance';
     import { ChevronDown, Plus, X, Layers } from 'lucide-svelte';
@@ -304,9 +304,10 @@
                         <div class="p-1.5 flex flex-col gap-0.5">
                             {#each $enabledCurrencies as currency}
                                 {@const isSelected = currency === $baseCurrency}
-                                {@const rate = currency === Currency.EUR
-                                    ? null
-                                    : ($exchangeRates[currency as Currency] ?? null)}
+                                {@const isDefault = currency === $defaultCurrency}
+                                {@const rateEUR_this = currency === Currency.EUR ? 1 : ($exchangeRates[currency as Currency] ?? 0)}
+                                {@const rateEUR_display = $baseCurrency === Currency.EUR ? 1 : ($exchangeRates[$baseCurrency] ?? 1)}
+                                {@const rate = isSelected ? null : rateEUR_this / rateEUR_display}
                                 <button
                                     onclick={() => selectCurrency(currency as Currency)}
                                     role="option"
@@ -338,20 +339,23 @@
                                         </span>
                                     </span>
 
-                                    <!-- Exchange rate -->
-                                    {#if rate !== null}
-                                        <span class="text-right flex-shrink-0">
-                                            <span class="block text-xs font-semibold tabular-nums" style="color: oklch(var(--foreground));">
-                                                {currencySymbolsMap[currency as Currency]}{rate.toFixed(2)}
+                                    <!-- Default badge + exchange rate -->
+                                    <span class="flex flex-col items-end gap-0.5 flex-shrink-0">
+                                        {#if isDefault}
+                                            <span
+                                                class="text-xs font-medium px-1.5 py-0.5 rounded"
+                                                style="background-color: oklch(var(--brand) / 0.1); color: oklch(var(--brand));"
+                                            >default</span>
+                                        {/if}
+                                        {#if rate !== null}
+                                            <span class="text-right">
+                                                <span class="block text-xs font-semibold tabular-nums" style="color: oklch(var(--foreground));">
+                                                    {currencySymbolsMap[currency as Currency]}{rate.toFixed(2)}
+                                                </span>
+                                                <span class="block text-xs" style="color: oklch(var(--muted-foreground));">per {currencySymbolsMap[$baseCurrency as Currency]}1</span>
                                             </span>
-                                            <span class="block text-xs" style="color: oklch(var(--muted-foreground));">per €1</span>
-                                        </span>
-                                    {:else}
-                                        <span
-                                            class="text-xs font-medium px-1.5 py-0.5 rounded"
-                                            style="background-color: oklch(var(--brand) / 0.1); color: oklch(var(--brand));"
-                                        >base</span>
-                                    {/if}
+                                        {/if}
+                                    </span>
                                 </button>
                             {/each}
                         </div>

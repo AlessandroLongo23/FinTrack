@@ -2,15 +2,16 @@
     import * as ls from 'lucide-svelte';
     import { isHovering } from '$lib/stores/appearance';
     import NavigationButton from '$lib/components/layout/NavigationButton.svelte';
+    import { t } from '$lib/i18n';
 
-    let tabs = $state([
-        { text: 'Dashboard',    href: '/private/dashboard',     icon: ls.LayoutDashboard },
-        { text: 'Transactions', href: '/private/transactions',   icon: ls.List },
-        { text: 'Categories',   href: '/private/categories',     icon: ls.ChartPie },
-        { text: 'Subscriptions',href: '/private/subscriptions',  icon: ls.CalendarSync },
-        { text: 'Budgets',      href: '/private/budgets',        icon: ls.PiggyBank },
-        { text: 'Shared',       href: '/private/shared',         icon: ls.Users },
-    ]);
+    const tabs = [
+        { key: 'nav.dashboard',     href: '/private/dashboard',     icon: ls.LayoutDashboard },
+        { key: 'nav.transactions',  href: '/private/transactions',   icon: ls.List },
+        { key: 'nav.categories',    href: '/private/categories',     icon: ls.ChartPie },
+        { key: 'nav.subscriptions', href: '/private/subscriptions',  icon: ls.CalendarSync },
+        { key: 'nav.budgets',       href: '/private/budgets',        icon: ls.PiggyBank },
+        { key: 'nav.shared',        href: '/private/shared',         icon: ls.Users },
+    ];
 </script>
 
 <nav
@@ -23,12 +24,12 @@
 >
     <div class="flex flex-col gap-1">
         {#each tabs as tab}
-            <NavigationButton href={tab.href} text={tab.text} icon={tab.icon} />
+            <NavigationButton href={tab.href} text={t(tab.key)} icon={tab.icon} />
         {/each}
     </div>
 
     <div class="flex flex-col gap-1 w-full">
-        <NavigationButton href="/private/settings" text="Settings" icon={ls.Settings} />
+        <NavigationButton href="/private/settings" text={t('nav.settings')} icon={ls.Settings} />
     </div>
 </nav>
 

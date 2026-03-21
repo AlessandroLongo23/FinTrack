@@ -464,9 +464,9 @@
 </script>
 
 <div class="flex flex-col md:h-full transition-all duration-500 ease-in-out {widgetStyle}">
-    <div class="flex flex-row items-center justify-between p-3 border-b">
-        <div class="flex flex-row items-center gap-2 ps-2">
-            <List class="w-5 h-5 {widgetTitleStyle}" />
+    <div class="card-header">
+        <div class="flex items-center gap-2">
+            <List class="size-5" style="color: oklch(var(--foreground));" aria-hidden="true" />
             <p class="{widgetTitleStyle}">{activeFilters.length > 0 ? 'Filtered' : $activeAccount ? $activeAccount.name : 'All'} transactions {isLoaded ? `(${filteredFlattenedTransactions.length})` : ''}</p>
         </div>
 

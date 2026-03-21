@@ -103,16 +103,13 @@
         const data: Record<string, SpendingBucket> = {};
         const today = new Date();
         
+        const periods = graphState.selectedMonths; // already in native unit: days/weeks/months
         let startDate;
-        let periods;
         if (graphState.selectedInterval === GraphInterval.Daily) {
-            periods = 30 * graphState.selectedMonths;
             startDate = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (periods - 1));
         } else if (graphState.selectedInterval === GraphInterval.Weekly) {
-            periods = 4 * graphState.selectedMonths;
             startDate = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((periods - 1) * 7));
         } else {
-            periods = graphState.selectedMonths;
             startDate = new Date(today.getFullYear(), today.getMonth() - (periods - 1), 1);
         }
 

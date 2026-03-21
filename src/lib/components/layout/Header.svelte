@@ -1,11 +1,11 @@
 <script lang="ts">
     import { formatDate, formatTime } from '$lib/utils/date.svelte';
-    import { page } from '$app/stores';
     import { onDestroy } from 'svelte';
-    import { Search } from 'lucide-svelte';
+    import { Clock, CalendarDays } from 'lucide-svelte';
 
     import ActivityModal from "$lib/components/ActivityModal.svelte";
     import ThemeToggle from "$lib/components/ThemeToggle.svelte";
+    import LanguageSelector from "$lib/components/LanguageSelector.svelte";
     import AccountSwitcher from "$lib/components/layout/AccountSwitcher.svelte";
     import UserMenu from "$lib/components/layout/UserMenu.svelte";
 
@@ -15,8 +15,6 @@
 
     let now = $state(new Date());
     let currentTime = $derived(formatTime(now));
-    let _pageName = $derived($page.url.pathname.split('/').pop() ?? '');
-    let title = $derived(_pageName.charAt(0).toUpperCase() + _pageName.slice(1));
 
     const interval = setInterval(() => {
         now = new Date();
@@ -36,8 +34,8 @@
     Skip to main content
 </a>
 
-<header class="flex flex-row items-center justify-between w-full px-4 md:px-6 py-3 border-b border-border bg-card flex-shrink-0">
-    <!-- Left: logo + page title + account switcher -->
+<header class="relative flex flex-row items-center justify-between w-full px-4 md:px-6 py-3 border-b border-border bg-card flex-shrink-0">
+    <!-- Left: logo + account switcher -->
     <div class="flex items-center gap-3">
         <a href="/private/dashboard" class="flex items-center gap-2 flex-shrink-0">
             <img
@@ -51,19 +49,28 @@
             </span>
         </a>
         <div class="hidden md:block h-8 w-px flex-shrink-0" style="background-color: oklch(var(--border));"></div>
-        <div class="flex flex-col">
-            <p class="hidden md:block text-xs" style="color: oklch(var(--muted-foreground));">{currentTime} · {formatDate(now)}</p>
-            <h1 class="page-title">{title}</h1>
-        </div>
-        <div class="hidden md:block h-8 w-px flex-shrink-0" style="background-color: oklch(var(--border));"></div>
         <div class="hidden md:block">
             <AccountSwitcher {user} />
         </div>
     </div>
 
+    <!-- Center: date + time (absolutely centered) -->
+    <div class="hidden md:flex absolute left-1/2 -translate-x-1/2 items-center gap-3.5 pointer-events-none select-none">
+        <span class="flex items-center gap-1.5" style="color: oklch(var(--muted-foreground));">
+            <Clock size={14} strokeWidth={1.75} />
+            <span class="text-sm font-medium tabular-nums" style="color: oklch(var(--foreground));">{currentTime}</span>
+        </span>
+        <span class="w-px h-4 flex-shrink-0" style="background-color: oklch(var(--border));"></span>
+        <span class="flex items-center gap-1.5" style="color: oklch(var(--muted-foreground));">
+            <CalendarDays size={14} strokeWidth={1.75} />
+            <span class="text-sm font-medium" style="color: oklch(var(--foreground));">{formatDate(now)}</span>
+        </span>
+    </div>
+
     <!-- Right: actions + user -->
     <div class="flex flex-row items-center gap-2 md:gap-3">
         <div class="hidden md:flex items-center gap-2">
+            <LanguageSelector />
             <ThemeToggle />
         </div>
 

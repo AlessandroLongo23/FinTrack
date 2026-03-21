@@ -168,27 +168,36 @@
 </script>
 
 <div class="relative flex flex-col h-full transition-all duration-500 ease-in-out {widgetStyle}">
-    <div class="flex flex-row items-center justify-between p-2 border-b">
-        <div class="flex flex-row items-center gap-2 ps-4">
-            <ChartPie class="size-5 text-zinc-900 dark:text-zinc-100" />
-            <p class="{widgetTitleStyle}">Categories</p>
+    <div class="card-header">
+        <div class="flex items-center gap-2">
+            <ChartPie class="size-5" style="color: oklch(var(--foreground));" aria-hidden="true" />
+            <p class={widgetTitleStyle}>Categories</p>
         </div>
 
-        <div class="flex flex-row items-center gap-2 bg-zinc-100 dark:bg-zinc-900 rounded-md p-1">
+        <div role="group" aria-label="Category view" class="flex items-center bg-surface-hover rounded-md p-0.5 gap-0.5">
             <button
-                class="flex flex-row items-center gap-2 cursor-pointer transition-all duration-200 ease-in-out {viewIndex == 0 ? 'dark:bg-zinc-925 bg-zinc-50' : ''} rounded-md px-2 py-1 md:px-4 md:py-2"
+                aria-pressed={viewIndex === 0}
+                class="flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-sm cursor-pointer transition-colors duration-150
+                    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1
+                    {viewIndex === 0
+                        ? 'bg-card text-foreground shadow-card'
+                        : 'text-muted-foreground hover:text-foreground'}"
                 onclick={() => viewIndex = 0}
             >
-                <p class="text-xs md:text-sm dark:text-zinc-50 text-zinc-950 font-medium">Income</p>
-                <Triangle class="size-3 text-transparent fill-green-500" />
+                Income
+                <Triangle class="size-2.5 text-transparent fill-green-500" />
             </button>
-
             <button
-                class="flex flex-row items-center gap-2 cursor-pointer transition-all duration-200 ease-in-out {viewIndex == 1 ? 'dark:bg-zinc-925 bg-zinc-50' : ''} rounded-md px-2 py-1 md:px-4 md:py-2"
+                aria-pressed={viewIndex === 1}
+                class="flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-sm cursor-pointer transition-colors duration-150
+                    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1
+                    {viewIndex === 1
+                        ? 'bg-card text-foreground shadow-card'
+                        : 'text-muted-foreground hover:text-foreground'}"
                 onclick={() => viewIndex = 1}
             >
-                <p class="text-xs md:text-sm dark:text-zinc-50 text-zinc-950 font-medium">Expenses</p>
-                <Triangle class="size-3 text-transparent fill-red-500 rotate-180" />
+                Expenses
+                <Triangle class="size-2.5 text-transparent fill-red-500 rotate-180" />
             </button>
         </div>
     </div>

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { preferences } from '$lib/stores/preferences';
-	import { enabledCurrencies, currenciesNameMap, currencySymbolsMap, currencyFlagCodesMap } from '$lib/stores/currency';
+	import { enabledCurrencies, defaultCurrency, currenciesNameMap, currencySymbolsMap, currencyFlagCodesMap } from '$lib/stores/currency';
 	import { Currency } from '$lib/types';
 	import { TriangleAlert, ChevronDown } from 'lucide-svelte';
 	import { slide } from 'svelte/transition';
@@ -135,8 +135,50 @@
 	<div class="card-padded w-full max-w-2xl">
 		<div class="mb-4">
 			<p class="page-title">Currencies</p>
-			<p class="text-sm" style="color: oklch(var(--muted-foreground));">Choose which currencies appear in the selector.</p>
+			<p class="text-sm" style="color: oklch(var(--muted-foreground));">Choose which currencies appear in the selector and set your default.</p>
 		</div>
+
+		<!-- Default currency picker -->
+		<div class="mb-5">
+			<p class="text-xs font-semibold uppercase tracking-widest mb-2.5" style="color: oklch(var(--muted-foreground)); letter-spacing: 0.08em;">Default currency</p>
+			<div class="flex flex-wrap gap-2">
+				{#each $enabledCurrencies as currency}
+					{@const isDefault = $defaultCurrency === currency}
+					{@const flagCode = currencyFlagCodesMap[currency]}
+					<button
+						onclick={() => defaultCurrency.set(currency)}
+						class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-sm font-medium cursor-pointer transition-[background-color,border-color] duration-150"
+						style="
+							background-color: {isDefault ? 'oklch(var(--brand) / 0.1)' : 'oklch(var(--surface-hover))'};
+							border: 1px solid {isDefault ? 'oklch(var(--brand) / 0.4)' : 'oklch(var(--border))'};
+							color: {isDefault ? 'oklch(var(--brand))' : 'oklch(var(--foreground))'};
+						"
+						onmouseenter={(e) => {
+							if (!isDefault) (e.currentTarget as HTMLElement).style.borderColor = 'oklch(var(--brand) / 0.25)';
+						}}
+						onmouseleave={(e) => {
+							if (!isDefault) (e.currentTarget as HTMLElement).style.borderColor = 'oklch(var(--border))';
+						}}
+					>
+						<img
+							src="https://flagcdn.com/w160/{flagCode}.png"
+							alt={currency}
+							class="w-4 h-auto rounded-sm flex-shrink-0"
+						/>
+						<span>{currency}</span>
+						{#if isDefault}
+							<svg width="10" height="10" viewBox="0 0 10 10" fill="none" class="flex-shrink-0">
+								<path d="M5 1L6.18 3.76L9.24 4.02L7.04 5.94L7.72 9L5 7.4L2.28 9L2.96 5.94L0.76 4.02L3.82 3.76L5 1Z" fill="oklch(var(--brand))" stroke="oklch(var(--brand))" stroke-width="0.5" stroke-linejoin="round"/>
+							</svg>
+						{/if}
+					</button>
+				{/each}
+			</div>
+		</div>
+
+		<div class="h-px w-full mb-4" style="background-color: oklch(var(--border));"></div>
+
+		<p class="text-xs font-semibold uppercase tracking-widest mb-2.5" style="color: oklch(var(--muted-foreground)); letter-spacing: 0.08em;">Enabled currencies</p>
 
 		<div class="flex flex-col gap-1">
 			{#each CURRENCY_GROUPS as group (group.label)}

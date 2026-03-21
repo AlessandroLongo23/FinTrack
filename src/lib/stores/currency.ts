@@ -174,7 +174,38 @@ export const currencyFlagCodesMap: Record<Currency, string> = {
     [Currency.UYU]: 'uy',
 };
 
-export const baseCurrency = writable<Currency>(Currency.EUR);
+// ─── Default Currency (persistent, set from Settings only) ─────────────────
+
+const DEFAULT_CURRENCY_KEY = 'defaultCurrency';
+
+function getInitialDefaultCurrency(): Currency {
+    if (!browser) return Currency.EUR;
+    try {
+        const stored = localStorage.getItem(DEFAULT_CURRENCY_KEY);
+        if (stored && Object.values(Currency).includes(stored as Currency)) return stored as Currency;
+    } catch { /* ignore */ }
+    return Currency.EUR;
+}
+
+const _defaultCurrency = writable<Currency>(getInitialDefaultCurrency());
+// Display currency (used for conversions; set by the dropdown, session-only)
+const _baseCurrency = writable<Currency>(getInitialDefaultCurrency());
+
+export const defaultCurrency = {
+    subscribe: _defaultCurrency.subscribe,
+    set: (currency: Currency) => {
+        _defaultCurrency.set(currency);
+        _baseCurrency.set(currency); // sync display to new default
+        if (browser) localStorage.setItem(DEFAULT_CURRENCY_KEY, currency);
+    },
+};
+
+export const baseCurrency = {
+    subscribe: _baseCurrency.subscribe,
+    set: (currency: Currency) => {
+        _baseCurrency.set(currency); // session-only, not persisted
+    },
+};
 
 // ─── Enabled Currencies ────────────────────────────────────────────────────
 
@@ -205,6 +236,18 @@ export const enabledCurrencies = {
                 ? list.filter(c => c !== currency)
                 : [...list, currency];
             if (browser) localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+            // If the disabled currency was in use, reassign to first remaining
+            if (!next.includes(currency)) {
+                const fallback = next[0] ?? Currency.EUR;
+                _baseCurrency.update(base => base === currency ? fallback : base);
+                _defaultCurrency.update(def => {
+                    if (def === currency) {
+                        if (browser) localStorage.setItem(DEFAULT_CURRENCY_KEY, fallback);
+                        return fallback;
+                    }
+                    return def;
+                });
+            }
             return next;
         });
     },

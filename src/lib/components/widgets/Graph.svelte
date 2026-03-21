@@ -19,25 +19,41 @@
         GraphInterval.Weekly,
         GraphInterval.Monthly,
     ];
+
+    // Period presets, keyed by interval — values are in the interval's native unit
+    const periodPresets: Record<GraphInterval, { value: number; label: string }[]> = {
+        [GraphInterval.Daily]:   [{ value: 7, label: '1W' }, { value: 14, label: '2W' }, { value: 28, label: '4W' }],
+        [GraphInterval.Weekly]:  [{ value: 4, label: '1M' }, { value: 8, label: '2M' }, { value: 12, label: '3M' }],
+        [GraphInterval.Monthly]: [{ value: 3, label: '3M' }, { value: 6, label: '6M' }, { value: 12, label: '12M' }, { value: 24, label: '24M' }],
+    };
 </script>
 
 <div class="flex flex-col h-full transition-all duration-500 ease-in-out {widgetStyle}">
-    <div class="flex flex-row items-center justify-between p-2 border-b">
-        <div class="flex flex-row items-center gap-2 ps-4">
-            <Wallet class="w-5 h-5 {widgetTitleStyle}" />
-            <p class="{widgetTitleStyle}">Wallet</p>
+    <div class="card-header">
+        <div class="flex items-center gap-2">
+            <Wallet class="size-5" style="color: oklch(var(--foreground));" aria-hidden="true" />
+            <p class={widgetTitleStyle}>Wallet</p>
         </div>
 
-        <div class="flex flex-row items-center gap-2 bg-zinc-100 dark:bg-zinc-900 rounded-md p-1">
+        <div role="group" aria-label="Graph view" class="flex items-center bg-surface-hover rounded-md p-0.5 gap-0.5">
             <button
-                class="flex flex-row items-center gap-2 rounded-md px-2 py-1 md:px-4 md:py-2 text-xs md:text-sm text-zinc-900 dark:text-zinc-100 cursor-pointer transition-all duration-200 ease-in-out {graphState.activeGraph === 'spending' ? 'dark:bg-zinc-925 bg-zinc-50' : ''}"
+                aria-pressed={graphState.activeGraph === 'spending'}
+                class="text-xs font-medium px-3 py-1 rounded-sm cursor-pointer transition-colors duration-150
+                    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1
+                    {graphState.activeGraph === 'spending'
+                        ? 'bg-card text-foreground shadow-card'
+                        : 'text-muted-foreground hover:text-foreground'}"
                 onclick={() => graphState.activeGraph = 'spending'}
             >
                 Spending
             </button>
-
             <button
-                class="flex flex-row items-center gap-2 rounded-md px-2 py-1 md:px-4 md:py-2 text-xs md:text-sm text-zinc-900 dark:text-zinc-100 cursor-pointer transition-all duration-200 ease-in-out {graphState.activeGraph === 'balance' ? 'dark:bg-zinc-925 bg-zinc-50' : ''}"
+                aria-pressed={graphState.activeGraph === 'balance'}
+                class="text-xs font-medium px-3 py-1 rounded-sm cursor-pointer transition-colors duration-150
+                    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1
+                    {graphState.activeGraph === 'balance'
+                        ? 'bg-card text-foreground shadow-card'
+                        : 'text-muted-foreground hover:text-foreground'}"
                 onclick={() => graphState.activeGraph = 'balance'}
             >
                 Balance
@@ -46,28 +62,34 @@
     </div>
 
     <div class="relative flex flex-col gap-4 w-full flex-1 min-h-0 p-4">
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-1.5 md:gap-0 w-full">
-            <div class="flex flex-row items-center gap-1.5">
-                {#each [3, 6, 12, 24] as months}
-                    <button
-                        onclick={() => graphState.selectedMonths = months}
-                        class="px-2 py-1 text-xs rounded-md cursor-pointer text-zinc-900 dark:text-zinc-100 {graphState.selectedMonths === months ? 'bg-zinc-100 dark:bg-zinc-700' : 'bg-zinc-50 dark:bg-zinc-900'}"
-                    >
-                        {months}M
-                    </button>
-                {/each}
-            </div>
-
-            <div class="flex flex-row items-center gap-1.5">
-                {#each graphIntervals as interval}
-                    <button
-                        onclick={() => (graphState.selectedInterval = interval)}
-                        class="px-2 py-1 text-xs rounded-md cursor-pointer text-zinc-900 dark:text-zinc-100 {graphState.selectedInterval === interval ? 'bg-zinc-100 dark:bg-zinc-700' : 'bg-zinc-50 dark:bg-zinc-900'}"
-                    >
-                        {interval}
-                    </button>
-                {/each}
-            </div>
+        <div class="flex items-center gap-0.5 flex-wrap" role="group" aria-label="Chart controls">
+            {#each graphIntervals as interval}
+                <button
+                    onclick={() => graphState.setInterval(interval)}
+                    aria-pressed={graphState.selectedInterval === interval}
+                    class="text-xs font-medium px-2 py-0.5 rounded-sm cursor-pointer transition-colors duration-150
+                        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1
+                        {graphState.selectedInterval === interval
+                            ? 'bg-surface-hover text-foreground'
+                            : 'text-muted-foreground hover:text-foreground'}"
+                >
+                    {interval}
+                </button>
+            {/each}
+            <span class="w-px h-3 bg-border mx-0.5" aria-hidden="true"></span>
+            {#each periodPresets[graphState.selectedInterval] as preset}
+                <button
+                    onclick={() => graphState.selectedMonths = preset.value}
+                    aria-pressed={graphState.selectedMonths === preset.value}
+                    class="text-xs font-medium px-2 py-0.5 rounded-sm cursor-pointer transition-colors duration-150
+                        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1
+                        {graphState.selectedMonths === preset.value
+                            ? 'bg-surface-hover text-foreground'
+                            : 'text-muted-foreground hover:text-foreground'}"
+                >
+                    {preset.label}
+                </button>
+            {/each}
         </div>
 
         <div class="flex-1 min-h-0 w-full">
