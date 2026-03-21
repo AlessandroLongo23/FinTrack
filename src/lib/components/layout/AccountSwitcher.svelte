@@ -314,7 +314,7 @@
                         style="box-shadow: var(--shadow-lg); z-index: var(--z-dropdown, 100);"
                     >
                         <div class="p-1.5 flex flex-col gap-0.5">
-                            {#each Object.keys(currencyFlagsMap) as currency}
+                            {#each Object.keys(currencyFlagCodesMap) as currency}
                                 {@const isSelected = currency === $baseCurrency}
                                 {@const rate = currency === Currency.EUR
                                     ? null
