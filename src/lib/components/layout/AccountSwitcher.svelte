@@ -14,17 +14,21 @@
     import ColorPicker from '$lib/components/ColorPicker.svelte';
     import Modal from '$lib/components/Modal.svelte';
 
-    const currencyFlagsMap: Record<Currency, string> = {
-        [Currency.EUR]: '🇪🇺',
-        [Currency.USD]: '🇺🇸',
-        [Currency.GBP]: '🇬🇧',
-        [Currency.DKK]: '🇩🇰',
-        [Currency.NOK]: '🇳🇴',
-        [Currency.SEK]: '🇸🇪',
-        [Currency.CHF]: '🇨🇭',
-        [Currency.JPY]: '🇯🇵',
-        [Currency.CNY]: '🇨🇳',
+    const currencyFlagCodesMap: Record<Currency, string> = {
+        [Currency.EUR]: 'eu',
+        [Currency.USD]: 'us',
+        [Currency.GBP]: 'gb',
+        [Currency.DKK]: 'dk',
+        [Currency.NOK]: 'no',
+        [Currency.SEK]: 'se',
+        [Currency.CHF]: 'ch',
+        [Currency.JPY]: 'jp',
+        [Currency.CNY]: 'cn',
     };
+
+    function flagUrl(currency: Currency): string {
+        return `https://flagcdn.com/w20/${currencyFlagCodesMap[currency]}.png`;
+    }
 
     let { user }: { user: User | null } = $props();
 
@@ -291,7 +295,7 @@
                     aria-expanded={isCurrencyOpen}
                     aria-label="Select display currency"
                 >
-                    <span class="text-base leading-none">{currencyFlagsMap[$baseCurrency as Currency]}</span>
+                    <img src={flagUrl($baseCurrency as Currency)} alt={$baseCurrency} class="w-5 h-auto flex-shrink-0 rounded-sm" />
                     <span>{$baseCurrency}</span>
                     <ChevronDown
                         class="size-3.5 {isCurrencyOpen ? 'rotate-180' : 'rotate-0'} transition-transform duration-200"
@@ -333,9 +337,7 @@
                                     }}
                                 >
                                     <!-- Flag -->
-                                    <span class="text-xl leading-none w-7 text-center flex-shrink-0" aria-hidden="true">
-                                        {currencyFlagsMap[currency as Currency]}
-                                    </span>
+                                    <img src={flagUrl(currency as Currency)} alt={currency} class="w-5 h-auto flex-shrink-0 rounded-sm" />
 
                                     <!-- Name + code -->
                                     <span class="flex-1 min-w-0">
