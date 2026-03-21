@@ -1,8 +1,43 @@
 <script lang="ts">
 	import { preferences } from '$lib/stores/preferences';
-	import { TriangleAlert } from 'lucide-svelte';
+	import { enabledCurrencies, currenciesNameMap, currencySymbolsMap, currencyFlagCodesMap } from '$lib/stores/currency';
+	import { Currency } from '$lib/types';
+	import { TriangleAlert, ChevronDown } from 'lucide-svelte';
+	import { slide } from 'svelte/transition';
 
 	import Preference from '$lib/components/Preference.svelte';
+
+	const CURRENCY_GROUPS: { label: string; currencies: Currency[] }[] = [
+		{
+			label: 'Principali',
+			currencies: [Currency.EUR, Currency.USD, Currency.GBP, Currency.JPY, Currency.AUD, Currency.CAD, Currency.CHF, Currency.CNY, Currency.HKD, Currency.NZD, Currency.SGD],
+		},
+		{
+			label: 'Europa',
+			currencies: [Currency.DKK, Currency.NOK, Currency.SEK, Currency.ISK, Currency.PLN, Currency.CZK, Currency.HUF, Currency.RON, Currency.BGN, Currency.RSD, Currency.HRK],
+		},
+		{
+			label: 'Asia',
+			currencies: [Currency.INR, Currency.KRW, Currency.THB, Currency.IDR, Currency.MYR, Currency.PHP, Currency.VND, Currency.TWD, Currency.PKR, Currency.BDT],
+		},
+		{
+			label: 'Medio Oriente',
+			currencies: [Currency.AED, Currency.SAR, Currency.QAR, Currency.KWD, Currency.ILS],
+		},
+		{
+			label: 'Africa',
+			currencies: [Currency.ZAR, Currency.NGN, Currency.EGP, Currency.KES, Currency.GHS, Currency.MAD, Currency.ETB, Currency.TZS],
+		},
+		{
+			label: 'Sud America',
+			currencies: [Currency.BRL, Currency.MXN, Currency.ARS, Currency.CLP, Currency.COP, Currency.PEN, Currency.UYU],
+		},
+	];
+
+	// Open state per group: "Principali" open by default, rest collapsed
+	let openGroups = $state<Record<string, boolean>>(
+		Object.fromEntries(CURRENCY_GROUPS.map((g, i) => [g.label, i === 0]))
+	);
 
 	let username = $state('');
 	let email = $state('');
@@ -92,6 +127,92 @@
 		<div class="flex flex-col">
 			{#each $preferences as preference, index}
 				<Preference {preference} {index} />
+			{/each}
+		</div>
+	</div>
+
+	<!-- Currencies section -->
+	<div class="card-padded w-full max-w-2xl">
+		<div class="mb-4">
+			<p class="page-title">Currencies</p>
+			<p class="text-sm" style="color: oklch(var(--muted-foreground));">Choose which currencies appear in the selector.</p>
+		</div>
+
+		<div class="flex flex-col gap-1">
+			{#each CURRENCY_GROUPS as group (group.label)}
+				{@const enabledCount = group.currencies.filter(c => $enabledCurrencies.includes(c)).length}
+				{@const isOpen = openGroups[group.label]}
+
+				<!-- Group header -->
+				<button
+					onclick={() => { openGroups[group.label] = !openGroups[group.label]; }}
+					class="flex items-center gap-2 w-full px-3 py-2.5 rounded-lg text-sm font-medium cursor-pointer text-left"
+					style="background-color: {isOpen ? 'oklch(var(--surface-hover))' : 'transparent'};"
+					onmouseenter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'oklch(var(--surface-hover))'; }}
+					onmouseleave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = isOpen ? 'oklch(var(--surface-hover))' : 'transparent'; }}
+				>
+					<ChevronDown
+						class="size-3.5 flex-shrink-0 transition-transform duration-200"
+						style="color: oklch(var(--muted-foreground)); transform: rotate({isOpen ? '0deg' : '-90deg'});"
+					/>
+					<span style="color: oklch(var(--foreground));">{group.label}</span>
+					<span class="text-xs ml-auto flex-shrink-0" style="color: oklch(var(--muted-foreground));">
+						{enabledCount}/{group.currencies.length}
+					</span>
+				</button>
+
+				<!-- Group grid -->
+				{#if isOpen}
+					<div
+						transition:slide={{ duration: 180 }}
+						class="grid grid-cols-2 gap-1.5 px-1 pb-1"
+					>
+						{#each group.currencies as currency}
+							{@const isEnabled = $enabledCurrencies.includes(currency)}
+							{@const flagCode = currencyFlagCodesMap[currency]}
+							<button
+								onclick={() => enabledCurrencies.toggle(currency)}
+								class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-left text-sm cursor-pointer"
+								style="
+									background-color: {isEnabled ? 'oklch(var(--brand) / 0.07)' : 'oklch(var(--surface-hover))'};
+									border: 1px solid {isEnabled ? 'oklch(var(--brand) / 0.3)' : 'transparent'};
+								"
+								onmouseenter={(e) => {
+									(e.currentTarget as HTMLElement).style.backgroundColor = isEnabled
+										? 'oklch(var(--brand) / 0.11)'
+										: 'oklch(var(--surface-hover))';
+								}}
+								onmouseleave={(e) => {
+									(e.currentTarget as HTMLElement).style.backgroundColor = isEnabled
+										? 'oklch(var(--brand) / 0.07)'
+										: 'oklch(var(--surface-hover))';
+								}}
+							>
+								<img
+									src="https://flagcdn.com/w160/{flagCode}.png"
+									alt={currency}
+									class="w-5 h-auto rounded-sm flex-shrink-0"
+								/>
+								<span class="flex-1 min-w-0">
+									<span class="block font-medium" style="color: {isEnabled ? 'oklch(var(--brand))' : 'oklch(var(--foreground))'};">
+										{currency} <span class="font-normal" style="color: oklch(var(--muted-foreground));">{currencySymbolsMap[currency]}</span>
+									</span>
+									<span class="block text-xs truncate" style="color: oklch(var(--muted-foreground));">{currenciesNameMap[currency]}</span>
+								</span>
+								<span
+									class="size-4 rounded-full flex-shrink-0 flex items-center justify-center"
+									style="background-color: {isEnabled ? 'oklch(var(--brand))' : 'oklch(var(--border))'};"
+								>
+									{#if isEnabled}
+										<svg width="8" height="6" viewBox="0 0 8 6" fill="none">
+											<path d="M1 3L3 5L7 1" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+										</svg>
+									{/if}
+								</span>
+							</button>
+						{/each}
+					</div>
+				{/if}
 			{/each}
 		</div>
 	</div>

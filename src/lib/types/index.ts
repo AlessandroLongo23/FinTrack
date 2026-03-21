@@ -92,16 +92,66 @@ export interface Review {
 }
 
 export enum Currency {
+	// Defaults
 	EUR = 'EUR',
 	USD = 'USD',
 	GBP = 'GBP',
+	JPY = 'JPY',
+	// Major global
+	AUD = 'AUD',
+	CAD = 'CAD',
+	CHF = 'CHF',
+	CNY = 'CNY',
+	HKD = 'HKD',
+	NZD = 'NZD',
+	SGD = 'SGD',
+	// Europe
 	DKK = 'DKK',
 	NOK = 'NOK',
 	SEK = 'SEK',
-	CHF = 'CHF',
-	JPY = 'JPY',
-	CNY = 'CNY',
-} 
+	ISK = 'ISK',
+	PLN = 'PLN',
+	CZK = 'CZK',
+	HUF = 'HUF',
+	RON = 'RON',
+	BGN = 'BGN',
+	RSD = 'RSD',
+	HRK = 'HRK',
+	// Asia
+	INR = 'INR',
+	KRW = 'KRW',
+	THB = 'THB',
+	IDR = 'IDR',
+	MYR = 'MYR',
+	PHP = 'PHP',
+	VND = 'VND',
+	TWD = 'TWD',
+	PKR = 'PKR',
+	BDT = 'BDT',
+	// Middle East
+	AED = 'AED',
+	SAR = 'SAR',
+	QAR = 'QAR',
+	KWD = 'KWD',
+	ILS = 'ILS',
+	// Africa
+	ZAR = 'ZAR',
+	NGN = 'NGN',
+	EGP = 'EGP',
+	KES = 'KES',
+	GHS = 'GHS',
+	MAD = 'MAD',
+	ETB = 'ETB',
+	TZS = 'TZS',
+	// South America
+	BRL = 'BRL',
+	MXN = 'MXN',
+	ARS = 'ARS',
+	CLP = 'CLP',
+	COP = 'COP',
+	PEN = 'PEN',
+	UYU = 'UYU',
+}
 
 /** Chart bucket size for spending / balance graphs */
 export const GraphInterval = {

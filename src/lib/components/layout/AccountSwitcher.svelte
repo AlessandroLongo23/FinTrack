@@ -2,7 +2,7 @@
     import { accounts, activeAccount } from '$lib/stores/accounts';
     import { switchActiveAccountData } from '$lib/stores/accountData';
     import { addAccount } from '$lib/utils/accounts.svelte';
-    import { currencySymbolsMap, currenciesNameMap, baseCurrency } from '$lib/stores/currency';
+    import { currencySymbolsMap, currenciesNameMap, currencyFlagCodesMap, baseCurrency, enabledCurrencies } from '$lib/stores/currency';
     import { exchangeRates, fetchExchangeRates } from '$lib/stores/exchangeRates';
     import { colors } from '$lib/stores/appearance';
     import { ChevronDown, Plus, X, Layers } from 'lucide-svelte';
@@ -14,20 +14,8 @@
     import ColorPicker from '$lib/components/ColorPicker.svelte';
     import Modal from '$lib/components/Modal.svelte';
 
-    const currencyFlagCodesMap: Record<Currency, string> = {
-        [Currency.EUR]: 'eu',
-        [Currency.USD]: 'us',
-        [Currency.GBP]: 'gb',
-        [Currency.DKK]: 'dk',
-        [Currency.NOK]: 'no',
-        [Currency.SEK]: 'se',
-        [Currency.CHF]: 'ch',
-        [Currency.JPY]: 'jp',
-        [Currency.CNY]: 'cn',
-    };
-
     function flagUrl(currency: Currency): string {
-        return `https://flagcdn.com/w20/${currencyFlagCodesMap[currency]}.png`;
+        return `https://flagcdn.com/w160/${currencyFlagCodesMap[currency]}.png`;
     }
 
     let { user }: { user: User | null } = $props();
@@ -314,7 +302,7 @@
                         style="box-shadow: var(--shadow-lg); z-index: var(--z-dropdown, 100);"
                     >
                         <div class="p-1.5 flex flex-col gap-0.5">
-                            {#each Object.keys(currencyFlagCodesMap) as currency}
+                            {#each $enabledCurrencies as currency}
                                 {@const isSelected = currency === $baseCurrency}
                                 {@const rate = currency === Currency.EUR
                                     ? null
