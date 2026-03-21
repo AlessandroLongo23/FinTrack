@@ -24,10 +24,12 @@
     let showAccountChangeWarning: boolean = $state(false);
 
     let isAllAccountsView = $derived(!$activeAccount);
-    let accountName = $derived.by(() => {
+    let accountData = $derived.by(() => {
         if (!isAllAccountsView) return null;
-        return $accounts.find(a => a.id === transaction.account_id)?.name ?? 'Unknown Account';
+        const acc = $accounts.find(a => a.id === transaction.account_id);
+        return acc ? { name: acc.name, color: acc.hex_color } : { name: 'Unknown Account', color: null };
     });
+    let accountName = $derived(accountData?.name ?? null);
     let category = $derived($categories.find(c => c.id === transaction.category_id));
 
     const toggleEditModal = () => {
@@ -87,7 +89,7 @@
                 {category?.name ?? ''}{category?.subcategory_name ? ` · ${category.subcategory_name}` : ''}
             </p>
             {#if isAllAccountsView && accountName}
-                <p class="text-xs font-medium" style="color: oklch(var(--brand));">{accountName}</p>
+                <p class="text-xs font-medium" style="color: {accountData?.color ?? 'oklch(var(--brand))'};">{accountName}</p>
             {/if}
         </div>
     </div>

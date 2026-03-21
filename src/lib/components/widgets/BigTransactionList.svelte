@@ -340,6 +340,10 @@
         return account?.name ?? 'Unknown Account';
     };
 
+    const getAccountColor = (accountId: string): string | null => {
+        return $accounts.find((a) => a.id === accountId)?.hex_color ?? null;
+    };
+
     // ── Pagination ────────────────────────────
     const PAGE_SIZE = 25;
     let currentPage: number = $state(1);
@@ -1032,7 +1036,7 @@
                                 <td class="px-4 py-3 text-sm text-zinc-700 dark:text-zinc-300">{$categories.find(c => c.id === transaction.category_id)?.name}</td>
                                 <td class="px-4 py-3 text-sm text-zinc-500">{$categories.find(c => c.id === transaction.category_id)?.subcategory_name || '-'}</td>
                                 {#if !$activeAccount}
-                                    <td class="px-4 py-3 text-sm text-zinc-700">{getAccountName(transaction.account_id)}</td>
+                                    <td class="px-4 py-3 text-sm font-medium" style="color: {getAccountColor(transaction.account_id) ?? 'oklch(var(--muted-foreground))'};">{getAccountName(transaction.account_id)}</td>
                                 {/if}
                                 <td class="px-4 py-3 text-sm text-right {transaction.income ? 'text-green-500' : 'text-red-500'}">
                                     {transaction.income ? '+' : '-'}{@html formatAmount(transaction.amount, currencySymbolsMap[accountCurrency as Currency])}

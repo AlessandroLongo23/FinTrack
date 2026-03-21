@@ -55,11 +55,11 @@
         <div
             role="listbox"
             aria-label="Language"
-            class="absolute right-0 top-full mt-2 w-44 rounded-xl border p-1 z-50 shadow-lg"
+            class="absolute right-0 top-full mt-2 w-44 rounded-xl border p-1 z-50"
             style="
                 background-color: oklch(var(--card));
                 border-color: oklch(var(--border));
-                box-shadow: 0 8px 24px oklch(var(--foreground) / 0.08), 0 2px 8px oklch(var(--foreground) / 0.04);
+                box-shadow: var(--shadow-lg);
             "
         >
             {#each LOCALES as locale}

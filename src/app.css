@@ -111,7 +111,13 @@
     --radius-sm: calc(var(--radius) - 4px); /* 6px */
     --radius-lg: calc(var(--radius) + 4px); /* 14px — modals */
 
-    /* ── Shadows ── */
+    /* ── Shadows ──────────────────────────────────────────────────────────────
+       Rule: shadows MUST use pure black oklch(0 0 0) — never semantic color
+       tokens as the shadow color. Opacity alone controls intensity.
+       oklch(0 0 0) is perceptually black at any chroma value; keep chroma=0.
+       Light mode uses low opacity (6–12%) — visible against white surfaces.
+       Dark  mode uses higher opacity (30–50%) — needed against dark surfaces.
+       ──────────────────────────────────────────────────────────────────── */
     --shadow-card: 0 1px 3px oklch(0 0 0 / 0.06), 0 1px 2px oklch(0 0 0 / 0.04);
     --shadow-md:   0 2px 8px oklch(0 0 0 / 0.08), 0 1px 2px oklch(0 0 0 / 0.04);
     --shadow-lg:   0 8px 24px oklch(0 0 0 / 0.10), 0 2px 4px oklch(0 0 0 / 0.05);
@@ -134,64 +140,71 @@
 
   /* ─────────────────────────────────────────────
      DESIGN TOKENS — Dark Mode
+     Layering system (oklch L values):
+       L0.098  →  page background / sidebar (deepest)
+       L0.182  →  card / widget surfaces   (elevated)
+       L0.200  →  popover / floating       (floating)
+       L0.245  →  surface-hover            (interactive)
+       L0.288  →  borders                  (structural)
+     ΔL between background and card = 0.084 — clearly legible.
      ───────────────────────────────────────────── */
   .dark {
     /* ── Background layers ── */
-    --background:    0.090 0.005 264;   /* zinc-950 #09090B */
-    --card:          0.120 0.005 264;   /* zinc-925 #111113 */
-    --surface-hover: 0.220 0.005 264;   /* zinc-800 #27272A */
-    --popover:       0.120 0.005 264;
+    --background:    0.098 0.007 264;   /* ~#111119 — page/sidebar bg */
+    --card:          0.182 0.009 264;   /* ~#1e1e2c — card/widget surfaces */
+    --surface-hover: 0.245 0.009 264;   /* ~#282838 — hover/interactive states */
+    --popover:       0.200 0.009 264;   /* ~#212130 — floating layers (dropdowns) */
 
     /* ── Text ── */
-    --foreground:         0.985 0 0;      /* zinc-50 #FAFAFA */
-    --muted-foreground:   0.680 0.005 264; /* zinc-400 #A1A1AA */
-    --popover-foreground: 0.985 0 0;
+    --foreground:         0.940 0.005 264;  /* slightly cool near-white — less eye-strain */
+    --muted-foreground:   0.655 0.008 264;  /* improved readability for secondary text */
+    --popover-foreground: 0.940 0.005 264;
 
     /* ── UI structure ── */
-    --border: 0.320 0.005 264;  /* zinc-700 */
-    --input:  0.220 0.005 264;  /* zinc-800 */
+    --border: 0.288 0.010 264;  /* visible but not overpowering — cool blue-gray tint */
+    --input:  0.222 0.009 264;  /* between card and hover */
     --ring:   0.553 0.218 27;   /* brand red stays in dark mode */
 
     /* ── Semantic: Primary (inverts for legible dark mode buttons) ── */
-    --primary:            0.985 0 0;      /* near-white for dark buttons */
-    --primary-foreground: 0.090 0.005 264;
+    --primary:            0.940 0.005 264;  /* near-white for dark buttons */
+    --primary-foreground: 0.098 0.007 264;
 
     /* ── Semantic: Secondary ── */
-    --secondary:            0.220 0.005 264;
-    --secondary-foreground: 0.985 0 0;
+    --secondary:            0.215 0.009 264;
+    --secondary-foreground: 0.940 0.005 264;
 
     /* ── Semantic: Muted ── */
-    --muted:           0.220 0.005 264;
-    --card-foreground: 0.985 0 0;
+    --muted:           0.215 0.009 264;
+    --card-foreground: 0.940 0.005 264;
 
     /* ── Semantic: Accent ── */
-    --accent:            0.220 0.005 264;
-    --accent-foreground: 0.985 0 0;
+    --accent:            0.215 0.009 264;
+    --accent-foreground: 0.940 0.005 264;
 
     /* ── Semantic: Destructive (dimmed for dark bg) ── */
     --destructive:            0.440 0.180 27;
-    --destructive-foreground: 0.985 0 0;
+    --destructive-foreground: 0.940 0.005 264;
 
     /* ── Brand stays red — does NOT invert ── */
     /* --brand, --brand-hover, --brand-foreground: unchanged */
 
     /* ── Success — dark variants ── */
-    --success-bg:         0.220 0.060 162;
-    --success-foreground: 0.800 0.140 162;
+    --success-bg:         0.195 0.055 162;  /* more visible green tint */
+    --success-foreground: 0.780 0.145 162;
 
     /* ── Danger — dark variants ── */
-    --danger-bg:         0.220 0.050 27;
-    --danger-foreground: 0.800 0.150 27;
+    --danger-bg:         0.195 0.048 27;   /* more visible red tint */
+    --danger-foreground: 0.790 0.155 27;
 
     /* ── Warning — dark variants ── */
-    --warning-bg:         0.200 0.050 50;
-    --warning-border:     0.350 0.080 50;
-    --warning-foreground: 0.850 0.100 75;
+    --warning-bg:         0.185 0.048 50;
+    --warning-border:     0.320 0.075 50;
+    --warning-foreground: 0.840 0.095 75;
 
-    /* ── Shadows (stronger in dark) ── */
-    --shadow-card: 0 1px 4px oklch(0 0 0 / 0.25), 0 1px 2px oklch(0 0 0 / 0.15);
-    --shadow-md:   0 2px 8px oklch(0 0 0 / 0.30), 0 1px 2px oklch(0 0 0 / 0.20);
-    --shadow-lg:   0 8px 24px oklch(0 0 0 / 0.35), 0 2px 4px oklch(0 0 0 / 0.20);
+    /* ── Shadows — pure black at higher opacity (dark surfaces need more) ── */
+    --shadow-card: 0 1px 3px oklch(0 0 0 / 0.40), 0 1px 2px oklch(0 0 0 / 0.28);
+    --shadow-md:   0 4px 12px oklch(0 0 0 / 0.45), 0 1px 3px oklch(0 0 0 / 0.30);
+    --shadow-lg:   0 8px 28px oklch(0 0 0 / 0.50), 0 2px 6px oklch(0 0 0 / 0.30);
   }
 }
 

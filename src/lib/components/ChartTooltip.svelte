@@ -43,11 +43,11 @@
 
 {#if visible}
     <div 
-        class="{tooltipStyles.translate} absolute flex flex-col z-50 bg-zinc-100 dark:bg-zinc-900 min-w-52 backdrop-blur-sm border border-border rounded-lg shadow-lg transform transition-all duration-200 pointer-events-none"
+        class="{tooltipStyles.translate} absolute flex flex-col z-50 bg-popover min-w-52 backdrop-blur-sm border border-border rounded-lg shadow-lg transform transition-all duration-200 pointer-events-none"
         style={tooltipStyles.style}
     >
         {@render children()}
 
-        <div class="{tooltipStyles.indicator} absolute size-3 bg-zinc-100 dark:bg-zinc-900 border-b border-r border-border transform"></div>
+        <div class="{tooltipStyles.indicator} absolute size-3 bg-popover border-b border-r border-border transform"></div>
     </div>
 {/if}

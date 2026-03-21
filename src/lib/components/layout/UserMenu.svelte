@@ -128,7 +128,7 @@
 
     .dropdown-panel {
         background-color: oklch(var(--card));
-        box-shadow: 0 8px 24px oklch(0 0 0 / 0.12), 0 2px 6px oklch(0 0 0 / 0.06);
+        box-shadow: var(--shadow-lg);
         z-index: var(--z-dropdown);
     }
 
