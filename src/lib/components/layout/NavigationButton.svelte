@@ -1,7 +1,7 @@
 <script lang="ts">
     import { page } from '$app/stores';
     const {
-        icon,
+        icon: Icon,
         href,
         text
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -15,7 +15,7 @@
     class={isActive ? 'nav-link-active' : 'nav-link'}
     aria-current={isActive ? 'page' : undefined}
 >
-    <svelte:component this={icon} class="size-5 flex-shrink-0" aria-hidden="true" />
+    <Icon class="size-5 flex-shrink-0" aria-hidden="true" />
     <span class="w-auto overflow-hidden whitespace-nowrap">
         {text}
     </span>

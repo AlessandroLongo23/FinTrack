@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { untrack } from 'svelte';
     import { updateBudget, deleteBudget } from '$lib/utils/budgets.svelte';
     import { EllipsisVertical, X, SquarePen } from 'lucide-svelte';
     import { transactions } from '$lib/stores/transactions';
@@ -16,7 +17,7 @@
 
     let { budget }: { budget: BudgetType } = $props();
 
-    let updatedBudget: BudgetType = $state({ ...budget, hex_color: budget.hex_color || '#10b981' });
+    let updatedBudget: BudgetType = $state(untrack(() => ({ ...budget, hex_color: budget.hex_color || '#10b981' })));
 
     $effect(() => {
         const unsubscribe = budgets.subscribe(currentBudgets => {

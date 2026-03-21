@@ -1,4 +1,5 @@
 <script lang="ts">
+    import type { ComponentType, SvelteComponent } from 'svelte';
     import { onMount } from 'svelte';
     import {
         PieChart, Users, RefreshCw, BellRing, BarChart3, CreditCard,
@@ -8,7 +9,7 @@
 
     let { feature, index }: { feature: FeatureCard; index: number } = $props();
 
-    const iconMap: Record<string, unknown> = {
+    const iconMap: Record<string, ComponentType<SvelteComponent>> = {
         PieChart, Users, RefreshCw, BellRing, BarChart3, CreditCard,
         Tag, Bell, TrendingUp, Building2, Globe, ArrowLeftRight
     };
@@ -46,7 +47,7 @@
     <!-- Icon -->
     {#if IconComponent}
         <div class="feature-icon-wrap">
-            <svelte:component this={IconComponent} class="size-5 text-brand" />
+            <IconComponent class="size-5 text-brand" />
         </div>
     {/if}
 

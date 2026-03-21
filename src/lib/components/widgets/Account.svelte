@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { untrack } from 'svelte';
     import { Landmark, TabletSmartphone, EllipsisVertical, X, SquarePen } from 'lucide-svelte';
     import { activeAccount, accounts } from '$lib/stores/accounts';
     import { switchActiveAccountData } from '$lib/stores/accountData';
@@ -12,8 +13,8 @@
 
     let { account }: { account: Account } = $props();
 
-    let currentAccount = $state(account);
-    let editableAccount: Account = $state({ ...account });
+    let currentAccount = $state(untrack(() => account));
+    let editableAccount: Account = $state(untrack(() => ({ ...account })));
     let isModalOpen: boolean = $state(false);
 
     $effect(() => {

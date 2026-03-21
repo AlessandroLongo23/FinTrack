@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { untrack } from 'svelte';
     import { deleteTransaction, updateTransaction } from '$lib/utils/transactions.svelte';
     import { Trash2, Triangle, X, SquarePen, ArrowRightLeft, Copy } from 'lucide-svelte';
     import { copyTarget } from '$lib/stores/copyTransaction.svelte';
@@ -16,7 +17,7 @@
 
     let isDeleteModalOpen: boolean = $state(false);
     let isEditModalOpen:   boolean = $state(false);
-    let editedTransaction: EditedTransaction = $state({ ...transaction });
+    let editedTransaction: EditedTransaction = $state(untrack(() => ({ ...transaction })));
     let category_name: string | undefined = $state($categories.find(c => c.id === transaction.category_id)?.name);
     let subcategory_name: string | undefined = $state($categories.find(c => c.id === transaction.category_id)?.subcategory_name);
     let originalAccountId: string | undefined = $state(undefined);
