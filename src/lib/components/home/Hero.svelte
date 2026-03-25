@@ -43,6 +43,12 @@
 
 <section class="relative w-full overflow-hidden py-24 md:py-36 lg:py-48 text-center">
 
+    <!-- Gradient mesh — color atmosphere layer (rendered first, under everything) -->
+    <div class="hero-mesh" aria-hidden="true"></div>
+
+    <!-- Top-edge fade — ensures seamless blend with the header (no jarring color edge) -->
+    <div class="hero-top-fade" aria-hidden="true"></div>
+
     <!-- Dot grid background -->
     <div
         class="hero-dots"
@@ -147,10 +153,32 @@
 </section>
 
 <style>
+    /* Gradient mesh — color blobs pushed away from top edge so they don't bleed into header */
+    .hero-mesh {
+        position: absolute;
+        inset: 0;
+        background:
+            radial-gradient(ellipse 55% 45% at 90% 22%, oklch(var(--brand) / 0.12) 0%, transparent 65%),
+            radial-gradient(ellipse 45% 40% at 10% 88%, oklch(var(--success) / 0.09) 0%, transparent 65%);
+        pointer-events: none;
+    }
+
+    /* Fades the very top of the section to --background so it blends seamlessly with the header */
+    .hero-top-fade {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 96px;
+        background: linear-gradient(to bottom, oklch(var(--background)) 0%, transparent 100%);
+        pointer-events: none;
+        z-index: 1;
+    }
+
     .hero-dots {
         position: absolute;
         inset: 0;
-        background-image: radial-gradient(circle, oklch(var(--foreground) / 0.06) 1px, transparent 1px);
+        background-image: radial-gradient(circle, oklch(var(--foreground) / 0.075) 1px, transparent 1px);
         background-size: 24px 24px;
         mask-image: radial-gradient(ellipse 80% 70% at 50% 0%, black 30%, transparent 100%);
         pointer-events: none;
@@ -158,12 +186,12 @@
 
     .hero-glow {
         position: absolute;
-        top: -20%;
+        top: -15%;
         left: 50%;
         transform: translateX(-50%);
-        width: 600px;
-        height: 400px;
-        background: radial-gradient(ellipse at center, oklch(var(--brand) / 0.06) 0%, transparent 70%);
+        width: 800px;
+        height: 500px;
+        background: radial-gradient(ellipse at center, oklch(var(--brand) / 0.08) 0%, transparent 65%);
         pointer-events: none;
     }
 

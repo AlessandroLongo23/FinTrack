@@ -13,6 +13,7 @@
 
     import ColorPicker from '$lib/components/ColorPicker.svelte';
     import Modal from '$lib/components/Modal.svelte';
+    import { t } from '$lib/i18n';
 
     function flagUrl(currency: Currency): string {
         return `https://flagcdn.com/w160/${currencyFlagCodesMap[currency]}.png`;
@@ -126,11 +127,11 @@
             onmouseleave={(e) => { if (!isOpen) (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}
             aria-haspopup="listbox"
             aria-expanded={isOpen}
-            aria-label="Switch account"
+            aria-label={t('accounts.switchAccount')}
         >
             {#if isAllSelected}
                 <Layers class="size-3.5 flex-shrink-0" style="color: oklch(var(--muted-foreground));" aria-hidden="true" />
-                <span>All Accounts</span>
+                <span>{t('accounts.allAccounts')}</span>
             {:else if $activeAccount}
                 <span class="size-2.5 rounded-full flex-shrink-0" style="background-color: {$activeAccount.hex_color};" aria-hidden="true"></span>
                 <span>{$activeAccount.name}</span>
@@ -150,7 +151,7 @@
             <div
                 transition:fly={{ y: -6, duration: 150, opacity: 0 }}
                 role="listbox"
-                aria-label="Select account"
+                aria-label={t('accounts.selectAccount')}
                 class="absolute top-full left-0 mt-2 w-72 card overflow-hidden"
                 style="box-shadow: var(--shadow-lg); z-index: var(--z-dropdown, 100);"
             >
@@ -181,8 +182,8 @@
                             aria-hidden="true"
                         />
                         <span class="flex-1 min-w-0">
-                            <span class="block font-semibold" style="color: oklch(var(--foreground));">All Accounts</span>
-                            <span class="text-xs" style="color: oklch(var(--muted-foreground));">Sum of all balances</span>
+                            <span class="block font-semibold" style="color: oklch(var(--foreground));">{t('accounts.allAccounts')}</span>
+                            <span class="text-xs" style="color: oklch(var(--muted-foreground));">{t('accounts.sumOfAllBalances')}</span>
                         </span>
                         <span class="text-sm font-bold tabular-nums flex-shrink-0" style="color: oklch(var(--foreground));">
                             {formatBalance(totalWorth, currencySymbolsMap[$baseCurrency as Currency])}
@@ -234,7 +235,7 @@
                     {/each}
 
                     {#if $accounts.length === 0}
-                        <p class="px-3 py-2.5 text-sm" style="color: oklch(var(--muted-foreground));">No accounts yet</p>
+                        <p class="px-3 py-2.5 text-sm" style="color: oklch(var(--muted-foreground));">{t('accounts.noAccounts')}</p>
                     {/if}
                 </div>
 
@@ -255,7 +256,7 @@
                         }}
                     >
                         <Plus class="size-4" aria-hidden="true" />
-                        <span>Add New Account</span>
+                        <span>{t('accounts.addNewAccount')}</span>
                     </button>
                 </div>
             </div>
@@ -281,7 +282,7 @@
                     onmouseleave={(e) => { if (!isCurrencyOpen) (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}
                     aria-haspopup="listbox"
                     aria-expanded={isCurrencyOpen}
-                    aria-label="Select display currency"
+                    aria-label={t('accounts.selectDisplayCurrency')}
                 >
                     <img src={flagUrl($baseCurrency as Currency)} alt={$baseCurrency} class="w-5 h-auto flex-shrink-0 rounded-sm" />
                     <span>{$baseCurrency}</span>
@@ -297,7 +298,7 @@
                     <div
                         transition:fly={{ y: -6, duration: 150, opacity: 0 }}
                         role="listbox"
-                        aria-label="Select display currency"
+                        aria-label={t('accounts.selectDisplayCurrency')}
                         class="absolute top-full left-0 mt-2 w-72 card overflow-hidden"
                         style="box-shadow: var(--shadow-lg); z-index: var(--z-dropdown, 100);"
                     >
@@ -345,14 +346,14 @@
                                             <span
                                                 class="text-xs font-medium px-1.5 py-0.5 rounded"
                                                 style="background-color: oklch(var(--brand) / 0.1); color: oklch(var(--brand));"
-                                            >default</span>
+                                            >{t('accounts.defaultBadge')}</span>
                                         {/if}
                                         {#if rate !== null}
                                             <span class="text-right">
                                                 <span class="block text-xs font-semibold tabular-nums" style="color: oklch(var(--foreground));">
                                                     {currencySymbolsMap[currency as Currency]}{rate.toFixed(2)}
                                                 </span>
-                                                <span class="block text-xs" style="color: oklch(var(--muted-foreground));">per {currencySymbolsMap[$baseCurrency as Currency]}1</span>
+                                                <span class="block text-xs" style="color: oklch(var(--muted-foreground));">{t('accounts.per')} {currencySymbolsMap[$baseCurrency as Currency]}1</span>
                                             </span>
                                         {/if}
                                     </span>
@@ -368,38 +369,38 @@
 </div>
 
 <!-- Add Account modal -->
-<Modal isOpen={isModalOpen} onClose={closeModal} title="Manage account">
+<Modal isOpen={isModalOpen} onClose={closeModal} title={t('accounts.addNewAccountTitle')}>
     <div class="card w-full max-w-lg" style="box-shadow: var(--shadow-lg);">
         <div class="card-header">
-            <p class="section-title">Add New Account</p>
-            <button onclick={closeModal} class="btn-icon" aria-label="Close modal">
+            <p class="section-title">{t('accounts.addNewAccountTitle')}</p>
+            <button onclick={closeModal} class="btn-icon" aria-label={t('common.closeModal')}>
                 <X class="size-4" aria-hidden="true" />
             </button>
         </div>
 
         <div class="card-body flex flex-col gap-5">
             <div class="form-group">
-                <label for="switcher-account-name" class="label-base">Name</label>
+                <label for="switcher-account-name" class="label-base">{t('common.name')}</label>
                 <input
                     type="text"
                     id="switcher-account-name"
                     bind:value={newAccount.name}
                     class="input-base"
-                    placeholder="Account name"
+                    placeholder={t('accounts.accountNamePlaceholder')}
                 />
             </div>
 
             <div class="flex gap-4">
                 <div class="form-group flex-1">
-                    <label for="switcher-account-type" class="label-base">Type</label>
+                    <label for="switcher-account-type" class="label-base">{t('common.type')}</label>
                     <select id="switcher-account-type" bind:value={newAccount.type} class="input-base cursor-pointer">
-                        <option value="Bank">Bank</option>
-                        <option value="Mobile">Mobile</option>
+                        <option value="Bank">{t('common.bank')}</option>
+                        <option value="Mobile">{t('common.mobile')}</option>
                     </select>
                 </div>
 
                 <div class="form-group flex-1">
-                    <label for="switcher-account-currency" class="label-base">Currency</label>
+                    <label for="switcher-account-currency" class="label-base">{t('common.currency')}</label>
                     <select id="switcher-account-currency" bind:value={newAccount.currency} class="input-base cursor-pointer">
                         <option value="EUR">EUR</option>
                         <option value="DKK">DKK</option>
@@ -407,7 +408,7 @@
                 </div>
 
                 <div class="form-group items-center">
-                    <span class="label-base">Color</span>
+                    <span class="label-base">{t('common.color')}</span>
                     <ColorPicker selectedColor={newAccount.hex_color} onColorSelect={handleColorSelect} />
                 </div>
             </div>
@@ -417,7 +418,7 @@
                 disabled={!newAccount.name || !newAccount.type || !newAccount.hex_color}
                 class="btn-brand w-full justify-center py-2.5"
             >
-                Add Account
+                {t('accounts.addAccount')}
             </button>
         </div>
     </div>

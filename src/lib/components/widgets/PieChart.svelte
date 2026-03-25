@@ -9,10 +9,13 @@
     import { themeStore } from '$lib/stores/theme';
     import { ChartPie, Triangle } from 'lucide-svelte';
     import { Chart } from 'chart.js/auto';
-    import { createEventDispatcher } from 'svelte';
+    import { createEventDispatcher, untrack } from 'svelte';
 
     import ChartTooltip from '$lib/components/ChartTooltip.svelte';
+    import SolarIcon from '$lib/components/SolarIcon.svelte';
+    import { normalizeColor, withAlpha } from '$lib/utils/color';
     import { formatAmount } from '$lib/utils/format.svelte';
+    import { t } from '$lib/i18n';
 
     const { pieSide }: { pieSide: string } = $props();
     const dispatch = createEventDispatcher();
@@ -56,7 +59,7 @@
     let currentData = $derived(pieData[viewIndex]);
 
     let chartAriaLabel = $derived.by(() => {
-        const viewName = views[viewIndex] === 'income' ? 'Income' : 'Expense';
+        const viewName = views[viewIndex] === 'income' ? t('common.income') : t('common.expense');
         if (!currentData || currentData.length === 0) return `${viewName} breakdown pie chart — no data available`;
         const top3 = [...currentData]
             .sort((a, b) => Math.abs(b.total) - Math.abs(a.total))
@@ -72,19 +75,25 @@
         value: 0,
         percentage: '' as string | number,
         color: '',
+        icon: '' as string | null,
         x: 0,
         y: 0
     });
 
+    // Re-render only when data or theme actually changes; reset selection on data change
     $effect(() => {
-        if (transactionGroups) {
+        currentData; $themeStore;
+        untrack(() => {
+            selectedCategoryIndex = null;
+            dispatch('categorySelected', null);
             renderChart();
-        }
+        });
     });
 
+    // When selection changes, update colors in-place without destroying the chart
     $effect(() => {
-        selectedCategoryIndex = null;
-        dispatch('categorySelected', null);
+        selectedCategoryIndex;
+        untrack(() => chart?.update('none'));
     });
 
     const renderChart = () => {
@@ -102,11 +111,21 @@
                 labels: currentData.length ? currentData.map(d => d.name) : ['No data'],
                 datasets: [{
                     data: currentData.length ? currentData.map(d => d.total) : [1],
-                    backgroundColor: currentData.length ? 
-                        currentData.map((d, idx) => idx === selectedCategoryIndex ? 
-                            // Highlight selected category with slightly brighter color
-                            '#' + d.hex_color.slice(4) + 'DD' : 
-                            '#' + d.hex_color.slice(4)) :
+                    backgroundColor: currentData.length ?
+                        (ctx: any) => {
+                            const d = currentData[ctx.dataIndex];
+                            if (!d) return '#d4d4d4';
+                            const color = normalizeColor(d.hex_color);
+                            return ctx.dataIndex === selectedCategoryIndex ? withAlpha(color, 0.85) : color;
+                        } :
+                        [$themeStore === 'dark' ? 'rgba(39, 39, 42)' : '#d4d4d4'],
+                    hoverBackgroundColor: currentData.length ?
+                        (ctx: any) => {
+                            const d = currentData[ctx.dataIndex];
+                            if (!d) return '#d4d4d4';
+                            const color = normalizeColor(d.hex_color);
+                            return ctx.dataIndex === selectedCategoryIndex ? withAlpha(color, 0.85) : color;
+                        } :
                         [$themeStore === 'dark' ? 'rgba(39, 39, 42)' : '#d4d4d4'],
                     borderWidth: 0,
                     hoverOffset: currentData.length ? 10 : 0,
@@ -153,7 +172,8 @@
                                 title: currentData[dataIndex].name,
                                 value: Math.abs(currentData[dataIndex].total),
                                 percentage: percentage,
-                                color: '#' + currentData[dataIndex].hex_color.slice(4),
+                                color: normalizeColor(currentData[dataIndex].hex_color),
+                                icon: currentData[dataIndex].icon ?? null,
                                 x: t.caretX,
                                 y: t.caretY - 120
                             };
@@ -171,7 +191,7 @@
     <div class="card-header">
         <div class="flex items-center gap-2">
             <ChartPie class="size-5" style="color: oklch(var(--foreground));" aria-hidden="true" />
-            <p class={widgetTitleStyle}>Categories</p>
+            <p class={widgetTitleStyle}>{t('categories.title')}</p>
         </div>
 
         <div role="group" aria-label="Category view" class="flex items-center bg-surface-hover rounded-md p-0.5 gap-0.5">
@@ -184,7 +204,7 @@
                         : 'text-muted-foreground hover:text-foreground'}"
                 onclick={() => viewIndex = 0}
             >
-                Income
+                {t('common.income')}
                 <Triangle class="size-2.5 text-transparent fill-green-500" />
             </button>
             <button
@@ -196,7 +216,7 @@
                         : 'text-muted-foreground hover:text-foreground'}"
                 onclick={() => viewIndex = 1}
             >
-                Expenses
+                {t('dashboard.expenses')}
                 <Triangle class="size-2.5 text-transparent fill-red-500 rotate-180" />
             </button>
         </div>
@@ -238,7 +258,11 @@
                                     </div>
                                 {/if}
 
-                                <div class="size-3 rounded-full" style="background-color: {'#' + cd.hex_color.slice(4)}"></div>
+                                {#if cd.icon}
+                                    <SolarIcon name={cd.icon} size={14} style="color: {normalizeColor(cd.hex_color)}; flex-shrink: 0;" />
+                                {:else}
+                                    <div class="size-3 rounded-full flex-shrink-0" style="background-color: {normalizeColor(cd.hex_color)}"></div>
+                                {/if}
 
                                 {#if pieSide === 'right'}
                                     <div class="flex flex-row gap-1 items-center">
@@ -251,7 +275,7 @@
                             </button>
                         {/each}
                     {:else}
-                        <p class="text-zinc-500 text-sm">No data</p>
+                        <p class="text-zinc-500 text-sm">{t('common.noResults')}</p>
                     {/if}
                 </div>
             </div>
@@ -264,7 +288,11 @@
                         <ChartTooltip visible={tooltipVisible} x={tooltipData.x} y={tooltipData.y} position="top">
                             <div class="p-3">
                                 <div class="flex items-center gap-2">
-                                    <div class="size-3 rounded-full" style="background-color: {tooltipData.color}"></div>
+                                    {#if tooltipData.icon}
+                                        <SolarIcon name={tooltipData.icon} size={16} style="color: {tooltipData.color}; flex-shrink: 0;" />
+                                    {:else}
+                                        <div class="size-3 rounded-full flex-shrink-0" style="background-color: {tooltipData.color};"></div>
+                                    {/if}
                                     <p class="text-sm font-medium text-zinc-900 dark:text-zinc-50">{tooltipData.title}</p>
                                 </div>
                             </div>
@@ -273,11 +301,11 @@
 
                             <div class="flex flex-col gap-2 p-3">
                                 <div class="flex items-center justify-between gap-4">
-                                    <p class="text-sm text-zinc-500">Amount</p>
+                                    <p class="text-sm text-zinc-500">{t('common.amount')}</p>
                                     <p class="text-sm font-medium text-zinc-900 dark:text-zinc-50">{@html formatAmount(tooltipData.value, currencySymbolsMap[($activeAccount?.currency as Currency) ?? ($baseCurrency as Currency)])}</p>
                                 </div>
                                 <div class="flex items-center justify-between gap-4">
-                                    <p class="text-sm text-zinc-500">Percentage</p>
+                                    <p class="text-sm text-zinc-500">{t('common.percentage')}</p>
                                     <p class="text-sm font-medium text-zinc-900 dark:text-zinc-50">{tooltipData.percentage}%</p>
                                 </div>
                             </div>

@@ -83,6 +83,7 @@ src/
 - **Invoke the `frontend-design` skill** before writing any frontend code, every session.
 - **Invoke the `design-system` skill** when auditing components, generating new ones, or enforcing token/a11y rules.
 - Check `brand_assets/` for logos, colors, or style guides before designing anything.
+- **`/brand-illustration [description]`** — use when a component or page needs a brand illustration or character. Calls the kie.ai Nano Banana 2 API, saves PNG to `static/illustrations/`, and returns the SvelteKit path (`/illustrations/filename.png`) for use in component code. Requires `KIE_AI_API_KEY` env var and `brand_assets/illustration-style.md`.
 
 ### Anti-Generic Guardrails
 - **Colors:** Never use default Tailwind palette (indigo-500, blue-600, etc.). Use CSS variable-based custom colors.

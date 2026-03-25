@@ -8,11 +8,16 @@
     import { searchStore } from '$lib/stores/search.svelte';
     import { categories } from '$lib/stores/categories';
     import { List, Triangle, Trash2, Copy, SquarePen, X, ArrowRightLeft, SlidersHorizontal } from 'lucide-svelte';
+    import SolarIcon from '$lib/components/SolarIcon.svelte';
+    import { normalizeColor } from '$lib/utils/color';
     import { currencySymbolsMap, baseCurrency } from '$lib/stores/currency';
     import { exchangeRates } from '$lib/stores/exchangeRates';
     import { fly } from 'svelte/transition';
     import { onMount } from 'svelte';
     import { Currency, type Transaction, type TransactionTableFilters, type TransactionFilterColumn } from '$lib/types';
+    import type { Category } from '$lib/types';
+    import CategorySelect from '$lib/components/CategorySelect.svelte';
+    import AccountSelect from '$lib/components/AccountSelect.svelte';
     import {
         DateFilterPresets,
         DateFilterType,
@@ -29,6 +34,7 @@
     import Searchbar from '$lib/components/widgets/Searchbar.svelte';
     import Modal from '$lib/components/Modal.svelte';
     import Pagination from '$lib/components/widgets/Pagination.svelte';
+    import { t } from '$lib/i18n';
 
     let processedTransactions: Transaction[] = $state([]);
 
@@ -74,6 +80,7 @@
 
     let isLoaded: boolean = $state(false);
     let openFilterDropdown: TransactionFilterColumn | null = $state(null);
+    let dropdownAnchor: { top: number; left: number } = $state({ top: 0, left: 0 });
 
     let uniqueAccounts = $derived.by(() => {
         return $accounts?.map(a => a.name) || [];
@@ -154,12 +161,15 @@
                 return false;
             }
             
-            if (filters.category && $categories.find(c => c.id === transaction.category_id)?.name !== filters.category) {
-                return false;
+            if (filters.category) {
+                const cat = $categories.find(c => c.id === transaction.category_id);
+                const parentCat = cat?.parent_id ? $categories.find(c => c.id === cat.parent_id) : cat;
+                if (parentCat?.name !== filters.category) return false;
             }
-            
-            if (filters.subcategory && $categories.find(c => c.id === transaction.category_id)?.subcategory_name !== filters.subcategory) {
-                return false;
+
+            if (filters.subcategory) {
+                const cat = $categories.find(c => c.id === transaction.category_id);
+                if (!cat?.parent_id || cat.name !== filters.subcategory) return false;
             }
             
             if (filters.account) {
@@ -300,10 +310,16 @@
         if (event) {
             event.stopPropagation();
         }
-        
+
         if (openFilterDropdown === column) {
             openFilterDropdown = null;
         } else {
+            const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+            // Anchor dropdown below the button; clamp left so it doesn't overflow the viewport
+            const estimatedWidth = column === 'date' ? 288 : column === 'amount' ? 256 : column === 'type' ? 176 : 208;
+            const rawLeft = rect.left;
+            const clampedLeft = Math.min(rawLeft, window.innerWidth - estimatedWidth - 12);
+            dropdownAnchor = { top: rect.bottom + 6, left: Math.max(8, clampedLeft) };
             openFilterDropdown = column;
         }
     };
@@ -422,31 +438,39 @@
     type EditedTransaction = Omit<Transaction, 'amount'> & { amount: number | string; originalAccountId?: string };
     let isEditModalOpen: boolean = $state(false);
     let editedTransaction: EditedTransaction = $state({} as EditedTransaction);
-    let editCategoryName: string = $state('');
-    let editSubcategoryName: string = $state('');
+    let selectedCategory: Category | null = $state(null);
+    let selectedSubcategory: Category | null = $state(null);
     let originalAccountId: string | undefined = $state(undefined);
     let showAccountChangeWarning: boolean = $state(false);
+
+    function restoreCategory(catId: string | null | undefined) {
+        const cat = catId ? $categories.find(c => c.id === catId) : null;
+        if (cat?.parent_id) {
+            selectedCategory = $categories.find(c => c.id === cat.parent_id) || null;
+            selectedSubcategory = cat;
+        } else if (cat?.subcategory_name) {
+            selectedCategory = $categories.find(c => c.name === cat.name && !c.subcategory_name && !c.parent_id) || null;
+            selectedSubcategory = cat;
+        } else {
+            selectedCategory = cat || null;
+            selectedSubcategory = null;
+        }
+    }
 
     const openEditModal = (transaction: Transaction): void => {
         editedTransaction = JSON.parse(JSON.stringify(transaction)) as EditedTransaction;
         originalAccountId = transaction.account_id;
-        const cat = $categories.find(c => c.id === transaction.category_id);
-        editCategoryName = cat?.name ?? '';
-        editSubcategoryName = cat?.subcategory_name ?? '';
         showAccountChangeWarning = false;
+        restoreCategory(transaction.category_id);
         isEditModalOpen = true;
     };
 
     const handleEditSubmit = (e: Event): void => {
         e.preventDefault();
-        const cat = $categories.find(c =>
-            c.name === editCategoryName &&
-            (editSubcategoryName ? c.subcategory_name === editSubcategoryName : true)
-        );
         const submitData = {
             ...editedTransaction,
             amount: Number(editedTransaction.amount),
-            category_id: cat?.id ?? editedTransaction.category_id,
+            category_id: selectedSubcategory?.id || selectedCategory?.id || null,
         };
         if (originalAccountId !== submitData.account_id) submitData.originalAccountId = originalAccountId;
         updateTransaction(submitData);
@@ -471,7 +495,7 @@
     <div class="card-header">
         <div class="flex items-center gap-2">
             <List class="size-5" style="color: oklch(var(--foreground));" aria-hidden="true" />
-            <p class="{widgetTitleStyle}">{activeFilters.length > 0 ? 'Filtered' : $activeAccount ? $activeAccount.name : 'All'} transactions {isLoaded ? `(${filteredFlattenedTransactions.length})` : ''}</p>
+            <p class="{widgetTitleStyle}">{activeFilters.length > 0 ? t('transactions.filtered') : $activeAccount ? $activeAccount.name : t('accounts.allAccounts')} {t('transactions.transactionsWord')} {isLoaded ? `(${filteredFlattenedTransactions.length})` : ''}</p>
         </div>
 
         <div class="flex items-center gap-2">
@@ -479,7 +503,7 @@
             <button
                 onclick={() => isFilterSheetOpen = true}
                 class="md:hidden btn-icon relative"
-                aria-label="Open filters"
+                aria-label={t('transactions.openFilters')}
             >
                 <SlidersHorizontal class="size-4" aria-hidden="true" />
                 {#if activeFilters.length > 0}
@@ -500,32 +524,38 @@
             <!-- ── Mobile card list ─────────────────────────────────── -->
             <ul class="md:hidden flex flex-col gap-1 px-3 py-3 list-none" aria-label="Transactions">
                 {#if paginatedTransactions.length === 0}
-                    <li class="py-8 text-center text-sm" style="color: oklch(var(--muted-foreground));">No transactions found</li>
+                    <li class="py-8 text-center text-sm" style="color: oklch(var(--muted-foreground));">{t('transactions.noTransactions')}</li>
                 {:else}
                     {#each paginatedTransactions as transaction (transaction.id)}
                         {@const accountCurrency = $accounts.find(a => a.id === transaction.account_id)?.currency || Currency.EUR}
                         {@const category = $categories.find(c => c.id === transaction.category_id)}
+                        {@const categoryParent = category?.parent_id ? $categories.find(c => c.id === category.parent_id) : null}
+                        {@const displayMobileCat = categoryParent ?? category}
                         <li
                             in:fly={{ y: 20, duration: 200 }}
                             class="flex items-center gap-3 px-3 py-3 rounded-lg"
                             style="background-color: oklch(var(--card)); border: 1px solid oklch(var(--border));"
                         >
-                            <span
-                                class="size-2.5 rounded-full flex-shrink-0"
-                                style="background-color: {category?.hex_color?.replace('0xff', '#') ?? '#888'};"
-                                aria-hidden="true"
-                            ></span>
+                            {#if category?.icon}
+                                <SolarIcon name={category.icon} size={14} class="flex-shrink-0" style="color: {normalizeColor(category.hex_color)};" />
+                            {:else}
+                                <span
+                                    class="size-2.5 rounded-full flex-shrink-0"
+                                    style="background-color: {normalizeColor(category?.hex_color)};"
+                                    aria-hidden="true"
+                                ></span>
+                            {/if}
                             <div class="flex flex-col flex-1 min-w-0">
                                 <span class="text-sm font-medium truncate" style="color: oklch(var(--foreground));">{transaction.title}</span>
                                 <span class="text-xs" style="color: oklch(var(--muted-foreground));">
-                                    {new Date(transaction.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}{#if category?.name} · {category.name}{/if}
+                                    {new Date(transaction.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}{#if displayMobileCat?.name} · {displayMobileCat.name}{/if}
                                 </span>
                             </div>
                             <span
                                 class="text-sm font-semibold tabular-nums flex-shrink-0"
                                 style="color: {transaction.income ? 'oklch(var(--success))' : 'oklch(var(--danger))'};"
                             >
-                                <span class="sr-only">{transaction.income ? 'Income' : 'Expense'}:</span>
+                                <span class="sr-only">{transaction.income ? t('common.income') : t('common.expense')}:</span>
                                 {transaction.income ? '+' : '-'}{@html formatAmount(transaction.amount, currencySymbolsMap[accountCurrency as Currency])}
                             </span>
                             <div class="flex items-center gap-0.5 flex-shrink-0">
@@ -548,24 +578,28 @@
             <div class="hidden md:block w-full overflow-x-auto relative px-4 py-4">
                 {#if activeFilters.length > 0}
                     <div class="mb-3 flex flex-wrap gap-2 items-center">
-                        <span class="text-xs text-zinc-500 font-medium">Active filters:</span>
+                        <span class="text-xs font-medium" style="color: oklch(var(--muted-foreground));">{t('transactions.activeFilters')}:</span>
                         {#each activeFilters as filter}
-                            <div class="inline-flex items-center gap-1.5 px-2 py-1 rounded-full bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 text-xs">
+                            <div
+                                class="inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-xs"
+                                style="background-color: oklch(var(--brand) / 0.1); color: oklch(var(--brand)); border: 1px solid oklch(var(--brand) / 0.25);"
+                            >
                                 <span class="capitalize">{filter}</span>
-                                <button 
+                                <button
                                     onclick={(e) => clearFilter(filter, e)}
-                                    class="hover:text-indigo-900 dark:hover:text-indigo-100 transition-colors"
+                                    class="opacity-70 hover:opacity-100 transition-opacity"
                                     aria-label={`Clear ${filter} filter`}
                                 >
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                                 </button>
                             </div>
                         {/each}
-                        <button 
+                        <button
                             onclick={(e) => clearAllFilters(e)}
-                            class="text-xs text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300 transition-colors underline underline-offset-2"
+                            class="text-xs transition-opacity underline underline-offset-2 opacity-60 hover:opacity-100"
+                            style="color: oklch(var(--muted-foreground));"
                         >
-                            Clear all
+                            {t('common.clearAll')}
                         </button>
                     </div>
                 {/if}
@@ -578,92 +612,85 @@
                         Transaction history — {filteredFlattenedTransactions.length} result{filteredFlattenedTransactions.length === 1 ? '' : 's'}
                     </caption>
                     <thead>
-                        <tr class="border-b border-zinc-200 dark:border-zinc-800">
-                            <th scope="col" class="px-4 py-2 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
+                        <tr style="border-bottom: 1px solid oklch(var(--border));">
+                            <th scope="col" class="px-4 py-2 text-left text-xs font-medium uppercase tracking-wider" style="color: oklch(var(--muted-foreground));">
                                 <div class="flex items-center gap-1 relative">
-                                    <span>Date</span>
-                                    <button 
+                                    <span>{t('common.date')}</span>
+                                    <button
                                         onclick={(e) => toggleFilterDropdown('date', e)}
-                                        class="filter-button p-0.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors {filters.date ? 'text-indigo-500' : 'text-zinc-400'}"
-                                        aria-label="Filter by date"
+                                        class="filter-button p-0.5 rounded transition-colors"
+                                        style="color: {filters.date ? 'oklch(var(--brand))' : 'oklch(var(--muted-foreground) / 0.6)'};"
+                                        aria-label={t('transactions.filterByDate')}
                                     >
                                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
                                     </button>
-                                    
+
                                     {#if openFilterDropdown === 'date'}
-                                        <div class="filter-dropdown fixed mt-1 w-72 bg-white dark:bg-zinc-900 shadow-lg rounded-md border border-zinc-200 dark:border-zinc-700 z-50">
+                                        <div
+                                            transition:fly={{ y: -6, duration: 140 }}
+                                            class="filter-dropdown fixed w-72 rounded-lg z-50"
+                                            style="top: {dropdownAnchor.top}px; left: {dropdownAnchor.left}px; background-color: oklch(var(--popover)); border: 1px solid oklch(var(--border)); box-shadow: var(--shadow-lg);"
+                                        >
                                             <div class="p-3">
                                                 <div class="flex flex-col gap-3">
-                                                    <div class="flex gap-2 border-b border-zinc-200 dark:border-zinc-800 pb-2">
-                                                        <button 
-                                                            onclick={(e) => {
-                                                                e.stopPropagation();
-                                                                dateFilterType = DateFilterType.EXACT;
-                                                            }}
-                                                            class="px-2 py-1 text-xs rounded-md {dateFilterType === DateFilterType.EXACT ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300'}"
-                                                        >
-                                                            Exact Date
-                                                        </button>
-                                                        <button 
-                                                            onclick={(e) => {
-                                                                e.stopPropagation();
-                                                                dateFilterType = DateFilterType.INTERVAL;
-                                                            }}
-                                                            class="px-2 py-1 text-xs rounded-md {dateFilterType === DateFilterType.INTERVAL ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300'}"
-                                                        >
-                                                            Date Range
-                                                        </button>
-                                                        <button 
-                                                            onclick={(e) => {
-                                                                e.stopPropagation();
-                                                                dateFilterType = DateFilterType.PRESET;
-                                                            }}
-                                                            class="px-2 py-1 text-xs rounded-md {dateFilterType === DateFilterType.PRESET ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300'}"
-                                                        >
-                                                            Presets
-                                                        </button>
+                                                    <div class="flex gap-1.5 pb-2" style="border-bottom: 1px solid oklch(var(--border));">
+                                                        {#each [
+                                                            { type: DateFilterType.EXACT, label: t('transactions.exactDate') },
+                                                            { type: DateFilterType.INTERVAL, label: t('transactions.dateRange') },
+                                                            { type: DateFilterType.PRESET, label: t('transactions.presets') },
+                                                        ] as tab}
+                                                            <button
+                                                                onclick={(e) => { e.stopPropagation(); dateFilterType = tab.type; }}
+                                                                class="px-2.5 py-1 text-xs rounded-md transition-colors"
+                                                                style="{dateFilterType === tab.type
+                                                                    ? 'background-color: oklch(var(--brand) / 0.1); color: oklch(var(--brand)); border: 1px solid oklch(var(--brand) / 0.25);'
+                                                                    : 'background-color: oklch(var(--surface-hover)); color: oklch(var(--muted-foreground)); border: 1px solid transparent;'}"
+                                                            >
+                                                                {tab.label}
+                                                            </button>
+                                                        {/each}
                                                     </div>
-                                                    
+
                                                     {#if dateFilterType === DateFilterType.EXACT}
                                                         <div class="flex flex-col gap-2">
-                                                            <label for="filter-exact-date" class="text-xs text-zinc-500">Exact date</label>
+                                                            <label for="filter-exact-date" class="text-xs" style="color: oklch(var(--muted-foreground));">{t('transactions.exactDateLabel')}</label>
                                                             <input
                                                                 id="filter-exact-date"
                                                                 type="date"
                                                                 bind:value={exactDate}
-                                                                class="w-full px-2 py-1.5 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:text-zinc-100"
+                                                                class="input-base"
                                                             />
                                                         </div>
                                                     {:else if dateFilterType === DateFilterType.INTERVAL}
                                                         <div class="flex flex-col gap-2">
-                                                            <span class="text-xs text-zinc-500">Date range</span>
+                                                            <span class="text-xs" style="color: oklch(var(--muted-foreground));">{t('transactions.dateRangeLabel')}</span>
                                                             <div class="flex gap-2 items-center">
                                                                 <input
                                                                     type="date"
                                                                     bind:value={dateRange.start}
-                                                                    aria-label="Start date"
-                                                                    class="w-full px-2 py-1.5 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:text-zinc-100"
+                                                                    aria-label={t('common.startDate')}
+                                                                    class="input-base"
                                                                 />
-                                                                <span class="text-zinc-500">to</span>
+                                                                <span class="text-xs shrink-0" style="color: oklch(var(--muted-foreground));">{t('common.to')}</span>
                                                                 <input
                                                                     type="date"
                                                                     bind:value={dateRange.end}
-                                                                    aria-label="End date"
-                                                                    class="w-full px-2 py-1.5 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:text-zinc-100"
+                                                                    aria-label={t('common.endDate')}
+                                                                    class="input-base"
                                                                 />
                                                             </div>
                                                         </div>
                                                     {:else if dateFilterType === DateFilterType.PRESET}
                                                         <div class="flex flex-col gap-2">
-                                                            <span class="text-xs text-zinc-500">Preset periods</span>
-                                                            <div class="grid grid-cols-2 gap-2">
+                                                            <span class="text-xs" style="color: oklch(var(--muted-foreground));">{t('transactions.presetPeriods')}</span>
+                                                            <div class="grid grid-cols-2 gap-1.5">
                                                                 {#each TRANSACTION_DATE_PRESET_OPTIONS as preset}
-                                                                    <button 
-                                                                        onclick={(e) => {
-                                                                            e.stopPropagation();
-                                                                            applyDatePreset(preset);
-                                                                        }}
-                                                                        class="px-2 py-1.5 text-sm rounded border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors {dateFilterPreset === preset ? 'bg-indigo-50 dark:bg-indigo-900/20 border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300' : 'text-zinc-700 dark:text-zinc-300'}"
+                                                                    <button
+                                                                        onclick={(e) => { e.stopPropagation(); applyDatePreset(preset); }}
+                                                                        class="px-2 py-1.5 text-sm rounded-md transition-colors"
+                                                                        style="{dateFilterPreset === preset
+                                                                            ? 'background-color: oklch(var(--brand) / 0.1); color: oklch(var(--brand)); border: 1px solid oklch(var(--brand) / 0.25);'
+                                                                            : 'background-color: oklch(var(--surface-hover)); color: oklch(var(--foreground)); border: 1px solid oklch(var(--border));'}"
                                                                     >
                                                                         {DATE_FILTER_PRESET_LABEL[preset] ?? preset}
                                                                     </button>
@@ -671,9 +698,9 @@
                                                             </div>
                                                         </div>
                                                     {/if}
-                                                    
-                                                    <div class="flex justify-end gap-2 mt-2 pt-2 border-t border-zinc-200 dark:border-zinc-800">
-                                                        <button 
+
+                                                    <div class="flex justify-end gap-2 pt-2" style="border-top: 1px solid oklch(var(--border));">
+                                                        <button
                                                             onclick={(e) => {
                                                                 e.stopPropagation();
                                                                 filters.date = '';
@@ -683,19 +710,15 @@
                                                                 dateFilterPreset = DateFilterPresets.NONE;
                                                                 openFilterDropdown = null;
                                                             }}
-                                                            class="px-3 py-1.5 text-sm rounded border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors text-zinc-700 dark:text-zinc-300"
+                                                            class="btn-secondary py-1.5 px-3 text-sm"
                                                         >
-                                                            Clear
+                                                            {t('common.clear')}
                                                         </button>
-                                                        <button 
-                                                            onclick={(e) => {
-                                                                e.stopPropagation();
-                                                                applyDateFilter();
-                                                                openFilterDropdown = null;
-                                                            }}
-                                                            class="px-3 py-1.5 text-sm rounded bg-indigo-500 hover:bg-indigo-600 text-white transition-colors"
+                                                        <button
+                                                            onclick={(e) => { e.stopPropagation(); applyDateFilter(); openFilterDropdown = null; }}
+                                                            class="btn-brand py-1.5 px-3 text-sm"
                                                         >
-                                                            Apply
+                                                            {t('common.apply')}
                                                         </button>
                                                     </div>
                                                 </div>
@@ -704,62 +727,79 @@
                                     {/if}
                                 </div>
                             </th>
-                            <th scope="col" class="px-4 py-2 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
+                            <th scope="col" class="px-4 py-2 text-left text-xs font-medium uppercase tracking-wider" style="color: oklch(var(--muted-foreground));">
                                 <div class="flex items-center gap-1 relative">
-                                    <span>Name</span>
-                                    <button 
+                                    <span>{t('common.name')}</span>
+                                    <button
                                         onclick={(e) => toggleFilterDropdown('name', e)}
-                                        class="filter-button p-0.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors {filters.name ? 'text-indigo-500' : 'text-zinc-400'}"
-                                        aria-label="Filter by name"
+                                        class="filter-button p-0.5 rounded transition-colors"
+                                        style="color: {filters.name ? 'oklch(var(--brand))' : 'oklch(var(--muted-foreground) / 0.6)'};"
+                                        aria-label={t('transactions.filterByName')}
                                     >
                                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
                                     </button>
-                                    
+
                                     {#if openFilterDropdown === 'name'}
-                                    <div class="filter-dropdown fixed mt-1 w-72 bg-white dark:bg-zinc-900 shadow-lg rounded-md border border-zinc-200 dark:border-zinc-700 z-50">                                                <div class="p-2">
-                                                <input 
-                                                    type="text" 
-                                                    bind:value={filters.name} 
-                                                    placeholder="Filter names..." 
-                                                    class="w-full px-2 py-1.5 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:text-zinc-100"
+                                        <div
+                                            transition:fly={{ y: -6, duration: 140 }}
+                                            class="filter-dropdown fixed w-64 rounded-lg z-50"
+                                            style="top: {dropdownAnchor.top}px; left: {dropdownAnchor.left}px; background-color: oklch(var(--popover)); border: 1px solid oklch(var(--border)); box-shadow: var(--shadow-lg);"
+                                        >
+                                            <div class="p-2">
+                                                <input
+                                                    type="text"
+                                                    bind:value={filters.name}
+                                                    placeholder={t('transactions.filterNamesPlaceholder')}
+                                                    class="input-base"
                                                 />
                                             </div>
                                         </div>
                                     {/if}
                                 </div>
                             </th>
-                            <th scope="col" class="px-4 py-2 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
+                            <th scope="col" class="px-4 py-2 text-left text-xs font-medium uppercase tracking-wider" style="color: oklch(var(--muted-foreground));">
                                 <div class="flex items-center gap-1 relative">
-                                    <span>Category</span>
-                                    <button 
+                                    <span>{t('transactions.category')}</span>
+                                    <button
                                         onclick={(e) => toggleFilterDropdown('category', e)}
-                                        class="filter-button p-0.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors {filters.category ? 'text-indigo-500' : 'text-zinc-400'}"
-                                        aria-label="Filter by category"
+                                        class="filter-button p-0.5 rounded transition-colors"
+                                        style="color: {filters.category ? 'oklch(var(--brand))' : 'oklch(var(--muted-foreground) / 0.6)'};"
+                                        aria-label={t('transactions.filterByCategory')}
                                     >
                                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
                                     </button>
-                                    
+
                                     {#if openFilterDropdown === 'category'}
-                                        <div class="filter-dropdown fixed mt-1 w-72 bg-white dark:bg-zinc-900 shadow-lg rounded-md border border-zinc-200 dark:border-zinc-700 z-50">
-                                            <div class="p-2 flex flex-col gap-1">
-                                                <button 
-                                                    onclick={(e) => {
-                                                        e.stopPropagation();
-                                                        filters.category = '';
-                                                    }}
-                                                    class="w-full px-2 py-1.5 text-left text-sm rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors {filters.category === '' ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300' : 'text-zinc-700 dark:text-zinc-300'}"
+                                        <div
+                                            transition:fly={{ y: -6, duration: 140 }}
+                                            class="filter-dropdown fixed w-52 rounded-lg z-50 max-h-64 overflow-y-auto"
+                                            style="top: {dropdownAnchor.top}px; left: {dropdownAnchor.left}px; background-color: oklch(var(--popover)); border: 1px solid oklch(var(--border)); box-shadow: var(--shadow-lg);"
+                                        >
+                                            <div class="p-1.5 flex flex-col gap-0.5">
+                                                <button
+                                                    onclick={(e) => { e.stopPropagation(); filters.category = ''; }}
+                                                    class="w-full px-2.5 py-1.5 text-left text-sm rounded-md transition-colors flex items-center gap-2"
+                                                    style="{filters.category === ''
+                                                        ? 'background-color: oklch(var(--brand) / 0.1); color: oklch(var(--brand));'
+                                                        : 'color: oklch(var(--foreground));'}"
                                                 >
-                                                    All categories
+                                                    <span class="size-2 rounded-full shrink-0 opacity-30" style="background-color: oklch(var(--muted-foreground));"></span>
+                                                    {t('transactions.allCategories')}
                                                 </button>
-                                                {#each Array.from(new Set($categories.map(c => c.name))) as category}
-                                                    <button 
-                                                        onclick={(e) => {
-                                                            e.stopPropagation();
-                                                            filters.category = category;
-                                                        }}
-                                                        class="w-full px-2 py-1.5 text-left text-sm rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors {filters.category === category ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300' : 'text-zinc-700 dark:text-zinc-300'}"
+                                                {#each $categories.filter(c => !c.parent_id) as cat}
+                                                    {@const color = cat.hex_color?.replace('0xff', '#') ?? '#888888'}
+                                                    <button
+                                                        onclick={(e) => { e.stopPropagation(); filters.category = cat.name; }}
+                                                        class="w-full px-2.5 py-1.5 text-left text-sm rounded-md transition-colors flex items-center gap-2"
+                                                        style="{filters.category === cat.name
+                                                            ? `background-color: ${color}22; color: ${color};`
+                                                            : 'color: oklch(var(--foreground));'}"
                                                     >
-                                                        {category}
+                                                        <span
+                                                            class="size-2 rounded-full shrink-0"
+                                                            style="background-color: {color};"
+                                                        ></span>
+                                                        {cat.name}
                                                     </button>
                                                 {/each}
                                             </div>
@@ -767,38 +807,43 @@
                                     {/if}
                                 </div>
                             </th>
-                            <th scope="col" class="px-4 py-2 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
+                            <th scope="col" class="px-4 py-2 text-left text-xs font-medium uppercase tracking-wider" style="color: oklch(var(--muted-foreground));">
                                 <div class="flex items-center gap-1 relative">
-                                    <span>Subcategory</span>
-                                    <button 
+                                    <span>{t('common.subcategory')}</span>
+                                    <button
                                         onclick={(e) => toggleFilterDropdown('subcategory', e)}
-                                        class="filter-button p-0.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors {filters.subcategory ? 'text-indigo-500' : 'text-zinc-400'}"
-                                        aria-label="Filter by subcategory"
+                                        class="filter-button p-0.5 rounded transition-colors"
+                                        style="color: {filters.subcategory ? 'oklch(var(--brand))' : 'oklch(var(--muted-foreground) / 0.6)'};"
+                                        aria-label={t('transactions.filterBySubcategory')}
                                     >
                                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
                                     </button>
-                                    
+
                                     {#if openFilterDropdown === 'subcategory'}
-                                        <div class="filter-dropdown fixed mt-1 w-72 bg-white dark:bg-zinc-900 shadow-lg rounded-md border border-zinc-200 dark:border-zinc-700 z-50">
-                                            <div class="p-2 flex flex-col gap-1">
-                                                <button 
-                                                    onclick={(e) => {
-                                                        e.stopPropagation();
-                                                        filters.subcategory = '';
-                                                    }}
-                                                    class="w-full px-2 py-1.5 text-left text-sm rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors {filters.subcategory === '' ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300' : 'text-zinc-700 dark:text-zinc-300'}"
+                                        <div
+                                            transition:fly={{ y: -6, duration: 140 }}
+                                            class="filter-dropdown fixed w-52 rounded-lg z-50 max-h-60 overflow-y-auto"
+                                            style="top: {dropdownAnchor.top}px; left: {dropdownAnchor.left}px; background-color: oklch(var(--popover)); border: 1px solid oklch(var(--border)); box-shadow: var(--shadow-lg);"
+                                        >
+                                            <div class="p-1.5 flex flex-col gap-0.5">
+                                                <button
+                                                    onclick={(e) => { e.stopPropagation(); filters.subcategory = ''; }}
+                                                    class="w-full px-2.5 py-1.5 text-left text-sm rounded-md transition-colors"
+                                                    style="{filters.subcategory === ''
+                                                        ? 'background-color: oklch(var(--brand) / 0.1); color: oklch(var(--brand));'
+                                                        : 'color: oklch(var(--foreground));'}"
                                                 >
-                                                    All subcategories
+                                                    {t('transactions.allSubcategories')}
                                                 </button>
-                                                {#each Array.from(new Set($categories.filter(c => c.name === filters.category).map(c => c.subcategory_name))) as subcategory}
-                                                    <button 
-                                                        onclick={(e) => {
-                                                            e.stopPropagation();
-                                                            filters.subcategory = subcategory;
-                                                        }}
-                                                        class="w-full px-2 py-1.5 text-left text-sm rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors {filters.subcategory === subcategory ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300' : 'text-zinc-700 dark:text-zinc-300'}"
+                                                {#each $categories.filter(c => c.parent_id && $categories.find(p => p.id === c.parent_id)?.name === filters.category) as subcat}
+                                                    <button
+                                                        onclick={(e) => { e.stopPropagation(); filters.subcategory = subcat.name; }}
+                                                        class="w-full px-2.5 py-1.5 text-left text-sm rounded-md transition-colors"
+                                                        style="{filters.subcategory === subcat.name
+                                                            ? 'background-color: oklch(var(--brand) / 0.1); color: oklch(var(--brand));'
+                                                            : 'color: oklch(var(--foreground));'}"
                                                     >
-                                                        {subcategory}
+                                                        {subcat.name}
                                                     </button>
                                                 {/each}
                                             </div>
@@ -807,37 +852,49 @@
                                 </div>
                             </th>
                             {#if !$activeAccount}
-                                <th scope="col" class="px-4 py-2 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
+                                <th scope="col" class="px-4 py-2 text-left text-xs font-medium uppercase tracking-wider" style="color: oklch(var(--muted-foreground));">
                                     <div class="flex items-center gap-1 relative">
-                                        <span>Account</span>
-                                        <button 
+                                        <span>{t('transactions.account')}</span>
+                                        <button
                                             onclick={(e) => toggleFilterDropdown('account', e)}
-                                            class="filter-button p-0.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors {filters.account ? 'text-indigo-500' : 'text-zinc-400'}"
-                                            aria-label="Filter by account"
+                                            class="filter-button p-0.5 rounded transition-colors"
+                                            style="color: {filters.account ? 'oklch(var(--brand))' : 'oklch(var(--muted-foreground) / 0.6)'};"
+                                            aria-label={t('transactions.filterByAccount')}
                                         >
                                             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
                                         </button>
-                                        
+
                                         {#if openFilterDropdown === 'account'}
-                                        <div class="filter-dropdown fixed mt-1 w-72 bg-white dark:bg-zinc-900 shadow-lg rounded-md border border-zinc-200 dark:border-zinc-700 z-50">                                                <div class="p-2 flex flex-col gap-1">
-                                                    <button 
-                                                        onclick={(e) => {
-                                                            e.stopPropagation();
-                                                            filters.account = '';
-                                                        }}
-                                                        class="w-full px-2 py-1.5 text-left text-sm rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors {filters.account === '' ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300' : 'text-zinc-700 dark:text-zinc-300'}"
+                                            <div
+                                                transition:fly={{ y: -6, duration: 140 }}
+                                                class="filter-dropdown fixed w-52 rounded-lg z-50 max-h-60 overflow-y-auto"
+                                                style="top: {dropdownAnchor.top}px; left: {dropdownAnchor.left}px; background-color: oklch(var(--popover)); border: 1px solid oklch(var(--border)); box-shadow: var(--shadow-lg);"
+                                            >
+                                                <div class="p-1.5 flex flex-col gap-0.5">
+                                                    <button
+                                                        onclick={(e) => { e.stopPropagation(); filters.account = ''; }}
+                                                        class="w-full px-2.5 py-1.5 text-left text-sm rounded-md transition-colors flex items-center gap-2"
+                                                        style="{filters.account === ''
+                                                            ? 'background-color: oklch(var(--brand) / 0.1); color: oklch(var(--brand));'
+                                                            : 'color: oklch(var(--foreground));'}"
                                                     >
-                                                        All accounts
+                                                        <span class="size-2 rounded-full shrink-0 opacity-30" style="background-color: oklch(var(--muted-foreground));"></span>
+                                                        {t('accounts.allAccounts')}
                                                     </button>
-                                                    {#each uniqueAccounts as account}
-                                                        <button 
-                                                            onclick={(e) => {
-                                                                e.stopPropagation();
-                                                                filters.account = account;
-                                                            }}
-                                                            class="w-full px-2 py-1.5 text-left text-sm rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors {filters.account === account ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300' : 'text-zinc-700 dark:text-zinc-300'}"
+                                                    {#each $accounts as account (account.id)}
+                                                        {@const color = account.hex_color?.replace('0xff', '#') ?? '#888888'}
+                                                        <button
+                                                            onclick={(e) => { e.stopPropagation(); filters.account = account.name; }}
+                                                            class="w-full px-2.5 py-1.5 text-left text-sm rounded-md transition-colors flex items-center gap-2"
+                                                            style="{filters.account === account.name
+                                                                ? `background-color: ${color}22; color: ${color};`
+                                                                : 'color: oklch(var(--foreground));'}"
                                                         >
-                                                            {account}
+                                                            <span
+                                                                class="size-2 rounded-full shrink-0"
+                                                                style="background-color: {color};"
+                                                            ></span>
+                                                            {account.name}
                                                         </button>
                                                     {/each}
                                                 </div>
@@ -846,93 +903,99 @@
                                     </div>
                                 </th>
                             {/if}
-                            <th scope="col" class="px-4 py-2 text-right text-xs font-medium text-zinc-500 uppercase tracking-wider">
+                            <th scope="col" class="px-4 py-2 text-right text-xs font-medium uppercase tracking-wider" style="color: oklch(var(--muted-foreground));">
                                 <div class="flex items-center justify-end gap-1 relative">
-                                    <span>Amount</span>
-                                    <button 
+                                    <span>{t('common.amount')}</span>
+                                    <button
                                         onclick={(e) => toggleFilterDropdown('amount', e)}
-                                        class="filter-button p-0.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors {filters.amount ? 'text-indigo-500' : 'text-zinc-400'}"
-                                        aria-label="Filter by amount"
+                                        class="filter-button p-0.5 rounded transition-colors"
+                                        style="color: {filters.amount ? 'oklch(var(--brand))' : 'oklch(var(--muted-foreground) / 0.6)'};"
+                                        aria-label={t('transactions.filterByAmount')}
                                     >
                                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
                                     </button>
-                                    
+
                                     {#if openFilterDropdown === 'amount'}
-                                        <div class="filter-dropdown fixed mt-1 w-72 bg-white dark:bg-zinc-900 shadow-lg rounded-md border border-zinc-200 dark:border-zinc-700 z-50">                                                <div class="p-2">
-                                                <div class="flex flex-col gap-2">
-                                                    <label for="filter-amount-type" class="text-xs text-zinc-500">Amount filter type</label>
+                                        <div
+                                            transition:fly={{ y: -6, duration: 140 }}
+                                            class="filter-dropdown fixed w-64 rounded-lg z-50"
+                                            style="top: {dropdownAnchor.top}px; left: {dropdownAnchor.left}px; background-color: oklch(var(--popover)); border: 1px solid oklch(var(--border)); box-shadow: var(--shadow-lg);"
+                                        >
+                                            <div class="p-3 flex flex-col gap-3">
+                                                <div class="flex flex-col gap-1.5">
+                                                    <label for="filter-amount-type" class="text-xs font-medium uppercase tracking-wider" style="color: oklch(var(--muted-foreground));">{t('transactions.amountFilterType')}</label>
                                                     <select
                                                         id="filter-amount-type"
                                                         bind:value={amountFilterType}
-                                                        class="px-2 py-1.5 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:text-zinc-100"
+                                                        class="input-base cursor-pointer"
                                                     >
-                                                        <option value="contains">Contains</option>
-                                                        <option value="exact">Exact</option>
-                                                        <option value="interval">Range</option>
-                                                        <option value="comparison">Comparison</option>
+                                                        <option value="contains">{t('transactions.contains')}</option>
+                                                        <option value="exact">{t('transactions.exact')}</option>
+                                                        <option value="interval">{t('transactions.range')}</option>
+                                                        <option value="comparison">{t('transactions.comparison')}</option>
                                                     </select>
                                                 </div>
-                                                
+
                                                 {#if amountFilterType === AmountFilterType.EXACT}
-                                                    <div class="flex flex-col gap-2">
-                                                        <label for="filter-exact-amount" class="text-xs text-zinc-500">Exact amount</label>
+                                                    <div class="flex flex-col gap-1.5">
+                                                        <label for="filter-exact-amount" class="text-xs font-medium uppercase tracking-wider" style="color: oklch(var(--muted-foreground));">{t('transactions.exactAmountLabel')}</label>
                                                         <input
                                                             id="filter-exact-amount"
                                                             type="number"
                                                             bind:value={exactAmount}
-                                                            placeholder="Enter exact amount"
+                                                            placeholder={t('transactions.enterExactAmount')}
                                                             step="0.01"
-                                                            class="w-full px-2 py-1.5 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:text-zinc-100"
+                                                            class="input-base"
                                                         />
                                                     </div>
                                                 {:else if amountFilterType === AmountFilterType.INTERVAL}
-                                                    <div class="flex flex-col gap-2">
-                                                        <span class="text-xs text-zinc-500">Amount range</span>
+                                                    <div class="flex flex-col gap-1.5">
+                                                        <span class="text-xs font-medium uppercase tracking-wider" style="color: oklch(var(--muted-foreground));">{t('transactions.amountRangeLabel')}</span>
                                                         <div class="flex gap-2 items-center">
-                                                            <input 
-                                                                type="number" 
-                                                                bind:value={amountRange.min} 
+                                                            <input
+                                                                type="number"
+                                                                bind:value={amountRange.min}
                                                                 placeholder="Min"
                                                                 step="0.01"
-                                                                class="w-full px-2 py-1.5 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:text-zinc-100"
+                                                                class="input-base"
                                                             />
-                                                            <span class="text-zinc-500">to</span>
-                                                            <input 
-                                                                type="number" 
-                                                                bind:value={amountRange.max} 
+                                                            <span class="text-xs shrink-0" style="color: oklch(var(--muted-foreground));">{t('common.to')}</span>
+                                                            <input
+                                                                type="number"
+                                                                bind:value={amountRange.max}
                                                                 placeholder="Max"
                                                                 step="0.01"
-                                                                class="w-full px-2 py-1.5 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:text-zinc-100"
+                                                                class="input-base"
                                                             />
                                                         </div>
                                                     </div>
                                                 {:else if amountFilterType === AmountFilterType.COMPARISON}
-                                                    <div class="flex flex-col gap-2">
-                                                        <span class="text-xs text-zinc-500" id="compare-amount-label">Compare amount</span>
+                                                    <div class="flex flex-col gap-1.5">
+                                                        <span class="text-xs font-medium uppercase tracking-wider" id="compare-amount-label" style="color: oklch(var(--muted-foreground));">{t('transactions.compareAmount')}</span>
                                                         <div class="flex gap-2 items-center" role="group" aria-labelledby="compare-amount-label">
                                                             <select
                                                                 bind:value={amountComparison.operator}
-                                                                aria-label="Comparison operator"
-                                                                class="px-2 py-1.5 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:text-zinc-100"
+                                                                aria-label={t('transactions.compareAmount')}
+                                                                class="input-base cursor-pointer shrink-0"
                                                             >
-                                                                <option value="gt">Greater than</option>
-                                                                <option value="lt">Less than</option>
-                                                                <option value="eq">Equal to</option>
+                                                                <option value="gt">{t('transactions.greaterThan')}</option>
+                                                                <option value="lt">{t('transactions.lessThan')}</option>
+                                                                <option value="eq">{t('transactions.equalTo')}</option>
                                                             </select>
                                                             <input
                                                                 type="number"
                                                                 bind:value={amountComparison.value}
-                                                                placeholder="Value"
+                                                                placeholder={t('transactions.value')}
                                                                 step="0.01"
-                                                                aria-label="Comparison value"
-                                                                class="w-full px-2 py-1.5 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:text-zinc-100"
+                                                                aria-label={t('common.comparisonValue')}
+                                                                class="input-base"
                                                             />
                                                         </div>
                                                     </div>
                                                 {/if}
-                                                
-                                                <div class="flex justify-end gap-2 mt-2 pt-2 border-t border-zinc-200 dark:border-zinc-800">
-                                                    <button 
+
+                                                <div class="flex justify-end gap-2 pt-2" style="border-top: 1px solid oklch(var(--border));">
+                                                    <button
                                                         onclick={(e) => {
                                                             e.stopPropagation();
                                                             filters.amount = '';
@@ -945,19 +1008,15 @@
                                                             };
                                                             openFilterDropdown = null;
                                                         }}
-                                                        class="px-3 py-1.5 text-sm rounded border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors text-zinc-700 dark:text-zinc-300"
+                                                        class="btn-secondary py-1.5 px-3 text-sm"
                                                     >
-                                                        Clear
+                                                        {t('common.clear')}
                                                     </button>
-                                                    <button 
-                                                        onclick={(e) => {
-                                                            e.stopPropagation();
-                                                            applyAmountFilter();
-                                                            openFilterDropdown = null;
-                                                        }}
-                                                        class="px-3 py-1.5 text-sm rounded bg-indigo-500 hover:bg-indigo-600 text-white transition-colors"
+                                                    <button
+                                                        onclick={(e) => { e.stopPropagation(); applyAmountFilter(); openFilterDropdown = null; }}
+                                                        class="btn-brand py-1.5 px-3 text-sm"
                                                     >
-                                                        Apply
+                                                        {t('common.apply')}
                                                     </button>
                                                 </div>
                                             </div>
@@ -965,76 +1024,101 @@
                                     {/if}
                                 </div>
                             </th>
-                            <th scope="col" class="px-4 py-2 text-center text-xs font-medium text-zinc-500 uppercase tracking-wider">
+                            <th scope="col" class="px-4 py-2 text-center text-xs font-medium uppercase tracking-wider" style="color: oklch(var(--muted-foreground));">
                                 <div class="flex items-center justify-center gap-1 relative">
-                                    <span>Type</span>
-                                    <button 
+                                    <span>{t('common.type')}</span>
+                                    <button
                                         onclick={(e) => toggleFilterDropdown('type', e)}
-                                        class="filter-button p-0.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors {filters.type ? 'text-indigo-500' : 'text-zinc-400'}"
-                                        aria-label="Filter by type"
+                                        class="filter-button p-0.5 rounded transition-colors"
+                                        style="color: {filters.type !== TransactionDirectionFilter.ALL ? 'oklch(var(--brand))' : 'oklch(var(--muted-foreground) / 0.6)'};"
+                                        aria-label={t('transactions.filterByType')}
                                     >
                                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
                                     </button>
-                                    
+
                                     {#if openFilterDropdown === 'type'}
-                                    <div class="filter-dropdown fixed mt-1 w-72 bg-white dark:bg-zinc-900 shadow-lg rounded-md border border-zinc-200 dark:border-zinc-700 z-50">                                                <div class="p-2 flex flex-col gap-1">
-                                                <button 
-                                                    onclick={(e) => {
-                                                        e.stopPropagation();
-                                                        filters.type = TransactionDirectionFilter.ALL;
-                                                    }}
-                                                    class="w-full px-2 py-1.5 text-left text-sm rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors {filters.type === TransactionDirectionFilter.ALL ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300' : 'text-zinc-700 dark:text-zinc-300'}"
-                                                >
-                                                    All types
-                                                </button>
-                                                <button 
-                                                    onclick={(e) => {
-                                                        e.stopPropagation();
-                                                        filters.type = TransactionDirectionFilter.INCOME;
-                                                    }}
-                                                    class="w-full px-2 py-1.5 text-left text-sm rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors {filters.type === TransactionDirectionFilter.INCOME ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300' : 'text-zinc-700 dark:text-zinc-300'}"
-                                                >
-                                                    <div class="flex items-center gap-2">
-                                                        <Triangle class="size-3 text-transparent fill-green-500" />
-                                                        <span>Income</span>
-                                                    </div>
-                                                </button>
-                                                <button 
-                                                    onclick={(e) => {
-                                                        e.stopPropagation();
-                                                        filters.type = TransactionDirectionFilter.EXPENSE;
-                                                    }}
-                                                    class="w-full px-2 py-1.5 text-left text-sm rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors {filters.type === TransactionDirectionFilter.EXPENSE ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300' : 'text-zinc-700 dark:text-zinc-300'}"
-                                                >
-                                                    <div class="flex items-center gap-2">
-                                                        <Triangle class="size-3 rotate-180 text-transparent fill-red-500" />
-                                                        <span>Expense</span>
-                                                    </div>
-                                                </button>
+                                        <div
+                                            transition:fly={{ y: -6, duration: 140 }}
+                                            class="filter-dropdown fixed w-44 rounded-lg z-50"
+                                            style="top: {dropdownAnchor.top}px; left: {dropdownAnchor.left}px; background-color: oklch(var(--popover)); border: 1px solid oklch(var(--border)); box-shadow: var(--shadow-lg);"
+                                        >
+                                            <div class="p-1.5 flex flex-col gap-0.5">
+                                                {#each [
+                                                    { value: TransactionDirectionFilter.ALL, label: t('transactions.allTypes'), icon: null },
+                                                    { value: TransactionDirectionFilter.INCOME, label: t('common.income'), icon: 'up' },
+                                                    { value: TransactionDirectionFilter.EXPENSE, label: t('common.expense'), icon: 'down' },
+                                                ] as opt}
+                                                    <button
+                                                        onclick={(e) => { e.stopPropagation(); filters.type = opt.value; }}
+                                                        class="w-full px-2.5 py-1.5 text-left text-sm rounded-md transition-colors flex items-center gap-2"
+                                                        style="{filters.type === opt.value
+                                                            ? 'background-color: oklch(var(--brand) / 0.1); color: oklch(var(--brand));'
+                                                            : 'color: oklch(var(--foreground));'}"
+                                                    >
+                                                        {#if opt.icon === 'up'}
+                                                            <Triangle class="size-3 text-transparent fill-success shrink-0" />
+                                                        {:else if opt.icon === 'down'}
+                                                            <Triangle class="size-3 rotate-180 text-transparent fill-danger shrink-0" />
+                                                        {:else}
+                                                            <span class="size-3 shrink-0"></span>
+                                                        {/if}
+                                                        {opt.label}
+                                                    </button>
+                                                {/each}
                                             </div>
                                         </div>
                                     {/if}
                                 </div>
                             </th>
-                            <th scope="col" class="px-4 py-2 text-right text-xs font-medium text-zinc-500 uppercase tracking-wider">Actions</th>
+                            <th scope="col" class="px-4 py-2 text-right text-xs font-medium uppercase tracking-wider" style="color: oklch(var(--muted-foreground));">{t('common.actions')}</th>
                         </tr>
                     </thead>
                     <tbody>
                         {#each paginatedTransactions as transaction, index}
                             {@const accountCurrency = $accounts.find(a => a.id === transaction.account_id)?.currency || Currency.EUR}
-                            <tr 
+                            {@const tableCat = $categories.find(c => c.id === transaction.category_id)}
+                            {@const tableParentCat = tableCat?.parent_id ? $categories.find(c => c.id === tableCat.parent_id) : null}
+                            {@const displayCat = tableParentCat ?? tableCat}
+                            {@const displaySubcat = tableCat?.parent_id ? tableCat : null}
+                            <tr
                                 in:fly={{ y: 100, duration: 500, delay: index * 30 }}
-                                class="border-b border-zinc-100 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors"
+                                class="transition-colors"
+                                style="border-bottom: 1px solid oklch(var(--border) / 0.6);"
+                                onmouseenter={(e) => (e.currentTarget as HTMLElement).style.backgroundColor = 'oklch(var(--surface-hover))'}
+                                onmouseleave={(e) => (e.currentTarget as HTMLElement).style.backgroundColor = ''}
                             >
-                                <td class="px-4 py-3 text-sm text-zinc-500">{new Date(transaction.date).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}</td>
+                                <td class="px-4 py-3 text-sm" style="color: oklch(var(--muted-foreground));">{new Date(transaction.date).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}</td>
                                 <td class="px-4 py-3">
-                                    <div class="flex items-center">
-                                        <div class="size-2 rounded-full mr-2" style="background-color: {$categories.find(c => c.id === transaction.category_id)?.hex_color.replaceAll('0xff', '#')};"></div>
-                                        <span class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{transaction.title}</span>
-                                    </div>
+                                    <span class="text-sm font-medium" style="color: oklch(var(--foreground));">{transaction.title}</span>
                                 </td>
-                                <td class="px-4 py-3 text-sm text-zinc-700 dark:text-zinc-300">{$categories.find(c => c.id === transaction.category_id)?.name}</td>
-                                <td class="px-4 py-3 text-sm text-zinc-500">{$categories.find(c => c.id === transaction.category_id)?.subcategory_name || '-'}</td>
+                                <td class="px-4 py-3 text-sm">
+                                    {#if displayCat}
+                                        <div class="flex items-center gap-2">
+                                            {#if displayCat.icon}
+                                                <SolarIcon name={displayCat.icon} size={13} class="shrink-0" style="color: {normalizeColor(displayCat.hex_color)};" />
+                                            {:else}
+                                                <div class="size-2 rounded-full shrink-0" style="background-color: {normalizeColor(displayCat.hex_color)};"></div>
+                                            {/if}
+                                            <span style="color: oklch(var(--foreground));">{displayCat.name}</span>
+                                        </div>
+                                    {:else}
+                                        <span style="color: oklch(var(--muted-foreground));">-</span>
+                                    {/if}
+                                </td>
+                                <td class="px-4 py-3 text-sm">
+                                    {#if displaySubcat}
+                                        <div class="flex items-center gap-2">
+                                            {#if displaySubcat.icon}
+                                                <SolarIcon name={displaySubcat.icon} size={13} class="shrink-0" style="color: {normalizeColor(displaySubcat.hex_color)};" />
+                                            {:else}
+                                                <div class="size-2 rounded-full shrink-0" style="background-color: {normalizeColor(displaySubcat.hex_color)};"></div>
+                                            {/if}
+                                            <span style="color: oklch(var(--muted-foreground));">{displaySubcat.name}</span>
+                                        </div>
+                                    {:else}
+                                        <span style="color: oklch(var(--muted-foreground));">-</span>
+                                    {/if}
+                                </td>
                                 {#if !$activeAccount}
                                     <td class="px-4 py-3 text-sm font-medium" style="color: {getAccountColor(transaction.account_id) ?? 'oklch(var(--muted-foreground))'};">{getAccountName(transaction.account_id)}</td>
                                 {/if}
@@ -1044,10 +1128,10 @@
                                 <td class="px-4 py-3 text-center">
                                     {#if transaction.income}
                                         <Triangle class="size-3 mx-auto text-transparent fill-green-500" aria-hidden="true" />
-                                        <span class="sr-only">Income</span>
+                                        <span class="sr-only">{t('common.income')}</span>
                                     {:else}
                                         <Triangle class="size-3 mx-auto rotate-180 text-transparent fill-red-500" aria-hidden="true" />
-                                        <span class="sr-only">Expense</span>
+                                        <span class="sr-only">{t('common.expense')}</span>
                                     {/if}
                                 </td>
                                 <td class="px-4 py-3 text-right">
@@ -1055,21 +1139,21 @@
                                         <button
                                             onclick={() => copyTarget.set(transaction)}
                                             class="btn-icon size-8 p-0"
-                                            aria-label="Copy {transaction.title}"
+                                            aria-label="{t('common.copy')} {transaction.title}"
                                         >
                                             <Copy class="size-4" aria-hidden="true" />
                                         </button>
                                         <button
                                             onclick={() => openEditModal(transaction)}
                                             class="btn-icon size-8 p-0"
-                                            aria-label="Edit {transaction.title}"
+                                            aria-label="{t('common.edit')} {transaction.title}"
                                         >
                                             <SquarePen class="size-4" aria-hidden="true" />
                                         </button>
                                         <button
                                             onclick={() => toggleDeleteConfirmationModal(transaction)}
                                             class="btn-icon size-8 p-0 hover:text-[oklch(var(--danger))]"
-                                            aria-label="Delete {transaction.title}"
+                                            aria-label="{t('common.delete')} {transaction.title}"
                                         >
                                             <Trash2 class="size-4" aria-hidden="true" />
                                         </button>
@@ -1081,13 +1165,14 @@
                 </table>
                 
                 {#if filteredFlattenedTransactions.length === 0 && flattenedTransactions.length > 0}
-                    <div class="py-8 text-center text-zinc-500">
-                        <p>No transactions match your filters</p>
+                    <div class="py-8 text-center">
+                        <p class="text-sm" style="color: oklch(var(--muted-foreground));">{t('transactions.noTransactionsMatchFilters')}</p>
                         <button
                             onclick={(e) => clearAllFilters(e)}
-                            class="mt-2 text-indigo-500 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors text-sm font-medium"
+                            class="mt-2 text-sm font-medium transition-opacity opacity-80 hover:opacity-100"
+                            style="color: oklch(var(--brand));"
                         >
-                            Clear all filters
+                            {t('transactions.clearAllFilters')}
                         </button>
                     </div>
                 {/if}
@@ -1099,22 +1184,22 @@
         <div class="border-t flex flex-wrap items-center gap-x-5 gap-y-1 px-5 py-2.5" style="border-color: oklch(var(--border)); background-color: oklch(var(--surface-hover) / 0.6);">
             <span class="text-xs" style="color: oklch(var(--muted-foreground));">
                 <span class="font-semibold" style="color: oklch(var(--foreground));">{searchSummary.count}</span>
-                {searchSummary.count !== 1 ? 'results' : 'result'}
+                {searchSummary.count !== 1 ? t('common.results') : t('common.result')}
             </span>
             {#if searchSummary.expenses > 0}
                 <span class="text-xs" style="color: oklch(var(--muted-foreground));">
-                    Spent: <span class="font-semibold" style="color: oklch(var(--danger));">-{@html formatAmount(searchSummary.expenses, searchSummary.symbol)}</span>
+                    {t('transactions.spent')}: <span class="font-semibold" style="color: oklch(var(--danger));">-{@html formatAmount(searchSummary.expenses, searchSummary.symbol)}</span>
                 </span>
             {/if}
             {#if searchSummary.income > 0}
                 <span class="text-xs" style="color: oklch(var(--muted-foreground));">
-                    Received: <span class="font-semibold" style="color: oklch(var(--success));">+{@html formatAmount(searchSummary.income, searchSummary.symbol)}</span>
+                    {t('transactions.received')}: <span class="font-semibold" style="color: oklch(var(--success));">+{@html formatAmount(searchSummary.income, searchSummary.symbol)}</span>
                 </span>
             {/if}
             {#if searchSummary.expenses > 0 && searchSummary.income > 0}
                 {@const net = searchSummary.income - searchSummary.expenses}
                 <span class="text-xs" style="color: oklch(var(--muted-foreground));">
-                    Net: <span class="font-semibold" style="color: {net >= 0 ? 'oklch(var(--success))' : 'oklch(var(--danger))'}">{net >= 0 ? '+' : '-'}{@html formatAmount(Math.abs(net), searchSummary.symbol)}</span>
+                    {t('transactions.net')}: <span class="font-semibold" style="color: {net >= 0 ? 'oklch(var(--success))' : 'oklch(var(--danger))'}">{net >= 0 ? '+' : '-'}{@html formatAmount(Math.abs(net), searchSummary.symbol)}</span>
                 </span>
             {/if}
         </div>
@@ -1142,7 +1227,7 @@
         onkeydown={(e) => { if (e.key === 'Escape') isFilterSheetOpen = false; }}
         role="dialog"
         aria-modal="true"
-        aria-label="Filter transactions"
+        aria-label={t('transactions.filterTransactions')}
         tabindex="-1"
     >
         <div
@@ -1150,19 +1235,19 @@
             style="border-radius: var(--radius-lg) var(--radius-lg) 0 0; padding-bottom: env(safe-area-inset-bottom);"
         >
             <div class="card-header">
-                <p class="section-title">Filters</p>
-                <button onclick={() => isFilterSheetOpen = false} class="btn-icon" aria-label="Close filters">
+                <p class="section-title">{t('transactions.filters')}</p>
+                <button onclick={() => isFilterSheetOpen = false} class="btn-icon" aria-label={t('transactions.closeFilters')}>
                     <X class="size-4" aria-hidden="true" />
                 </button>
             </div>
             <div class="card-body flex flex-col gap-5">
                 <div class="form-group">
-                    <span class="label-base" id="mobile-filter-type-label">Type</span>
+                    <span class="label-base" id="mobile-filter-type-label">{t('common.type')}</span>
                     <div class="flex gap-2" role="group" aria-labelledby="mobile-filter-type-label">
                         {#each [
-                            { value: TransactionDirectionFilter.ALL, label: 'All' },
-                            { value: TransactionDirectionFilter.INCOME, label: 'Income' },
-                            { value: TransactionDirectionFilter.EXPENSE, label: 'Expense' }
+                            { value: TransactionDirectionFilter.ALL, label: t('common.all') },
+                            { value: TransactionDirectionFilter.INCOME, label: t('common.income') },
+                            { value: TransactionDirectionFilter.EXPENSE, label: t('common.expense') }
                         ] as opt}
                             <button
                                 onclick={() => filters.type = opt.value}
@@ -1176,14 +1261,14 @@
                 </div>
 
                 <div class="form-group">
-                    <span class="label-base" id="mobile-filter-date-label">Date period</span>
+                    <span class="label-base" id="mobile-filter-date-label">{t('transactions.datePeriod')}</span>
                     <div class="grid grid-cols-2 gap-2" role="group" aria-labelledby="mobile-filter-date-label">
                         <button
                             onclick={() => { dateFilterPreset = DateFilterPresets.NONE; filters.date = ''; }}
                             class="py-2 text-sm rounded-lg transition-colors duration-[--duration-fast]"
                             style="background-color: {filters.date === '' ? 'oklch(var(--brand) / 0.1)' : 'oklch(var(--surface-hover))'}; color: {filters.date === '' ? 'oklch(var(--brand))' : 'oklch(var(--foreground))'}; border: 1px solid {filters.date === '' ? 'oklch(var(--brand) / 0.3)' : 'oklch(var(--border))'};"
                         >
-                            All time
+                            {t('transactions.allTime')}
                         </button>
                         {#each TRANSACTION_DATE_PRESET_OPTIONS as preset}
                             <button
@@ -1198,9 +1283,9 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="mobile-filter-category" class="label-base">Category</label>
+                    <label for="mobile-filter-category" class="label-base">{t('transactions.category')}</label>
                     <select id="mobile-filter-category" bind:value={filters.category} class="input-base cursor-pointer">
-                        <option value="">All categories</option>
+                        <option value="">{t('transactions.allCategories')}</option>
                         {#each $categories as cat (cat.id)}
                             <option value={cat.name}>{cat.name}</option>
                         {/each}
@@ -1212,13 +1297,13 @@
                         onclick={(e) => { clearAllFilters(e); isFilterSheetOpen = false; }}
                         class="btn-secondary flex-1 justify-center"
                     >
-                        Clear all
+                        {t('common.clearAll')}
                     </button>
                     <button
                         onclick={() => isFilterSheetOpen = false}
                         class="btn-brand flex-1 justify-center"
                     >
-                        Apply
+                        {t('common.apply')}
                     </button>
                 </div>
             </div>
@@ -1227,27 +1312,27 @@
 {/if}
 
 <!-- Edit modal -->
-<Modal isOpen={isEditModalOpen} onClose={() => isEditModalOpen = false} title="Edit transaction">
+<Modal isOpen={isEditModalOpen} onClose={() => isEditModalOpen = false} title={t('transactions.editTransaction')}>
     <div class="card w-full max-w-lg" style="box-shadow: var(--shadow-lg);">
         <div class="card-header">
             <div class="flex items-center gap-2">
                 <SquarePen class="size-5" style="color: oklch(var(--foreground));" aria-hidden="true" />
-                <p class="section-title">Edit Transaction</p>
+                <p class="section-title">{t('transactions.editTransaction')}</p>
             </div>
-            <button onclick={() => isEditModalOpen = false} class="btn-icon" aria-label="Close modal">
+            <button onclick={() => isEditModalOpen = false} class="btn-icon" aria-label={t('common.closeModal')}>
                 <X class="size-4" aria-hidden="true" />
             </button>
         </div>
 
         <form class="card-body flex flex-col gap-5" onsubmit={handleEditSubmit}>
             <div class="form-group">
-                <label for="big-edit-title" class="label-base">Title</label>
+                <label for="big-edit-title" class="label-base">{t('common.title')}</label>
                 <input type="text" id="big-edit-title" bind:value={editedTransaction.title} required class="input-base" />
             </div>
 
             <div class="flex gap-4">
                 <div class="form-group">
-                    <span id="big-edit-type-label" class="label-base">Type</span>
+                    <span id="big-edit-type-label" class="label-base">{t('common.type')}</span>
                     <div class="flex gap-1 p-1 rounded-lg" role="group" aria-labelledby="big-edit-type-label" style="background-color: oklch(var(--surface-hover));">
                         <button
                             type="button"
@@ -1255,7 +1340,7 @@
                             class="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors"
                             style="{!editedTransaction.income ? 'background-color: oklch(var(--card)); box-shadow: var(--shadow-card);' : ''}"
                         >
-                            Expense <Triangle class="size-3 rotate-180 text-transparent fill-danger" aria-hidden="true" />
+                            {t('common.expense')} <Triangle class="size-3 rotate-180 text-transparent fill-danger" aria-hidden="true" />
                         </button>
                         <button
                             type="button"
@@ -1263,13 +1348,13 @@
                             class="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors"
                             style="{editedTransaction.income ? 'background-color: oklch(var(--card)); box-shadow: var(--shadow-card);' : ''}"
                         >
-                            Income <Triangle class="size-3 text-transparent fill-success" aria-hidden="true" />
+                            {t('common.income')} <Triangle class="size-3 text-transparent fill-success" aria-hidden="true" />
                         </button>
                     </div>
                 </div>
 
                 <div class="form-group flex-1">
-                    <label for="big-edit-amount" class="label-base">Amount</label>
+                    <label for="big-edit-amount" class="label-base">{t('common.amount')}</label>
                     <div class="flex items-center gap-2">
                         <input
                             type="text"
@@ -1288,7 +1373,7 @@
             </div>
 
             <div class="form-group">
-                <label for="big-edit-date" class="label-base">Date</label>
+                <label for="big-edit-date" class="label-base">{t('common.date')}</label>
                 <input
                     type="date"
                     id="big-edit-date"
@@ -1300,78 +1385,54 @@
             </div>
 
             <div class="form-group">
-                <label for="big-edit-account" class="label-base flex items-center gap-1.5">
-                    <ArrowRightLeft class="size-3.5" aria-hidden="true" /> Account
+                <label class="label-base flex items-center gap-1.5">
+                    <ArrowRightLeft class="size-3.5" aria-hidden="true" /> {t('transactions.account')}
                 </label>
-                <select
-                    id="big-edit-account"
-                    bind:value={editedTransaction.account_id}
+                <AccountSelect
+                    bind:selectedAccountId={editedTransaction.account_id}
                     onchange={() => showAccountChangeWarning = originalAccountId !== editedTransaction.account_id}
-                    class="input-base cursor-pointer"
-                >
-                    {#each $accounts as account}
-                        <option value={account.id}>{account.name} ({currencySymbolsMap[account.currency as Currency]})</option>
-                    {/each}
-                </select>
+                />
                 {#if showAccountChangeWarning}
-                    <div class="warning-box mt-1">Moving this transaction will update the balance of both accounts.</div>
+                    <div class="warning-box mt-1">{t('transactions.movingWarning')}</div>
                 {/if}
             </div>
 
-            <div class="flex gap-4">
-                <div class="form-group flex-1">
-                    <label for="big-edit-category" class="label-base">Category</label>
-                    <select id="big-edit-category" bind:value={editCategoryName} class="input-base cursor-pointer">
-                        {#each $categories as cat}
-                            <option value={cat.name}>{cat.name ?? ''}</option>
-                        {/each}
-                    </select>
-                </div>
-
-                {#if editCategoryName}
-                    <div class="form-group flex-1">
-                        <label for="big-edit-subcategory" class="label-base">Subcategory</label>
-                        <select id="big-edit-subcategory" bind:value={editSubcategoryName} class="input-base cursor-pointer">
-                            {#each $categories.filter(c => c.name === editCategoryName && c.subcategory_name) as cat}
-                                <option value={cat.subcategory_name}>{cat.subcategory_name ?? ''}</option>
-                            {/each}
-                        </select>
-                    </div>
-                {/if}
-            </div>
+            <CategorySelect bind:selectedCategory bind:selectedSubcategory />
 
             <div class="flex justify-end gap-2 pt-1">
-                <button type="button" onclick={() => isEditModalOpen = false} class="btn-ghost">Cancel</button>
-                <button type="submit" class="btn-brand">Save Changes</button>
+                <button type="button" onclick={() => isEditModalOpen = false} class="btn-ghost">{t('common.cancel')}</button>
+                <button type="submit" class="btn-brand">{t('common.saveChanges')}</button>
             </div>
         </form>
     </div>
 </Modal>
 
-<Modal isOpen={isDeleteConfirmationModalOpen} onClose={toggleDeleteConfirmationModal} title="Delete transaction">
-	<div class="flex flex-col p-6">
-		<div class="flex flex-col gap-4">
-			<p class="text-lg font-medium">Delete Transaction</p>
-			<p class="text-zinc-500">Are you sure you want to delete this transaction? This action cannot be undone.</p>
+<Modal isOpen={isDeleteConfirmationModalOpen} onClose={toggleDeleteConfirmationModal} title={t('transactions.deleteTransaction')}>
+	<div class="card w-full max-w-lg" style="box-shadow: var(--shadow-lg);">
+		<div class="card-header">
+			<p class="section-title">{t('transactions.deleteTransaction')}</p>
 		</div>
-
-		<div class="flex flex-row justify-end gap-2">
-			<button
-				onclick={() => toggleDeleteConfirmationModal()}
-				class="px-4 py-2 rounded-md text-sm font-medium text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-900 hover:text-zinc-900 transition-colors duration-200"
-			>
-				Cancel
-			</button>
-			<button
-				onclick={() => {
-					if (deleteConfirmationModalTransaction) {
-						void deleteTransaction(deleteConfirmationModalTransaction);
-					}
-				}}
-				class="px-4 py-2 rounded-md text-sm font-medium bg-red-500 text-white hover:bg-red-600 transition-colors duration-200"
-			>
-				Delete
-			</button>
+		<div class="card-body flex flex-col gap-5">
+			<p class="text-sm" style="color: oklch(var(--muted-foreground));">{t('transactions.deleteConfirm')} {t('common.cannotBeUndone')}</p>
+			<div class="flex flex-row justify-end gap-2">
+				<button
+					onclick={() => toggleDeleteConfirmationModal()}
+					class="btn-ghost"
+				>
+					{t('common.cancel')}
+				</button>
+				<button
+					onclick={() => {
+						if (deleteConfirmationModalTransaction) {
+							void deleteTransaction(deleteConfirmationModalTransaction);
+							toggleDeleteConfirmationModal();
+						}
+					}}
+					class="btn-danger"
+				>
+					{t('common.delete')}
+				</button>
+			</div>
 		</div>
 	</div>
 </Modal>

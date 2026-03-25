@@ -12,7 +12,7 @@ const createNotificationPopupStore = (): NotificationPopupStore => {
         message: string,
         type: NotificationType = 'info',
         duration: number = 3000,
-        position: NotificationPosition = 'top-right'
+        position: NotificationPosition = 'bottom-right'
     ): void => {
         const id = Math.random().toString(36).slice(2);
 

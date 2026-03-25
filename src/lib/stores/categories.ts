@@ -2,7 +2,7 @@ import { activeAccount } from '$lib/stores/accounts';
 import { browser } from '$app/environment';
 import { supabase } from '$lib/supabase';
 import { writable } from 'svelte/store';
-import type { Category, CategoriesStore } from '$lib/types';
+import type { Category, CategoryWithChildren, CategoriesStore } from '$lib/types';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
 function createCategoriesStore(): CategoriesStore {
@@ -122,3 +122,14 @@ function createCategoriesStore(): CategoriesStore {
 
 export const categories = createCategoriesStore();
 export const activeCategory = writable<Category | null>(null);
+
+/** Build a tree from a flat category list.
+ *  Top-level categories have parent_id null/undefined.
+ *  Each parent is returned with a `children` array of its subcategories. */
+export function buildCategoryTree(flat: Category[]): CategoryWithChildren[] {
+    const parents = flat.filter(c => !c.parent_id);
+    return parents.map(parent => ({
+        ...parent,
+        children: flat.filter(c => c.parent_id === parent.id)
+    }));
+}

@@ -15,6 +15,8 @@
     import { Currency } from '$lib/types';
     import type { Budget as BudgetType, Transaction } from '$lib/types';
 
+    import { t } from '$lib/i18n';
+
     let { budget }: { budget: BudgetType } = $props();
 
     let updatedBudget: BudgetType = $state(untrack(() => ({ ...budget, hex_color: budget.hex_color || '#10b981' })));
@@ -75,7 +77,7 @@
                 onclick={editBudget}
                 onkeydown={(e) => e.key === 'Enter' && editBudget(e)}
                 class="btn-icon size-6 p-0"
-                aria-label="Edit {updatedBudget.name} budget"
+                aria-label="{t('common.edit')} {updatedBudget.name} {t('nav.budgets')}"
             >
                 <EllipsisVertical class="size-4" aria-hidden="true" />
             </button>
@@ -83,7 +85,7 @@
 
         <p class="text-sm">
             <span class="{isOver ? 'amount-expense' : ''}" style="{!isOver ? 'color: oklch(var(--foreground));' : ''}">{remaining} {symbol}</span>
-            <span style="color: oklch(var(--muted-foreground));">{isOver ? 'over' : 'left of'} {updatedBudget.amount.toFixed(2)} {symbol}</span>
+            <span style="color: oklch(var(--muted-foreground));">{isOver ? t('budgets.over') : t('budgets.leftOf')} {updatedBudget.amount.toFixed(2)} {symbol}</span>
         </p>
     </div>
 
@@ -95,27 +97,27 @@
 </div>
 
 <!-- Edit modal -->
-<Modal isOpen={isModalOpen} onClose={closeModal} title="Edit budget">
+<Modal isOpen={isModalOpen} onClose={closeModal} title={t('budgets.editBudget')}>
     <div class="card w-full max-w-lg" style="box-shadow: var(--shadow-lg);">
         <div class="card-header">
             <div class="flex items-center gap-2">
                 <SquarePen class="size-5" style="color: oklch(var(--foreground));" aria-hidden="true" />
-                <p class="section-title">Edit Budget</p>
+                <p class="section-title">{t('budgets.editBudget')}</p>
             </div>
-            <button onclick={closeModal} class="btn-icon" aria-label="Close modal">
+            <button onclick={closeModal} class="btn-icon" aria-label={t('common.closeModal')}>
                 <X class="size-4" aria-hidden="true" />
             </button>
         </div>
 
         <div class="card-body flex flex-col gap-5">
             <div class="form-group">
-                <label for="budget-name" class="label-base">Name</label>
-                <input type="text" id="budget-name" bind:value={updatedBudget.name} class="input-base" placeholder="Budget name" />
+                <label for="budget-name" class="label-base">{t('common.name')}</label>
+                <input type="text" id="budget-name" bind:value={updatedBudget.name} class="input-base" placeholder={t('budgets.budgetNamePlaceholder')} />
             </div>
 
             <div class="flex gap-3">
                 <div class="form-group flex-1">
-                    <label for="budget-start" class="label-base">Start Date</label>
+                    <label for="budget-start" class="label-base">{t('common.startDate')}</label>
                     <input
                         type="date"
                         id="budget-start"
@@ -125,7 +127,7 @@
                     />
                 </div>
                 <div class="form-group flex-1">
-                    <label for="budget-end" class="label-base">End Date</label>
+                    <label for="budget-end" class="label-base">{t('common.endDate')}</label>
                     <input
                         type="date"
                         id="budget-end"
@@ -138,7 +140,7 @@
 
             <div class="flex gap-3 items-end">
                 <div class="form-group flex-1">
-                    <label for="budget-amount" class="label-base">Amount</label>
+                    <label for="budget-amount" class="label-base">{t('common.amount')}</label>
                     <div class="flex items-center gap-2">
                         <input
                             type="number"
@@ -151,21 +153,21 @@
                     </div>
                 </div>
                 <div class="form-group items-center pb-0.5">
-                    <span class="label-base">Color</span>
+                    <span class="label-base">{t('common.color')}</span>
                     <ColorPicker selectedColor={updatedBudget.hex_color} onColorSelect={handleColorSelect} />
                 </div>
             </div>
 
             <div class="flex gap-3 pt-1">
                 <button onclick={() => { deleteBudget(updatedBudget); closeModal(); }} class="btn-danger flex-1">
-                    Delete Budget
+                    {t('budgets.deleteBudget')}
                 </button>
                 <button
                     onclick={() => { updateBudget(updatedBudget); closeModal(); }}
                     disabled={!updatedBudget.name || !updatedBudget.hex_color}
                     class="btn-secondary flex-1"
                 >
-                    Save Changes
+                    {t('common.saveChanges')}
                 </button>
             </div>
         </div>

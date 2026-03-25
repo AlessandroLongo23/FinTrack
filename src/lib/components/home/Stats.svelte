@@ -66,9 +66,12 @@
 
 <section
     bind:this={sectionEl}
-    class="w-full border-y border-border py-16"
+    class="w-full border-y border-border py-16 relative overflow-hidden"
 >
-    <div class="container mx-auto px-4 md:px-6">
+    <!-- Graph paper background -->
+    <div class="stats-bg" aria-hidden="true"></div>
+
+    <div class="container relative mx-auto px-4 md:px-6">
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-0">
             {#each stats as stat, i}
                 <div
@@ -86,6 +89,20 @@
 </section>
 
 <style>
+    /* Graph paper — major 40px grid + minor 8px grid */
+    .stats-bg {
+        position: absolute;
+        inset: 0;
+        background-image:
+            linear-gradient(oklch(var(--foreground) / 0.055) 1px, transparent 1px),
+            linear-gradient(90deg, oklch(var(--foreground) / 0.055) 1px, transparent 1px),
+            linear-gradient(oklch(var(--foreground) / 0.02) 1px, transparent 1px),
+            linear-gradient(90deg, oklch(var(--foreground) / 0.02) 1px, transparent 1px);
+        background-size: 40px 40px, 40px 40px, 8px 8px, 8px 8px;
+        mask-image: radial-gradient(ellipse 85% 120% at 50% 50%, black 10%, transparent 85%);
+        pointer-events: none;
+    }
+
     .stat-item {
         display: flex;
         flex-direction: column;

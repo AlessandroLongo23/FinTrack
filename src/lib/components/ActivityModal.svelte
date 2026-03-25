@@ -6,45 +6,37 @@
     import { exchangeRates, fetchExchangeRates } from '$lib/stores/exchangeRates';
     import { Plus, X, Triangle, ArrowRightLeft } from 'lucide-svelte';
     import { categories } from '$lib/stores/categories';
+    import CategorySelect from '$lib/components/CategorySelect.svelte';
+    import AccountSelect from '$lib/components/AccountSelect.svelte';
     import { fade } from 'svelte/transition';
     import { onMount } from 'svelte';
     import { Currency } from '$lib/types';
-    import type { Transaction } from '$lib/types';
+    import type { Transaction, Category } from '$lib/types';
     import Modal from '$lib/components/Modal.svelte';
     import { copyTarget } from '$lib/stores/copyTransaction.svelte';
     import { activityModal } from '$lib/stores/activityModal.svelte';
+    import { t } from '$lib/i18n';
 
     let triggerBtn: HTMLElement | undefined = $state();
+    let titleInput: HTMLInputElement | undefined = $state();
     let isLoading: boolean = $state(false);
     let activeTab: string = $state('transaction');
     let isLoadingRates: boolean = $state(false);
 
     let suggestions: Transaction[] = $state([]);
     let showSuggestions: boolean = $state(false);
-    let showCategorySuggestions = $state(false);
-    let showSubcategorySuggestions: boolean = $state(false);
 
     let amount: number = $state(0);
     let amountRaw: string = $state('');
     let title: string = $state('');
     let date: string = $state(new Date().toISOString().split('T')[0]);
     let isIncome: boolean = $state(false);
-    let category_name: string = $state('');
-    let subcategory_name: string = $state('');
+    let selectedCategory: Category | null = $state(null);
+    let selectedSubcategory: Category | null = $state(null);
 
-    let category_id: string = $derived.by(() => {
-        if (category_name && subcategory_name) {
-            const cat = $categories.find(c =>
-                c.name.toLowerCase() === category_name.toLowerCase() &&
-                (c.subcategory_name?.toLowerCase() === subcategory_name.toLowerCase() || '')
-            );
-            return cat?.id || '';
-        } else if (category_name) {
-            return $categories.find(c => c.name.toLowerCase() === category_name.toLowerCase())?.id || '';
-        }
-        return '';
-    });
+    let category_id: string = $derived(selectedSubcategory?.id || selectedCategory?.id || '');
 
+    let selectedTransactionAccount: string = $state($activeAccount?.id || '');
     let fromAccount: string = $state($activeAccount?.id || '');
     let toAccount: string = $state('');
     let transferAmount: number = $state(0);
@@ -62,7 +54,7 @@
 
     let transaction: Transaction = $derived({
         id: '',
-        account_id: $activeAccount?.id || '',
+        account_id: selectedTransactionAccount,
         amount,
         title,
         date,
@@ -71,11 +63,19 @@
         hex_color: isIncome ? '#22c55e' : '#ef4444',
     });
 
-    let filteredCategories    = $derived($categories.filter(c => c.name.toLowerCase().includes(category_name.toLowerCase())));
-    let filteredSubcategories = $derived($categories
-        .filter(c => c.name.toLowerCase().includes(category_name.toLowerCase()))
-        .filter(c => c.subcategory_name?.toLowerCase().includes(subcategory_name.toLowerCase()))
-    );
+    function restoreCategory(catId: string | null | undefined) {
+        const cat = catId ? $categories.find(c => c.id === catId) : null;
+        if (cat?.parent_id) {
+            selectedCategory = $categories.find(c => c.id === cat.parent_id) || null;
+            selectedSubcategory = cat;
+        } else if (cat?.subcategory_name) {
+            selectedCategory = $categories.find(c => c.name === cat.name && !c.subcategory_name && !c.parent_id) || null;
+            selectedSubcategory = cat;
+        } else {
+            selectedCategory = cat || null;
+            selectedSubcategory = null;
+        }
+    }
 
     const handleTitleInput = (e: Event) => {
         title = (e.target as HTMLInputElement).value;
@@ -93,9 +93,7 @@
         amount = suggestion.amount;
         amountRaw = String(suggestion.amount);
         isIncome = suggestion.income;
-        const cat = $categories.find(c => c.id === suggestion.category_id);
-        category_name = cat?.name || '';
-        subcategory_name = cat?.subcategory_name || '';
+        restoreCategory(suggestion.category_id);
         showSuggestions = false;
     };
 
@@ -104,7 +102,8 @@
     const resetForms = () => {
         showSuggestions = false;
         amount = 0; amountRaw = ''; title = ''; date = new Date().toISOString().split('T')[0];
-        isIncome = false; category_name = ''; subcategory_name = '';
+        isIncome = false; selectedCategory = null; selectedSubcategory = null;
+        selectedTransactionAccount = $activeAccount?.id || '';
         fromAccount = $activeAccount?.id || '';
         toAccount = ''; transferAmount = 0; transferRaw = ''; receivingAmount = 0; receivingRaw = '';
         transferDate = new Date().toISOString().split('T')[0];
@@ -171,18 +170,23 @@
 
     $effect(() => {
         if (copyTarget.value) {
-            const t = copyTarget.value;
+            const tx = copyTarget.value;
             resetForms();
-            title = t.title;
-            amount = t.amount;
-            amountRaw = String(t.amount);
-            isIncome = t.income;
-            const cat = $categories.find(c => c.id === t.category_id);
-            category_name = cat?.name || '';
-            subcategory_name = cat?.subcategory_name || '';
+            title = tx.title;
+            amount = tx.amount;
+            amountRaw = String(tx.amount);
+            isIncome = tx.income;
+            restoreCategory(tx.category_id);
             activeTab = 'transaction';
             activityModal.open();
             copyTarget.clear();
+        }
+    });
+
+    $effect(() => {
+        if (activityModal.isOpen && activeTab === 'transaction') {
+            // Wait a tick for the DOM to render before focusing
+            setTimeout(() => titleInput?.focus(), 50);
         }
     });
 
@@ -192,21 +196,30 @@
             await fetchExchangeRates();
             isLoadingRates = false;
         }
+
+        const handleKeydown = (e: KeyboardEvent) => {
+            if (e.ctrlKey && e.key === 'n' && !activityModal.isOpen) {
+                e.preventDefault();
+                activityModal.open();
+            }
+        };
+        document.addEventListener('keydown', handleKeydown);
+        return () => document.removeEventListener('keydown', handleKeydown);
     });
 </script>
 
 <!-- Trigger button — lives in the Header -->
 <button bind:this={triggerBtn} onclick={toggleModal} class="hidden md:inline-flex btn-brand" aria-haspopup="dialog" aria-expanded={activityModal.isOpen}>
     <Plus class="size-4" aria-hidden="true" />
-    <span>Add Transaction</span>
+    <span>{t('activityModal.addTransaction')}</span>
 </button>
 
-<Modal isOpen={activityModal.isOpen} onClose={toggleModal} title="New Activity" triggerElement={triggerBtn}>
+<Modal isOpen={activityModal.isOpen} onClose={toggleModal} title={t('activityModal.newActivity')} triggerElement={triggerBtn}>
     <div class="card w-full max-w-lg" style="box-shadow: var(--shadow-xl);">
         <!-- Header -->
         <div class="card-header">
-            <p class="section-title">New Activity</p>
-            <button onclick={toggleModal} class="btn-icon" aria-label="Close modal">
+            <p class="section-title">{t('activityModal.newActivity')}</p>
+            <button onclick={toggleModal} class="btn-icon" aria-label={t('common.closeModal')}>
                 <X class="size-4" aria-hidden="true" />
             </button>
         </div>
@@ -224,7 +237,7 @@
                     ? 'border-color: oklch(var(--brand)); color: oklch(var(--brand));'
                     : 'border-color: transparent; color: oklch(var(--muted-foreground));'}"
             >
-                Transaction
+                {t('activityModal.transaction')}
             </button>
             <button
                 id="tab-transfer"
@@ -237,7 +250,7 @@
                     ? 'border-color: oklch(var(--brand)); color: oklch(var(--brand));'
                     : 'border-color: transparent; color: oklch(var(--muted-foreground));'}"
             >
-                Transfer
+                {t('activityModal.transfer')}
             </button>
         </div>
 
@@ -245,137 +258,105 @@
         {#if activeTab === 'transaction'}
             <div role="tabpanel" aria-labelledby="tab-transaction">
             <form onsubmit={handleTransactionSubmit} class="card-body flex flex-col gap-5">
-                <!-- Title with suggestions -->
-                <div class="form-group relative">
-                    <label for="activity-title" class="label-base">Title</label>
-                    <input
-                        type="text"
-                        id="activity-title"
-                        placeholder="Enter title"
-                        value={title}
-                        oninput={handleTitleInput}
-                        required
-                        class="input-base"
-                        autocomplete="off"
-                        role="combobox"
-                        aria-expanded={showSuggestions}
-                        aria-autocomplete="list"
-                        aria-controls="activity-suggestions"
-                        aria-haspopup="listbox"
-                    />
-                    {#if showSuggestions}
-                        <div
-                            id="activity-suggestions"
-                            role="listbox"
-                            aria-label="Transaction suggestions"
-                            class="card absolute top-full left-0 right-0 mt-1 overflow-hidden"
-                            style="z-index: var(--z-dropdown); box-shadow: var(--shadow-lg);"
-                            transition:fade={{ duration: 100 }}
-                        >
-                            {#each suggestions as suggestion}
-                                {@const cat = $categories.find(c => c.id === suggestion.category_id)}
-                                <button
-                                    type="button"
-                                    role="option"
-                                    aria-selected="false"
-                                    onclick={() => selectSuggestion(suggestion)}
-                                    class="data-row w-full px-3 py-2 text-left flex flex-col gap-0.5"
-                                >
-                                    <span class="text-sm font-medium" style="color: oklch(var(--foreground));">{suggestion.title}</span>
-                                    <div class="flex justify-between text-xs" style="color: oklch(var(--muted-foreground));">
-                                        <span>{cat?.name}</span>
-                                        <span class="{suggestion.income ? 'amount-income' : 'amount-expense'}">{suggestion.income ? '+' : '-'}{Math.abs(suggestion.amount).toFixed(2)} {currencySymbolsMap[$activeAccount?.currency as Currency]}</span>
-                                    </div>
-                                </button>
-                            {/each}
-                        </div>
-                    {/if}
-                </div>
-
-                <!-- Type + Amount -->
+                <!-- Title + Amount (70/30) -->
                 <div class="flex gap-4">
-                    <div class="form-group">
-                        <span id="type-label" class="label-base">Type</span>
-                        <div class="flex gap-1 p-1 rounded-lg" role="group" aria-labelledby="type-label" style="background-color: oklch(var(--surface-hover));">
-                            <button type="button" onclick={() => isIncome = false}
-                                class="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors"
-                                style="{!isIncome ? 'background-color: oklch(var(--card)); box-shadow: var(--shadow-card);' : ''}">
-                                Expense <Triangle class="size-3 rotate-180 text-transparent fill-danger" aria-hidden="true" />
-                            </button>
-                            <button type="button" onclick={() => isIncome = true}
-                                class="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors"
-                                style="{isIncome ? 'background-color: oklch(var(--card)); box-shadow: var(--shadow-card);' : ''}">
-                                Income <Triangle class="size-3 text-transparent fill-success" aria-hidden="true" />
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="form-group flex-1">
-                        <label for="activity-amount" class="label-base">Amount</label>
-                        <div class="flex items-center gap-2">
-                            <input type="text" id="activity-amount" inputmode="decimal" placeholder="0.00"
-                                value={amountRaw} oninput={(e) => handleAmountInput(e, (n) => amount = n, (s) => amountRaw = s)}
-                                required class="input-base text-right" />
-                            <span class="text-sm font-medium" style="color: oklch(var(--muted-foreground));">{currencySymbolsMap[$activeAccount?.currency as Currency]}</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Date -->
-                <div class="form-group">
-                    <label for="activity-date" class="label-base">Date</label>
-                    <input type="date" id="activity-date" bind:value={date} required class="input-base" />
-                </div>
-
-                <!-- Category + Subcategory -->
-                <div class="flex gap-4">
-                    <div class="form-group flex-1 relative">
-                        <label for="activity-category" class="label-base">Category</label>
-                        <input type="text" id="activity-category" placeholder="Type to search"
-                            bind:value={category_name}
-                            onfocus={() => showCategorySuggestions = true}
-                            onblur={() => setTimeout(() => showCategorySuggestions = false, 200)}
-                            class="input-base" autocomplete="off"
+                    <div class="form-group relative" style="flex: 7;">
+                        <label for="activity-title" class="label-base">{t('common.title')}</label>
+                        <input
+                            bind:this={titleInput}
+                            type="text"
+                            id="activity-title"
+                            placeholder={t('activityModal.enterTitle')}
+                            value={title}
+                            oninput={handleTitleInput}
+                            required
+                            class="input-base"
+                            autocomplete="off"
+                            role="combobox"
+                            aria-expanded={showSuggestions}
+                            aria-autocomplete="list"
+                            aria-controls="activity-suggestions"
+                            aria-haspopup="listbox"
                         />
-                        {#if showCategorySuggestions && filteredCategories.length > 0}
-                            <div class="card absolute top-full left-0 right-0 mt-1 max-h-48 overflow-y-auto" style="z-index: var(--z-dropdown); box-shadow: var(--shadow-lg);">
-                                {#each filteredCategories as cat}
-                                    <button type="button" onclick={() => { category_name = cat.name; showCategorySuggestions = false; }}
-                                        class="data-row w-full px-3 py-2 text-left text-sm" style="color: oklch(var(--foreground));">
-                                        {cat.name}
+                        {#if showSuggestions}
+                            <div
+                                id="activity-suggestions"
+                                role="listbox"
+                                aria-label="Transaction suggestions"
+                                class="card absolute top-full left-0 right-0 mt-1 overflow-hidden"
+                                style="z-index: var(--z-dropdown); box-shadow: var(--shadow-lg);"
+                                transition:fade={{ duration: 100 }}
+                            >
+                                {#each suggestions as suggestion}
+                                    {@const cat = $categories.find(c => c.id === suggestion.category_id)}
+                                    <button
+                                        type="button"
+                                        role="option"
+                                        aria-selected="false"
+                                        onclick={() => selectSuggestion(suggestion)}
+                                        class="data-row w-full px-3 py-2 text-left flex flex-col gap-0.5"
+                                    >
+                                        <span class="text-sm font-medium" style="color: oklch(var(--foreground));">{suggestion.title}</span>
+                                        <div class="flex justify-between text-xs" style="color: oklch(var(--muted-foreground));">
+                                            <span>{cat?.name}</span>
+                                            <span class="{suggestion.income ? 'amount-income' : 'amount-expense'}">{suggestion.income ? '+' : '-'}{Math.abs(suggestion.amount).toFixed(2)} {currencySymbolsMap[($activeAccount?.currency ?? $accounts.find(a => a.id === selectedTransactionAccount)?.currency) as Currency]}</span>
+                                        </div>
                                     </button>
                                 {/each}
                             </div>
                         {/if}
                     </div>
 
-                    {#if category_name}
-                        <div class="form-group flex-1 relative" transition:fade={{ duration: 200 }}>
-                            <label for="activity-subcategory" class="label-base">Subcategory</label>
-                            <input type="text" id="activity-subcategory" placeholder="Type to search"
-                                bind:value={subcategory_name}
-                                onfocus={() => showSubcategorySuggestions = true}
-                                onblur={() => setTimeout(() => showSubcategorySuggestions = false, 200)}
-                                class="input-base" autocomplete="off"
-                            />
-                            {#if showSubcategorySuggestions && filteredSubcategories.length > 0}
-                                <div class="card absolute top-full left-0 right-0 mt-1 max-h-48 overflow-y-auto" style="z-index: var(--z-dropdown); box-shadow: var(--shadow-lg);">
-                                    {#each filteredSubcategories as cat}
-                                        <button type="button" onclick={() => { subcategory_name = cat.subcategory_name; showSubcategorySuggestions = false; }}
-                                            class="data-row w-full px-3 py-2 text-left text-sm" style="color: oklch(var(--foreground));">
-                                            {cat.subcategory_name}
-                                        </button>
-                                    {/each}
-                                </div>
-                            {/if}
+                    <div class="form-group" style="flex: 3;">
+                        <label for="activity-amount" class="label-base">{t('common.amount')}</label>
+                        <div class="flex items-center gap-2">
+                            <input type="text" id="activity-amount" inputmode="decimal" placeholder="0.00"
+                                value={amountRaw} oninput={(e) => handleAmountInput(e, (n) => amount = n, (s) => amountRaw = s)}
+                                required class="input-base text-right" />
+                            <span class="text-sm font-medium" style="color: oklch(var(--muted-foreground));">{currencySymbolsMap[($activeAccount?.currency ?? $accounts.find(a => a.id === selectedTransactionAccount)?.currency) as Currency]}</span>
                         </div>
-                    {/if}
+                    </div>
                 </div>
 
+                <!-- Type + Date -->
+                <div class="flex gap-4">
+                    <div class="form-group">
+                        <span id="type-label" class="label-base">{t('common.type')}</span>
+                        <div class="flex gap-1 p-1 rounded-lg" role="group" aria-labelledby="type-label" style="background-color: oklch(var(--surface-hover));">
+                            <button type="button" onclick={() => isIncome = false}
+                                class="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors"
+                                style="{!isIncome ? 'background-color: oklch(var(--card)); box-shadow: var(--shadow-card);' : ''}">
+                                {t('common.expense')} <Triangle class="size-3 rotate-180 text-transparent fill-danger" aria-hidden="true" />
+                            </button>
+                            <button type="button" onclick={() => isIncome = true}
+                                class="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors"
+                                style="{isIncome ? 'background-color: oklch(var(--card)); box-shadow: var(--shadow-card);' : ''}">
+                                {t('common.income')} <Triangle class="size-3 text-transparent fill-success" aria-hidden="true" />
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="form-group flex-1">
+                        <label for="activity-date" class="label-base">{t('common.date')}</label>
+                        <input type="date" id="activity-date" bind:value={date} required class="input-base" />
+                    </div>
+                </div>
+
+                <!-- Account selector (only in all-accounts view) -->
+                {#if !$activeAccount}
+                    <div class="form-group">
+                        <label class="label-base">{t('activityModal.fromAccount')}</label>
+                        <AccountSelect bind:selectedAccountId={selectedTransactionAccount} />
+                    </div>
+                {/if}
+
+                <!-- Category + Subcategory -->
+                <CategorySelect bind:selectedCategory bind:selectedSubcategory />
+
                 <div class="divider pt-2">
-                    <button type="submit" class="btn-brand w-full justify-center py-2.5 mt-4" disabled={isLoading}
+                    <button type="submit" class="btn-brand w-full justify-center py-2.5 mt-4" disabled={isLoading || !selectedTransactionAccount}
                         aria-busy={isLoading}>
-                        {isLoading ? 'Adding…' : 'Add Transaction'}
+                        {isLoading ? t('activityModal.adding') : t('activityModal.addTransaction')}
                     </button>
                 </div>
             </form>
@@ -388,7 +369,7 @@
                 <!-- From / To accounts -->
                 <div class="flex gap-3 items-end">
                     <div class="form-group flex-1">
-                        <label for="from-account" class="label-base">From Account</label>
+                        <label for="from-account" class="label-base">{t('activityModal.fromAccount')}</label>
                         <select id="from-account" bind:value={fromAccount} required class="input-base cursor-pointer">
                             {#each $accounts as account}
                                 <option value={account.id}>{account.name} ({currencySymbolsMap[account.currency as Currency]})</option>
@@ -401,9 +382,9 @@
                     </div>
 
                     <div class="form-group flex-1">
-                        <label for="to-account" class="label-base">To Account</label>
+                        <label for="to-account" class="label-base">{t('activityModal.toAccount')}</label>
                         <select id="to-account" bind:value={toAccount} required class="input-base cursor-pointer">
-                            <option value="" disabled>Select account</option>
+                            <option value="" disabled>{t('activityModal.selectAccount')}</option>
                             {#each availableAccounts as account}
                                 <option value={account.id}>{account.name} ({currencySymbolsMap[account.currency as Currency]})</option>
                             {/each}
@@ -414,7 +395,7 @@
                 <!-- Amounts -->
                 <div class="flex gap-4">
                     <div class="form-group flex-1">
-                        <label for="transfer-amount" class="label-base">Amount to Send</label>
+                        <label for="transfer-amount" class="label-base">{t('activityModal.amountToSend')}</label>
                         <div class="flex items-center gap-2">
                             <input type="text" id="transfer-amount" inputmode="decimal" placeholder="0.00"
                                 value={transferRaw}
@@ -428,7 +409,7 @@
 
                     {#if differentCurrencies}
                         <div class="form-group flex-1" transition:fade={{ duration: 200 }}>
-                            <label for="receiving-amount" class="label-base">Amount to Receive</label>
+                            <label for="receiving-amount" class="label-base">{t('activityModal.amountToReceive')}</label>
                             <div class="flex items-center gap-2">
                                 <input type="text" id="receiving-amount" inputmode="decimal" placeholder="0.00"
                                     value={receivingRaw}
@@ -439,10 +420,10 @@
                                 </span>
                             </div>
                             <p class="text-xs mt-1" style="color: oklch(var(--muted-foreground));">
-                                {#if isLoadingRates}Loading rates…
+                                {#if isLoadingRates}{t('activityModal.loadingRates')}
                                 {:else if getExchangeRate(fromCurrency, toCurrency) !== null}
                                     1 {fromCurrency} = {getExchangeRate(fromCurrency, toCurrency)?.toFixed(4)} {toCurrency}
-                                {:else}Rate unavailable{/if}
+                                {:else}{t('activityModal.rateUnavailable')}{/if}
                             </p>
                         </div>
                     {/if}
@@ -450,25 +431,25 @@
 
                 <!-- Note + Date -->
                 <div class="form-group">
-                    <label for="transfer-note" class="label-base">Note (Optional)</label>
-                    <input type="text" id="transfer-note" placeholder="Add a note" bind:value={transferNote} class="input-base" />
+                    <label for="transfer-note" class="label-base">{t('activityModal.noteOptional')}</label>
+                    <input type="text" id="transfer-note" placeholder={t('activityModal.addANote')} bind:value={transferNote} class="input-base" />
                 </div>
 
                 <div class="form-group">
-                    <label for="transfer-date" class="label-base">Date</label>
+                    <label for="transfer-date" class="label-base">{t('common.date')}</label>
                     <input type="date" id="transfer-date" bind:value={transferDate} required class="input-base" />
                 </div>
 
                 {#if differentCurrencies}
                     <div class="warning-box">
-                        <strong>Note:</strong> You're transferring between accounts with different currencies. Amounts will be recorded in each account's native currency.
+                        {t('activityModal.transferWarning')}
                     </div>
                 {/if}
 
                 <div class="divider pt-2">
                     <button type="submit" class="btn-brand w-full justify-center py-2.5 mt-4"
                         disabled={isLoading || !fromAccount || !toAccount} aria-busy={isLoading}>
-                        {isLoading ? 'Processing…' : 'Transfer Money'}
+                        {isLoading ? t('activityModal.processing') : t('activityModal.transferMoney')}
                     </button>
                 </div>
             </form>

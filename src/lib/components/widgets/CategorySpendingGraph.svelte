@@ -8,16 +8,30 @@
     import { monthNames } from '$lib/data.svelte';
     import { TrendingUp } from 'lucide-svelte';
     import { Chart } from 'chart.js/auto';
-    import { onMount } from 'svelte';
+    import { untrack } from 'svelte';
     import { exchangeRates } from '$lib/stores/exchangeRates';
     import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance';
     import { createEventDispatcher } from 'svelte';
     import { Currency, GraphInterval, type Category, type SelectedTimeFrame } from '$lib/types';
 
     import ChartTooltip from '$lib/components/ChartTooltip.svelte';
+    import { normalizeColor, withAlpha } from '$lib/utils/color';
+    import { t } from '$lib/i18n';
 
     let { selectedCategory }: { selectedCategory: Category | null } = $props();
     const dispatch = createEventDispatcher<{ timeFrameSelected: SelectedTimeFrame | { index: number | null } }>();
+
+    const graphIntervals: readonly GraphInterval[] = [
+        GraphInterval.Daily,
+        GraphInterval.Weekly,
+        GraphInterval.Monthly,
+    ];
+
+    const periodPresets: Record<GraphInterval, { value: number; label: string }[]> = {
+        [GraphInterval.Daily]:   [{ value: 7, label: '1W' }, { value: 14, label: '2W' }, { value: 28, label: '4W' }],
+        [GraphInterval.Weekly]:  [{ value: 4, label: '1M' }, { value: 8, label: '2M' }, { value: 12, label: '3M' }],
+        [GraphInterval.Monthly]: [{ value: 3, label: '3M' }, { value: 6, label: '6M' }, { value: 12, label: '12M' }, { value: 24, label: '24M' }],
+    };
 
     let canvas: HTMLCanvasElement | undefined = $state();
     let chart: Chart | undefined;
@@ -32,28 +46,17 @@
     });
     let isAllAccountsView = $derived(!$activeAccount);
     let selectedPointIndex: number | null = $state(null);
-    let pointColors: string[] = $state([]);
 
-    onMount(() => {
-        renderChart();
+    // Re-render only when underlying data changes (selectedCategory, interval, period, currency, transactions)
+    $effect(() => {
+        categorySpendingData;
+        untrack(() => renderChart());
     });
 
+    // When selection changes, update point styles in-place without destroying the chart
     $effect(() => {
-        if (graphState.selectedInterval || graphState.selectedMonths) {
-            renderChart();
-        }
-    });
-
-    $effect(() => {
-        if ($baseCurrency) {
-            renderChart();
-        }
-    });
-
-    $effect(() => {
-        if (selectedCategory) {
-            renderChart();
-        }
+        selectedPointIndex;
+        untrack(() => chart?.update('none'));
     });
 
     const getDateKey = (date: Date, interval: GraphInterval): string => {
@@ -173,7 +176,7 @@
     });
 
     let chartAriaLabel = $derived.by(() => {
-        if (!selectedCategory) return 'Category spending trend chart — select a category to view data';
+        if (!selectedCategory) return t('categories.spendingTrendChart');
         if (!categorySpendingData || categorySpendingData.length === 0) return `Spending trend for ${selectedCategory.name} — no data available`;
         const symbol = currencySymbolsMap[($activeAccount?.currency as Currency) ?? ($baseCurrency as Currency)] ?? '';
         const total = categorySpendingData.reduce((acc, item) => acc + item.amount, 0);
@@ -218,17 +221,6 @@
         }
     }
 
-    function hexToRgb(hex: string): string {
-        hex = hex.replace('#', '');
-        
-        // Parse r, g, b values
-        const r = parseInt(hex.substring(0, 2), 16);
-        const g = parseInt(hex.substring(2, 4), 16);
-        const b = parseInt(hex.substring(4, 6), 16);
-        
-        return `${r}, ${g}, ${b}`;
-    }
-
     const renderChart = () => {
         if (!categorySpendingData || categorySpendingData.length === 0 || !canvas || !canvas.getContext || !selectedCategory) {
             return;
@@ -238,22 +230,11 @@
         if (!ctx) return;
 
         const cat = selectedCategory;
-
-        // Generate colors for all points
-        pointColors = categorySpendingData.map((_, index) => {
-            if (index === selectedPointIndex) {
-                return '#' + (cat.hex_color ? cat.hex_color.slice(4) : '3b82f6');
-            }
-            return 'rgba' + (cat.hex_color ? '#' + cat.hex_color.slice(4, 10) : '59, 130, 246') + ', 0.3)';
-        });
+        const categoryColor = normalizeColor(cat.hex_color);
 
         if (chart) {
             chart.destroy();
         }
-
-        const categoryColor = cat.hex_color
-            ? '#' + cat.hex_color.slice(4)
-            : '#3b82f6';
 
         chart = new Chart(ctx, {
             type: 'line',
@@ -263,18 +244,18 @@
                     {
                         label: selectedCategory ? selectedCategory.name : 'Amount',
                         data: categorySpendingData.map(data => data.amount),
-                        backgroundColor: 'rgba(' + hexToRgb(categoryColor) + ', 0.1)',
+                        backgroundColor: withAlpha(categoryColor, 0.1),
                         borderColor: categoryColor,
                         borderWidth: 2,
                         fill: true,
                         tension: 0.4,
                         pointBackgroundColor: ctx => {
                             const index = ctx.dataIndex;
-                            return index === selectedPointIndex ? categoryColor : 'rgba(' + hexToRgb(categoryColor) + ', 0.5)';
+                            return index === selectedPointIndex ? categoryColor : withAlpha(categoryColor, 0.5);
                         },
                         pointBorderColor: ctx => {
                             const index = ctx.dataIndex;
-                            return index === selectedPointIndex ? '#ffffff' : 'rgba(' + hexToRgb(categoryColor) + ', 0.5)';
+                            return index === selectedPointIndex ? '#ffffff' : withAlpha(categoryColor, 0.5);
                         },
                         pointBorderWidth: ctx => {
                             const index = ctx.dataIndex;
@@ -388,7 +369,7 @@
     <div class="card-header">
         <div class="flex items-center gap-2">
             <TrendingUp class="size-5" style="color: oklch(var(--foreground));" aria-hidden="true" />
-            <p class={widgetTitleStyle}>{selectedCategory ? selectedCategory.name : 'Category'} Spending Over Time</p>
+            <p class={widgetTitleStyle}>{selectedCategory ? selectedCategory.name : t('categories.title')} {t('dashboard.spendingOverTime')}</p>
         </div>
 
         {#if selectedPointIndex !== null}
@@ -396,9 +377,39 @@
                 class="btn-ghost text-xs"
                 onclick={() => handleTimeFrameSelection(selectedPointIndex)}
             >
-                Clear filter
+                {t('common.clearFilter')}
             </button>
         {/if}
+    </div>
+
+    <div class="flex items-center gap-0.5 flex-wrap px-4 pt-3 pb-0" role="group" aria-label="Chart controls">
+        {#each graphIntervals as interval}
+            <button
+                onclick={() => graphState.setInterval(interval)}
+                aria-pressed={graphState.selectedInterval === interval}
+                class="text-xs font-medium px-2 py-0.5 rounded-sm cursor-pointer transition-colors duration-150
+                    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1
+                    {graphState.selectedInterval === interval
+                        ? 'bg-surface-hover text-foreground'
+                        : 'text-muted-foreground hover:text-foreground'}"
+            >
+                {interval}
+            </button>
+        {/each}
+        <span class="w-px h-3 bg-border mx-0.5" aria-hidden="true"></span>
+        {#each periodPresets[graphState.selectedInterval] as preset}
+            <button
+                onclick={() => graphState.selectedMonths = preset.value}
+                aria-pressed={graphState.selectedMonths === preset.value}
+                class="text-xs font-medium px-2 py-0.5 rounded-sm cursor-pointer transition-colors duration-150
+                    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1
+                    {graphState.selectedMonths === preset.value
+                        ? 'bg-surface-hover text-foreground'
+                        : 'text-muted-foreground hover:text-foreground'}"
+            >
+                {preset.label}
+            </button>
+        {/each}
     </div>
 
     <div class="relative flex flex-col flex-1 min-h-0 p-4">
@@ -406,7 +417,7 @@
             <div class="absolute top-2 right-2 z-10 flex items-center gap-2 px-3 py-1.5 rounded-md bg-white/80 dark:bg-zinc-800/80 backdrop-blur-sm border border-zinc-200 dark:border-zinc-700 shadow-sm">
                 <div class="flex items-center gap-2">
                     <div class="w-8 h-0.5 bg-zinc-500 dark:bg-zinc-400 dashed" style="background-image: linear-gradient(to right, #71717a 50%, transparent 50%); background-size: 6px 100%; background-repeat: repeat-x;"></div>
-                    <span class="text-xs font-medium text-zinc-700 dark:text-zinc-300">Average</span>
+                    <span class="text-xs font-medium text-zinc-700 dark:text-zinc-300">{t('common.average')}</span>
                 </div>
                 <span class="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
                     {#if categorySpendingData && categorySpendingData.length > 0}
@@ -429,8 +440,8 @@
                 <div class="flex flex-col gap-2 p-3">
                     <div class="flex items-center justify-between gap-4">
                         <div class="flex items-center gap-2">
-                            <div class="size-3 rounded-full" style="background-color: {selectedCategory?.hex_color ? '#' + selectedCategory.hex_color.slice(4) : '#3b82f6'}"></div>
-                            <span class="text-xs text-muted-foreground">{selectedCategory ? selectedCategory.name : 'Total'}</span>
+                            <div class="size-3 rounded-full" style="background-color: {normalizeColor(selectedCategory?.hex_color)}"></div>
+                            <span class="text-xs text-muted-foreground">{selectedCategory ? selectedCategory.name : t('common.total')}</span>
                         </div>
         
                         <span class="text-sm font-medium text-foreground">

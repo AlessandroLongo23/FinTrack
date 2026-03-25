@@ -2,11 +2,13 @@
     import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance';
     import { graphState } from '$lib/stores/graphState.svelte';
     import { GraphInterval, type SelectedTimeFrame } from '$lib/types';
-    import { Wallet } from 'lucide-svelte';
+    import { Wallet, TrendingUp } from 'lucide-svelte';
     import { createEventDispatcher } from 'svelte';
+    import { activeAccount } from '$lib/stores/accounts';
 
     import SpendingGraph from './SpendingGraph.svelte';
     import BalanceGraph from './BalanceGraph.svelte';
+    import { t } from '$lib/i18n';
 
     const dispatch = createEventDispatcher<{ timeFrameSelected: SelectedTimeFrame | null }>();
 
@@ -32,10 +34,10 @@
     <div class="card-header">
         <div class="flex items-center gap-2">
             <Wallet class="size-5" style="color: oklch(var(--foreground));" aria-hidden="true" />
-            <p class={widgetTitleStyle}>Wallet</p>
+            <p class={widgetTitleStyle}>{t('graph.wallet')}</p>
         </div>
 
-        <div role="group" aria-label="Graph view" class="flex items-center bg-surface-hover rounded-md p-0.5 gap-0.5">
+        <div role="group" aria-label={t('graph.graphView')} class="flex items-center bg-surface-hover rounded-md p-0.5 gap-0.5">
             <button
                 aria-pressed={graphState.activeGraph === 'spending'}
                 class="text-xs font-medium px-3 py-1 rounded-sm cursor-pointer transition-colors duration-150
@@ -45,7 +47,7 @@
                         : 'text-muted-foreground hover:text-foreground'}"
                 onclick={() => graphState.activeGraph = 'spending'}
             >
-                Spending
+                {t('graph.spending')}
             </button>
             <button
                 aria-pressed={graphState.activeGraph === 'balance'}
@@ -56,40 +58,64 @@
                         : 'text-muted-foreground hover:text-foreground'}"
                 onclick={() => graphState.activeGraph = 'balance'}
             >
-                Balance
+                {t('graph.balance')}
             </button>
         </div>
     </div>
 
     <div class="relative flex flex-col gap-4 w-full flex-1 min-h-0 p-4">
-        <div class="flex items-center gap-0.5 flex-wrap" role="group" aria-label="Chart controls">
-            {#each graphIntervals as interval}
+        <div class="flex items-center gap-0.5 flex-wrap justify-between" role="group" aria-label={t('graph.chartControls')}>
+            <div class="flex items-center gap-0.5">
+                {#each graphIntervals as interval}
+                    <button
+                        onclick={() => graphState.setInterval(interval)}
+                        aria-pressed={graphState.selectedInterval === interval}
+                        class="text-xs font-medium px-2 py-0.5 rounded-sm cursor-pointer transition-colors duration-150
+                            focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1
+                            {graphState.selectedInterval === interval
+                                ? 'bg-surface-hover text-foreground'
+                                : 'text-muted-foreground hover:text-foreground'}"
+                    >
+                        {interval}
+                    </button>
+                {/each}
+                <span class="w-px h-3 bg-border mx-0.5" aria-hidden="true"></span>
+                {#each periodPresets[graphState.selectedInterval] as preset}
+                    <button
+                        onclick={() => graphState.selectedMonths = preset.value}
+                        aria-pressed={graphState.selectedMonths === preset.value}
+                        class="text-xs font-medium px-2 py-0.5 rounded-sm cursor-pointer transition-colors duration-150
+                            focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1
+                            {graphState.selectedMonths === preset.value
+                                ? 'bg-surface-hover text-foreground'
+                                : 'text-muted-foreground hover:text-foreground'}"
+                    >
+                        {preset.label}
+                    </button>
+                {/each}
+            </div>
+
+            {#if graphState.activeGraph === 'balance'}
+                {@const hex = $activeAccount ? $activeAccount.hex_color : '#71717a'}
+                <span class="w-px h-3 bg-border mx-0.5" aria-hidden="true"></span>
                 <button
-                    onclick={() => graphState.setInterval(interval)}
-                    aria-pressed={graphState.selectedInterval === interval}
-                    class="text-xs font-medium px-2 py-0.5 rounded-sm cursor-pointer transition-colors duration-150
+                    class="flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-sm transition-colors duration-150
                         focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1
-                        {graphState.selectedInterval === interval
-                            ? 'bg-surface-hover text-foreground'
-                            : 'text-muted-foreground hover:text-foreground'}"
+                        {graphState.showProjection ? 'border' : 'text-muted-foreground hover:text-foreground'}
+                        {!graphState.canProject ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}"
+                    style={graphState.showProjection
+                        ? `color: ${hex}; background-color: ${hex}1a; border-color: ${hex}4d`
+                        : ''}
+                    onclick={() => { if (graphState.canProject) graphState.showProjection = !graphState.showProjection; }}
+                    title={!graphState.canProject ? t('graph.projectionNotEnoughData') : t('graph.projection')}
+                    aria-label={t('graph.projection')}
+                    aria-pressed={graphState.showProjection}
+                    disabled={!graphState.canProject}
                 >
-                    {interval}
+                    <TrendingUp class="w-3 h-3" />
+                    <span>{t('graph.projection')}</span>
                 </button>
-            {/each}
-            <span class="w-px h-3 bg-border mx-0.5" aria-hidden="true"></span>
-            {#each periodPresets[graphState.selectedInterval] as preset}
-                <button
-                    onclick={() => graphState.selectedMonths = preset.value}
-                    aria-pressed={graphState.selectedMonths === preset.value}
-                    class="text-xs font-medium px-2 py-0.5 rounded-sm cursor-pointer transition-colors duration-150
-                        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1
-                        {graphState.selectedMonths === preset.value
-                            ? 'bg-surface-hover text-foreground'
-                            : 'text-muted-foreground hover:text-foreground'}"
-                >
-                    {preset.label}
-                </button>
-            {/each}
+            {/if}
         </div>
 
         <div class="flex-1 min-h-0 w-full">

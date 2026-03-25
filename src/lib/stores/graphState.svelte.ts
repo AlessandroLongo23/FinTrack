@@ -12,6 +12,8 @@ class GraphState {
 	/** Number of periods in the selected interval's native unit (days/weeks/months). */
 	selectedMonths: number = $state(12);
 	activeGraph: GraphType = $state('spending');
+	showProjection: boolean = $state(false);
+	canProject: boolean = $state(false);
 
 	setInterval(interval: GraphInterval): void {
 		this.selectedInterval = interval;

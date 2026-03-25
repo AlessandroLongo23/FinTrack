@@ -7,7 +7,7 @@
         message = '',
         type = 'info',
         duration = 3000,
-        position = 'top-right'
+        position = 'bottom-right'
     }: { message?: string; type?: NotificationType; duration?: number; position?: string } = $props();
 
     const positions: Record<string, string> = {

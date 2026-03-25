@@ -12,6 +12,7 @@
     import ColorPicker from '$lib/components/ColorPicker.svelte';
     import Budget from '$lib/components/widgets/Budget.svelte';
     import Modal from '$lib/components/Modal.svelte';
+    import { t } from '$lib/i18n';
 
     let isModalOpen: boolean = $state(false);
     let items: BudgetType[] = $state([]);
@@ -47,11 +48,11 @@
     <div class="card-header">
         <div class="flex items-center gap-2">
             <PiggyBank class="size-5" style="color: oklch(var(--foreground));" aria-hidden="true" />
-            <p class={widgetTitleStyle}>Budgets</p>
+            <p class={widgetTitleStyle}>{t('budgets.title')}</p>
         </div>
-        <button onclick={() => isModalOpen = true} class="btn-ghost" aria-label="Add new budget">
+        <button onclick={() => isModalOpen = true} class="btn-ghost" aria-label={t('budgets.addNew')}>
             <Plus class="size-4" aria-hidden="true" />
-            <span class="text-sm font-medium">Add New</span>
+            <span class="text-sm font-medium">{t('budgets.addNew')}</span>
         </button>
     </div>
 
@@ -60,7 +61,7 @@
         use:dndzone={{items, flipDurationMs: 300}}
         onconsider={handleDndConsider}
         onfinalize={handleDndFinalize}
-        aria-label="Budgets list (drag to reorder)"
+        aria-label={t('budgets.budgetsListDnd')}
     >
         {#each items as budget (budget.id)}
             <div class="touch-none">
@@ -71,42 +72,42 @@
 </div>
 
 <!-- Add budget modal -->
-<Modal isOpen={isModalOpen} onClose={closeModal} title="Add budget">
+<Modal isOpen={isModalOpen} onClose={closeModal} title={t('budgets.addNewBudget')}>
     <div class="card w-full max-w-lg" style="box-shadow: var(--shadow-lg);">
         <div class="card-header">
-            <p class="section-title">Add New Budget</p>
-            <button onclick={closeModal} class="btn-icon" aria-label="Close modal">
+            <p class="section-title">{t('budgets.addNewBudget')}</p>
+            <button onclick={closeModal} class="btn-icon" aria-label={t('common.closeModal')}>
                 <X class="size-4" aria-hidden="true" />
             </button>
         </div>
 
         <form class="card-body flex flex-col gap-5" onsubmit={handleSubmit}>
             <div class="form-group">
-                <label for="new-budget-name" class="label-base">Name</label>
-                <input type="text" id="new-budget-name" bind:value={newBudget.name} class="input-base" placeholder="Budget name" />
+                <label for="new-budget-name" class="label-base">{t('common.name')}</label>
+                <input type="text" id="new-budget-name" bind:value={newBudget.name} class="input-base" placeholder={t('budgets.budgetNamePlaceholder')} />
             </div>
 
             <div class="flex gap-3">
                 <div class="form-group flex-1">
-                    <label for="new-budget-start" class="label-base">Start Date</label>
+                    <label for="new-budget-start" class="label-base">{t('common.startDate')}</label>
                     <input type="date" id="new-budget-start" bind:value={newBudget.startDate} class="input-base" />
                 </div>
                 <div class="form-group flex-1">
-                    <label for="new-budget-end" class="label-base">End Date</label>
+                    <label for="new-budget-end" class="label-base">{t('common.endDate')}</label>
                     <input type="date" id="new-budget-end" bind:value={newBudget.endDate} class="input-base" />
                 </div>
             </div>
 
             <div class="flex gap-3 items-end">
                 <div class="form-group flex-1">
-                    <label for="new-budget-amount" class="label-base">Amount</label>
+                    <label for="new-budget-amount" class="label-base">{t('common.amount')}</label>
                     <div class="flex items-center gap-2">
                         <input type="number" id="new-budget-amount" bind:value={newBudget.amount} class="input-base text-right" placeholder="0.00" />
                         <span class="text-sm font-medium" style="color: oklch(var(--muted-foreground));">{symbol}</span>
                     </div>
                 </div>
                 <div class="form-group items-center pb-0.5">
-                    <span class="label-base">Color</span>
+                    <span class="label-base">{t('common.color')}</span>
                     <ColorPicker selectedColor={newBudget.hex_color} onColorSelect={selectColor} />
                 </div>
             </div>
@@ -116,7 +117,7 @@
                 disabled={!newBudget.name || !newBudget.hex_color}
                 class="btn-brand w-full justify-center py-2.5"
             >
-                Add Budget
+                {t('budgets.addBudget')}
             </button>
         </form>
     </div>

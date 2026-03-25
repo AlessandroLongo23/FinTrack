@@ -92,10 +92,10 @@
 
 ### Steps
 - [x] **Remove navbar search bar** — deleted the placeholder search input from `Header.svelte` (no store hookup, pure visual dead code)
-- [ ] **Dark mode audit** — review all pages and widgets in dark mode; fix inconsistent widget backgrounds, text contrast, border colors, and chart line colors
+- [x] **Dark mode audit** — review all pages and widgets in dark mode; fix inconsistent widget backgrounds, text contrast, border colors, and chart line colors
 - [ ] **Categories page layout** — increase the `CategoryTransactionList` column width (currently equal thirds); make transaction rows consistent in style with `SmallTransactionList` / `BigTransactionList`; enforce design token usage throughout
-- [ ] **Account name color in transaction rows** — when all accounts are selected (`!$activeAccount`), render the account name/badge in the account's own color (`hex_color` from `$accounts` store) so the source account is immediately scannable
-- [ ] **Widget header toggle styling** — audit all interval pickers and view toggles across widgets; reduce padding/font-size/height; standardize to a single pill/segment-control pattern
+- [x] **Account name color in transaction rows** — when all accounts are selected (`!$activeAccount`), render the account name/badge in the account's own color (`hex_color` from `$accounts` store) so the source account is immediately scannable
+- [x] **Widget header toggle styling** — audit all interval pickers and view toggles across widgets; reduce padding/font-size/height; standardize to a single pill/segment-control pattern
 
 ### Files
 - `src/lib/components/layout/Header.svelte`
@@ -334,3 +334,8 @@ is_paused (bool), created_at
 - **Newsfeed page** — financial news feed
 - **Resources page** — educational content
 - **Themes system** — color palettes + UI styles + icon pack, user-selectable
+- **Keyboard shortcuts customization** — Let users remap shortcuts from the Settings page
+  - Current hardcoded shortcuts: `Ctrl+N` → open Add Transaction modal
+  - UI: a "Keyboard Shortcuts" section in Settings showing each action, its current binding, and a click-to-rebind input
+  - Persist per-user in `localStorage` (or Supabase `preferences` once that table exists)
+  - Shortcut dispatcher should read from the store so all listeners pick up changes without reload

@@ -9,6 +9,8 @@
 
     import type { Category } from '$lib/types';
 
+    import { t } from '$lib/i18n';
+
     let items: Category[] = $state([]);
     let isModalOpen: boolean = $state(false);
     let selectedCategory: Category | null = $state(null);
@@ -42,7 +44,7 @@
     <div class="flex flex-row justify-between items-center gap-2 p-3 ps-6 border-b">
         <div class="flex flex-row items-center gap-2">
             <Folder class="w-5 h-5 {widgetTitleStyle}" />
-            <p class="{widgetTitleStyle}">Categories</p>
+            <p class="{widgetTitleStyle}">{t('categories.title')}</p>
         </div>
     </div>
 
@@ -66,12 +68,12 @@
     </div>
 </div>
 
-<Modal isOpen={isModalOpen} onClose={closeModal} title="Manage category">
+<Modal isOpen={isModalOpen} onClose={closeModal} title={t('categories.manageCategory')}>
     <div class="flex flex-col">
         <div class="flex flex-row items-center gap-4 px-6 py-4 border-b">
             <Folder class="size-5"/>
             <p class="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
-                Edit Category Color
+                {t('categories.editCategoryColor')}
             </p>
         </div>
 

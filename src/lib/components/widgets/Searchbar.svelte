@@ -1,6 +1,7 @@
 <script lang="ts">
     import { Search, X } from 'lucide-svelte';
     import { searchStore } from '$lib/stores/search.svelte';
+    import { t } from '$lib/i18n';
     
     let inputRef: HTMLInputElement | undefined;
 
@@ -31,7 +32,7 @@
     <input
         bind:this={inputRef}
         type="text"
-        placeholder="Search transactions... (Ctrl+K)"
+        placeholder={t('searchbar.placeholder')}
         class="w-full py-1.5 pl-9 pr-8 text-sm bg-transparent border rounded-lg
                dark:border-zinc-800 border-zinc-200
                dark:focus:border-zinc-700 focus:border-zinc-300
@@ -49,7 +50,7 @@
             class="absolute right-2 p-1 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 rounded-md
                    transition-colors duration-200"
             onclick={() => searchStore.clear()}
-            aria-label="Clear search"
+            aria-label={t('searchbar.clearSearch')}
         >
             <X size={14} />
         </button>

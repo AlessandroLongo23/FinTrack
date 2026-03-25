@@ -10,6 +10,7 @@
 
     import ColorPicker from '$lib/components/ColorPicker.svelte';
     import Modal from '$lib/components/Modal.svelte';
+    import { t } from '$lib/i18n';
 
     let { account }: { account: Account } = $props();
 
@@ -88,7 +89,7 @@
                 onclick={openEditModal}
                 onkeydown={(e) => e.key === 'Enter' && openEditModal(e)}
                 class="btn-icon size-7 p-0"
-                aria-label="Edit {currentAccount.name}"
+                aria-label="{t('common.edit')} {currentAccount.name}"
             >
                 <EllipsisVertical class="size-4" aria-hidden="true" />
             </button>
@@ -119,41 +120,41 @@
 </div>
 
 <!-- Edit modal -->
-<Modal isOpen={isModalOpen} onClose={closeModal} title="Edit account">
+<Modal isOpen={isModalOpen} onClose={closeModal} title={t('accounts.editAccount')}>
     <div class="card w-full max-w-xl relative" style="box-shadow: var(--shadow-lg);">
         <div class="card-header">
             <div class="flex items-center gap-2">
                 <SquarePen class="size-5" style="color: oklch(var(--foreground));" aria-hidden="true" />
-                <p class="section-title">Edit Account</p>
+                <p class="section-title">{t('accounts.editAccount')}</p>
             </div>
-            <button onclick={closeModal} class="btn-icon" aria-label="Close modal">
+            <button onclick={closeModal} class="btn-icon" aria-label={t('common.closeModal')}>
                 <X class="size-4" aria-hidden="true" />
             </button>
         </div>
 
         <div class="card-body flex flex-col gap-5">
             <div class="form-group">
-                <label for="account-name" class="label-base">Name</label>
+                <label for="account-name" class="label-base">{t('common.name')}</label>
                 <input
                     type="text"
                     id="account-name"
                     bind:value={editableAccount.name}
                     class="input-base"
-                    placeholder="Account name"
+                    placeholder={t('accounts.accountNamePlaceholder')}
                 />
             </div>
 
             <div class="flex flex-row gap-4">
                 <div class="form-group flex-1">
-                    <label for="account-type" class="label-base">Type</label>
+                    <label for="account-type" class="label-base">{t('common.type')}</label>
                     <select id="account-type" bind:value={editableAccount.type} class="input-base cursor-pointer">
-                        <option value="Bank">Bank</option>
-                        <option value="Mobile">Mobile</option>
+                        <option value="Bank">{t('common.bank')}</option>
+                        <option value="Mobile">{t('common.mobile')}</option>
                     </select>
                 </div>
 
                 <div class="form-group flex-1">
-                    <label for="account-currency" class="label-base">Currency</label>
+                    <label for="account-currency" class="label-base">{t('common.currency')}</label>
                     <select id="account-currency" bind:value={editableAccount.currency} class="input-base cursor-pointer">
                         <option value="EUR">EUR</option>
                         <option value="DKK">DKK</option>
@@ -161,19 +162,19 @@
                 </div>
 
                 <div class="form-group items-center">
-                    <span class="label-base">Color</span>
+                    <span class="label-base">{t('common.color')}</span>
                     <ColorPicker selectedColor={editableAccount.hex_color} onColorSelect={handleColorSelect} />
                 </div>
             </div>
 
             <div class="flex gap-3 pt-2">
-                <button onclick={handleDelete} class="btn-danger flex-1">Delete Account</button>
+                <button onclick={handleDelete} class="btn-danger flex-1">{t('accounts.deleteAccount')}</button>
                 <button
                     onclick={handleSave}
                     disabled={!editableAccount.name || !editableAccount.type || !editableAccount.hex_color}
                     class="btn-secondary flex-1"
                 >
-                    Save Changes
+                    {t('common.saveChanges')}
                 </button>
             </div>
         </div>

@@ -49,9 +49,15 @@ export interface Category {
 	user_id: string;
 	name: string;
 	subcategory_name: string;
-	hex_color: string;
+	hex_color: string;          // accepts oklch() strings or legacy hex / 0xff prefix
+	icon?: string;              // Iconify Solar id, e.g. "solar:bowl-spoon-bold"
+	parent_id?: string | null;  // null = top-level category; uuid = subcategory
 	order?: number;
 	created_at?: string;
+}
+
+export interface CategoryWithChildren extends Category {
+	children: Category[];
 }
 
 // ─── UI / Store Types ────────────────────────────────────────────────
@@ -297,6 +303,7 @@ export interface SubcategoryGroup {
 	name: string;
 	amount: number;
 	hex_color: string;
+	icon?: string;
 	income: boolean;
 }
 
@@ -304,6 +311,7 @@ export interface CategoryGroup {
 	name: string;
 	total: number;
 	hex_color: string;
+	icon?: string;
 	income: boolean;
 	subcategories: SubcategoryGroup[];
 }

@@ -2,6 +2,7 @@ import { categories, activeCategory } from '$lib/stores/categories';
 import { notificationPopup } from '$lib/stores/notificationPopup';
 import { supabase } from '$lib/supabase';
 import type { Category, User } from '$lib/types';
+import { getDefaultIdentity } from '$lib/icons/solarIcons';
 
 export const loadCategories = async (user_id: string): Promise<void> => {
     if (!supabase) return;
@@ -23,23 +24,15 @@ export const loadCategories = async (user_id: string): Promise<void> => {
 export const addCategory = async (category: Partial<Category> & { currency?: string }, user: User): Promise<void> => {
     if (!supabase) return;
     try {
-        let currentCategories: Category[] = [];
-        const unsubCategories = categories.subscribe(value => {
-            currentCategories = value;
-        });
-        unsubCategories();
-
-        const order = currentCategories.length;
-
         const { data, error } = await supabase
             .from('categories')
             .insert({
                 user_id: user.id,
                 name: category.name,
-                subcategory_name: category.subcategory_name,
+                subcategory_name: category.subcategory_name ?? null,
                 hex_color: category.hex_color,
-                currency: category.currency,
-                order: order
+                icon: category.icon ?? null,
+                parent_id: category.parent_id ?? null,
             })
             .select();
 
@@ -75,7 +68,9 @@ export const editCategory = async (category: Category): Promise<void> => {
             .update({
                 name: category.name,
                 subcategory_name: category.subcategory_name,
-                hex_color: category.hex_color
+                hex_color: category.hex_color,
+                icon: category.icon ?? null,
+                parent_id: category.parent_id ?? null
             })
             .eq('id', category.id);
 
@@ -108,6 +103,12 @@ export const editCategory = async (category: Category): Promise<void> => {
 export const deleteCategory = async (category: Category): Promise<void> => {
     if (!supabase) return;
     try {
+        // Delete subcategories first (children whose parent_id = category.id)
+        await supabase
+            .from('categories')
+            .delete()
+            .eq('parent_id', category.id);
+
         const { error } = await supabase
             .from('categories')
             .delete()
@@ -138,5 +139,48 @@ export const deleteCategory = async (category: Category): Promise<void> => {
     } catch (error) {
         console.error(error);
         notificationPopup.error('Error deleting category!');
+    }
+};
+
+export const reorderCategories = async (ordered: Category[]): Promise<void> => {
+    if (!supabase) return;
+    try {
+        await Promise.all(
+            ordered.map((cat, idx) =>
+                supabase!.from('categories').update({ order: idx }).eq('id', cat.id)
+            )
+        );
+        categories.update(current =>
+            current.map(c => {
+                const idx = ordered.findIndex(o => o.id === c.id);
+                return idx === -1 ? c : { ...c, order: idx };
+            })
+        );
+    } catch (error) {
+        console.error('Error reordering categories:', error);
+        notificationPopup.error('Error reordering categories!');
+    }
+};
+
+/** One-time migration: for any category missing an icon or using a legacy hex color,
+ *  auto-assign a Solar icon and OKLCH color based on the category name.
+ *  Safe to call on every CategoryManager open — it only updates rows that need it. */
+export const applyDefaultIdentities = async (): Promise<void> => {
+    if (!supabase) return;
+    let currentCategories: Category[] = [];
+    const unsub = categories.subscribe(v => { currentCategories = v; });
+    unsub();
+
+    const needsUpdate = currentCategories.filter(c =>
+        !c.icon || !c.hex_color.startsWith('oklch')
+    );
+
+    for (const cat of needsUpdate) {
+        const { icon, color } = getDefaultIdentity(cat.name);
+        await editCategory({
+            ...cat,
+            icon: cat.icon || icon,
+            hex_color: cat.hex_color.startsWith('oklch') ? cat.hex_color : color
+        });
     }
 };

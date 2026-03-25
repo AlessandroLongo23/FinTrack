@@ -15,6 +15,7 @@
     import { Currency, type DateGroupedTransactions } from '$lib/types';
 
     import TransactionItem from '$lib/components/widgets/TransactionItem.svelte';
+    import { t } from '$lib/i18n';
     import TransferItem from '$lib/components/widgets/TransferItem.svelte';
     import Searchbar from '$lib/components/widgets/Searchbar.svelte';
     import MonthPicker from '$lib/components/widgets/MonthPicker.svelte';
@@ -133,7 +134,7 @@
     <div class="card-header">
         <div class="flex items-center gap-2">
             <List class="size-5" style="color: oklch(var(--foreground));" aria-hidden="true" />
-            <p class={widgetTitleStyle}>Transactions</p>
+            <p class={widgetTitleStyle}>{t('transactions.title')}</p>
         </div>
         <Searchbar />
     </div>
@@ -145,11 +146,11 @@
                 <div class="flex items-center">
                     <div class="badge-neutral flex items-center gap-2">
                         <Clock class="size-3.5" aria-hidden="true" />
-                        <span>Time period: {$selectedTimeFrame.label}</span>
+                        <span>{t('common.timePeriod')} {$selectedTimeFrame.label}</span>
                         <button
                             onclick={clearTimeFrameFilter}
                             class="ml-0.5 hover:opacity-75 transition-opacity"
-                            aria-label="Clear time frame filter"
+                            aria-label={t('common.clearFilter')}
                         >
                             <X class="size-3" aria-hidden="true" />
                         </button>
@@ -158,11 +159,11 @@
             {/if}
 
             {#if hasTransactions}
-                <div class="flex items-center justify-between w-full">
+                <div class="flex items-center w-full">
                     <button
                         onclick={prevMonth}
                         class="btn-icon {isTherePrevMonth ? '' : 'pointer-events-none opacity-0'}"
-                        aria-label="Previous month"
+                        aria-label={t('common.previousMonth')}
                     >
                         <ChevronLeft class="size-5" aria-hidden="true" />
                     </button>
@@ -178,7 +179,7 @@
                     <button
                         onclick={nextMonth}
                         class="btn-icon {isThereNextMonth ? '' : 'pointer-events-none opacity-0'}"
-                        aria-label="Next month"
+                        aria-label={t('common.nextMonth')}
                     >
                         <ChevronRight class="size-5" aria-hidden="true" />
                     </button>
@@ -225,7 +226,7 @@
             {:else}
                 <div class="flex items-center justify-center h-full">
                     <p class="text-sm" style="color: oklch(var(--muted-foreground));">
-                        {searchStore.query ? 'No matching transactions' : $selectedTimeFrame ? 'No transactions in this period' : 'No transactions yet'}
+                        {searchStore.query ? t('transactions.noMatchingTransactions') : $selectedTimeFrame ? t('transactions.noTransactionsInPeriod') : t('transactions.noTransactions')}
                     </p>
                 </div>
             {/if}

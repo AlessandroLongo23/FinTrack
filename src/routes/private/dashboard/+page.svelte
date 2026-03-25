@@ -16,6 +16,7 @@
     import { formatAmount } from '$lib/utils/format.svelte';
     import { selectedTimeFrame } from '$lib/stores/filters.svelte';
     import { Currency, type Category, type SelectedTimeFrame } from '$lib/types';
+    import { t } from '$lib/i18n';
 
     import type { User } from '$lib/types';
 
@@ -97,25 +98,25 @@
     <!-- Row 1: KPI cards — 2×2 on mobile, 4-col on desktop -->
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4 flex-shrink-0">
         <KpiCard
-            label="Total Balance"
+            label={t('dashboard.totalBalance')}
             value={fmt(totalBalance)}
             icon={Wallet}
             iconColor="#6366f1"
         />
         <KpiCard
-            label="Monthly Expenses"
+            label={t('dashboard.monthlyExpenses')}
             value={fmt(monthlyExpenses)}
             icon={TrendingDown}
             iconColor="#ef4444"
         />
         <KpiCard
-            label="Monthly Income"
+            label={t('dashboard.monthlyIncome')}
             value={fmt(monthlyIncome)}
             icon={TrendingUp}
             iconColor="#10b981"
         />
         <KpiCard
-            label="Budget Remaining"
+            label={t('dashboard.budgetRemaining')}
             value={fmt(totalBudgetRemaining)}
             icon={PiggyBank}
             iconColor="#f59e0b"

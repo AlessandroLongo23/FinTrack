@@ -10,6 +10,7 @@
     import ColorPicker from '$lib/components/ColorPicker.svelte';
     import Account from '$lib/components/widgets/Account.svelte';
     import Modal from '$lib/components/Modal.svelte';
+    import { t } from '$lib/i18n';
 
     let { user, shared = false }: { user: User | null; shared?: boolean } = $props();
 
@@ -41,11 +42,11 @@
     <div class="card-header">
         <div class="flex items-center gap-2">
             <CreditCard class="size-5" style="color: oklch(var(--foreground));" aria-hidden="true" />
-            <p class={widgetTitleStyle}>Accounts</p>
+            <p class={widgetTitleStyle}>{t('accounts.title')}</p>
         </div>
-        <button onclick={toggleModal} class="btn-ghost" aria-label="Add new account">
+        <button onclick={toggleModal} class="btn-ghost" aria-label={t('accounts.addNew')}>
             <Plus class="size-4" aria-hidden="true" />
-            <span class="text-sm font-medium">Add New</span>
+            <span class="text-sm font-medium">{t('accounts.addNew')}</span>
         </button>
     </div>
 
@@ -54,7 +55,7 @@
         use:dndzone={{items, flipDurationMs: 300}}
         onconsider={handleDndConsider}
         onfinalize={handleDndFinalize}
-        aria-label="Accounts list (drag to reorder)"
+        aria-label={t('accounts.accountsListDnd')}
     >
         {#each items as account (account.id)}
             <div class="touch-none">
@@ -65,38 +66,38 @@
 </div>
 
 <!-- Add account modal -->
-<Modal isOpen={isModalOpen} onClose={closeModal} title="Add account">
+<Modal isOpen={isModalOpen} onClose={closeModal} title={t('accounts.addNewAccountTitle')}>
     <div class="card w-full max-w-lg" style="box-shadow: var(--shadow-lg);">
         <div class="card-header">
-            <p class="section-title">Add New Account</p>
-            <button onclick={closeModal} class="btn-icon" aria-label="Close modal">
+            <p class="section-title">{t('accounts.addNewAccountTitle')}</p>
+            <button onclick={closeModal} class="btn-icon" aria-label={t('common.closeModal')}>
                 <X class="size-4" aria-hidden="true" />
             </button>
         </div>
 
         <div class="card-body flex flex-col gap-5">
             <div class="form-group">
-                <label for="new-account-name" class="label-base">Name</label>
+                <label for="new-account-name" class="label-base">{t('common.name')}</label>
                 <input
                     type="text"
                     id="new-account-name"
                     bind:value={newAccount.name}
                     class="input-base"
-                    placeholder="Account name"
+                    placeholder={t('accounts.accountNamePlaceholder')}
                 />
             </div>
 
             <div class="flex gap-4">
                 <div class="form-group flex-1">
-                    <label for="new-account-type" class="label-base">Type</label>
+                    <label for="new-account-type" class="label-base">{t('common.type')}</label>
                     <select id="new-account-type" bind:value={newAccount.type} class="input-base cursor-pointer">
-                        <option value="Bank">Bank</option>
-                        <option value="Mobile">Mobile</option>
+                        <option value="Bank">{t('common.bank')}</option>
+                        <option value="Mobile">{t('common.mobile')}</option>
                     </select>
                 </div>
 
                 <div class="form-group flex-1">
-                    <label for="new-account-currency" class="label-base">Currency</label>
+                    <label for="new-account-currency" class="label-base">{t('common.currency')}</label>
                     <select id="new-account-currency" bind:value={newAccount.currency} class="input-base cursor-pointer">
                         <option value="EUR">EUR</option>
                         <option value="DKK">DKK</option>
@@ -104,7 +105,7 @@
                 </div>
 
                 <div class="form-group items-center">
-                    <span class="label-base">Color</span>
+                    <span class="label-base">{t('common.color')}</span>
                     <ColorPicker selectedColor={newAccount.hex_color} onColorSelect={handleColorSelect} />
                 </div>
             </div>
@@ -114,7 +115,7 @@
                 disabled={!newAccount.name || !newAccount.type || !newAccount.hex_color}
                 class="btn-brand w-full justify-center py-2.5"
             >
-                Add Account
+                {t('accounts.addAccount')}
             </button>
         </div>
     </div>

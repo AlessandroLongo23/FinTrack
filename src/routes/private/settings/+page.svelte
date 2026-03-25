@@ -1,42 +1,50 @@
 <script lang="ts">
 	import { preferences } from '$lib/stores/preferences';
 	import { enabledCurrencies, defaultCurrency, currenciesNameMap, currencySymbolsMap, currencyFlagCodesMap } from '$lib/stores/currency';
+	import { iconStyle, ICON_STYLES } from '$lib/stores/iconStyle';
 	import { Currency } from '$lib/types';
 	import { TriangleAlert, ChevronDown } from 'lucide-svelte';
 	import { slide } from 'svelte/transition';
+	import Icon from '@iconify/svelte';
 
 	import Preference from '$lib/components/Preference.svelte';
+	import { t } from '$lib/i18n';
 
-	const CURRENCY_GROUPS: { label: string; currencies: Currency[] }[] = [
+	// Preview icon for the style picker (one well-known icon shown in each style)
+	const PREVIEW_ICON = 'solar:wallet';
+
+	type CurrencyGroupKey = 'main' | 'europe' | 'asia' | 'middleEast' | 'africa' | 'southAmerica';
+
+	const CURRENCY_GROUPS: { key: CurrencyGroupKey; currencies: Currency[] }[] = [
 		{
-			label: 'Principali',
+			key: 'main',
 			currencies: [Currency.EUR, Currency.USD, Currency.GBP, Currency.JPY, Currency.AUD, Currency.CAD, Currency.CHF, Currency.CNY, Currency.HKD, Currency.NZD, Currency.SGD],
 		},
 		{
-			label: 'Europa',
+			key: 'europe',
 			currencies: [Currency.DKK, Currency.NOK, Currency.SEK, Currency.ISK, Currency.PLN, Currency.CZK, Currency.HUF, Currency.RON, Currency.BGN, Currency.RSD, Currency.HRK],
 		},
 		{
-			label: 'Asia',
+			key: 'asia',
 			currencies: [Currency.INR, Currency.KRW, Currency.THB, Currency.IDR, Currency.MYR, Currency.PHP, Currency.VND, Currency.TWD, Currency.PKR, Currency.BDT],
 		},
 		{
-			label: 'Medio Oriente',
+			key: 'middleEast',
 			currencies: [Currency.AED, Currency.SAR, Currency.QAR, Currency.KWD, Currency.ILS],
 		},
 		{
-			label: 'Africa',
+			key: 'africa',
 			currencies: [Currency.ZAR, Currency.NGN, Currency.EGP, Currency.KES, Currency.GHS, Currency.MAD, Currency.ETB, Currency.TZS],
 		},
 		{
-			label: 'Sud America',
+			key: 'southAmerica',
 			currencies: [Currency.BRL, Currency.MXN, Currency.ARS, Currency.CLP, Currency.COP, Currency.PEN, Currency.UYU],
 		},
 	];
 
-	// Open state per group: "Principali" open by default, rest collapsed
+	// Open state per group: first group open by default, rest collapsed
 	let openGroups = $state<Record<string, boolean>>(
-		Object.fromEntries(CURRENCY_GROUPS.map((g, i) => [g.label, i === 0]))
+		Object.fromEntries(CURRENCY_GROUPS.map((g, i) => [g.key, i === 0]))
 	);
 
 	let username = $state('');
@@ -46,13 +54,13 @@
 
 	const handleSaveChanges = () => {
 		if (currentPassword !== '') {
-			alert('Current password is incorrect');
+			alert(t('settings.incorrectPassword'));
 			return;
 		}
 	};
 
 	const handleDeleteAccount = () => {
-		if (confirm('Are you sure you want to delete your account? This action cannot be undone.'))
+		if (confirm(t('settings.deleteAccountConfirm')))
 			console.log('Deleting account...');
 	};
 </script>
@@ -61,57 +69,57 @@
 	<!-- Profile section -->
 	<div class="card-padded w-full max-w-2xl">
 		<div class="mb-5">
-			<p class="page-title">Profile</p>
-			<p class="text-sm" style="color: oklch(var(--muted-foreground));">Manage your account details and preferences</p>
+			<p class="page-title">{t('settings.profile')}</p>
+			<p class="text-sm" style="color: oklch(var(--muted-foreground));">{t('settings.manageAccountDetails')}</p>
 		</div>
 
 		<div class="flex flex-col gap-4">
 			<div class="form-group">
-				<label for="username" class="label-base">Username</label>
+				<label for="username" class="label-base">{t('settings.username')}</label>
 				<input
 					id="username"
 					bind:value={username}
 					class="input-base"
-					placeholder="Enter your username"
+					placeholder={t('settings.enterUsername')}
 				/>
 			</div>
 
 			<div class="form-group">
-				<label for="email" class="label-base">Email</label>
+				<label for="email" class="label-base">{t('settings.email')}</label>
 				<input
 					id="email"
 					type="email"
 					bind:value={email}
 					class="input-base"
-					placeholder="Enter your email"
+					placeholder={t('settings.enterEmail')}
 				/>
 			</div>
 
 			<div class="form-group">
-				<label for="current-password" class="label-base">Current Password</label>
+				<label for="current-password" class="label-base">{t('settings.currentPassword')}</label>
 				<input
 					id="current-password"
 					type="password"
 					bind:value={currentPassword}
 					class="input-base"
-					placeholder="Enter current password"
+					placeholder={t('settings.enterCurrentPassword')}
 				/>
 			</div>
 
 			<div class="form-group">
-				<label for="new-password" class="label-base">New Password</label>
+				<label for="new-password" class="label-base">{t('settings.newPassword')}</label>
 				<input
 					id="new-password"
 					type="password"
 					bind:value={newPassword}
 					class="input-base"
-					placeholder="Enter new password"
+					placeholder={t('settings.enterNewPassword')}
 				/>
 			</div>
 
 			<div>
 				<button onclick={handleSaveChanges} class="btn-brand">
-					Save Changes
+					{t('settings.saveChanges')}
 				</button>
 			</div>
 		</div>
@@ -120,8 +128,8 @@
 	<!-- Preferences section -->
 	<div class="card-padded w-full max-w-2xl">
 		<div class="mb-5">
-			<p class="page-title">Preferences</p>
-			<p class="text-sm" style="color: oklch(var(--muted-foreground));">Customize your app experience</p>
+			<p class="page-title">{t('settings.preferences')}</p>
+			<p class="text-sm" style="color: oklch(var(--muted-foreground));">{t('settings.customizeExperience')}</p>
 		</div>
 
 		<div class="flex flex-col">
@@ -131,16 +139,57 @@
 		</div>
 	</div>
 
+	<!-- Icon Style section -->
+	<div class="card-padded w-full max-w-2xl">
+		<div class="mb-4">
+			<p class="page-title">{t('settings.iconStyle')}</p>
+			<p class="text-sm" style="color: oklch(var(--muted-foreground));">{t('settings.iconStyleDescription')}</p>
+		</div>
+
+		<div class="flex gap-3">
+			{#each ICON_STYLES as opt (opt.value)}
+				{@const isSelected = $iconStyle === opt.value}
+				<button
+					type="button"
+					onclick={() => iconStyle.set(opt.value)}
+					class="flex flex-col items-center gap-2 flex-1 py-3 rounded-xl transition-[background-color,box-shadow] duration-150"
+					style="
+						background: {isSelected ? 'color-mix(in oklch, oklch(var(--brand)) 10%, oklch(var(--surface-hover)))' : 'oklch(var(--surface-hover))'};
+						box-shadow: {isSelected ? 'inset 0 0 0 2px oklch(var(--brand))' : 'inset 0 0 0 1px oklch(var(--border))'};
+					"
+					aria-pressed={isSelected}
+					aria-label="{opt.label} icon style"
+				>
+					<span
+						class="flex items-center justify-center size-10 rounded-xl"
+						style="
+							background: {isSelected ? 'color-mix(in oklch, oklch(var(--brand)) 12%, transparent)' : 'oklch(var(--card))'};
+							color: {isSelected ? 'oklch(var(--brand))' : 'oklch(var(--muted-foreground))'};
+						"
+					>
+						<Icon icon="{PREVIEW_ICON}-{opt.value}" width={22} height={22} />
+					</span>
+					<span
+						class="text-xs font-medium"
+						style="color: {isSelected ? 'oklch(var(--brand))' : 'oklch(var(--muted-foreground))'};"
+					>
+						{opt.label}
+					</span>
+				</button>
+			{/each}
+		</div>
+	</div>
+
 	<!-- Currencies section -->
 	<div class="card-padded w-full max-w-2xl">
 		<div class="mb-4">
-			<p class="page-title">Currencies</p>
-			<p class="text-sm" style="color: oklch(var(--muted-foreground));">Choose which currencies appear in the selector and set your default.</p>
+			<p class="page-title">{t('settings.currencies')}</p>
+			<p class="text-sm" style="color: oklch(var(--muted-foreground));">{t('settings.chooseCurrencies')}</p>
 		</div>
 
 		<!-- Default currency picker -->
 		<div class="mb-5">
-			<p class="text-xs font-semibold uppercase tracking-widest mb-2.5" style="color: oklch(var(--muted-foreground)); letter-spacing: 0.08em;">Default currency</p>
+			<p class="text-xs font-semibold uppercase tracking-widest mb-2.5" style="color: oklch(var(--muted-foreground)); letter-spacing: 0.08em;">{t('settings.defaultCurrency')}</p>
 			<div class="flex flex-wrap gap-2">
 				{#each $enabledCurrencies as currency}
 					{@const isDefault = $defaultCurrency === currency}
@@ -178,16 +227,16 @@
 
 		<div class="h-px w-full mb-4" style="background-color: oklch(var(--border));"></div>
 
-		<p class="text-xs font-semibold uppercase tracking-widest mb-2.5" style="color: oklch(var(--muted-foreground)); letter-spacing: 0.08em;">Enabled currencies</p>
+		<p class="text-xs font-semibold uppercase tracking-widest mb-2.5" style="color: oklch(var(--muted-foreground)); letter-spacing: 0.08em;">{t('settings.enabledCurrencies')}</p>
 
 		<div class="flex flex-col gap-1">
-			{#each CURRENCY_GROUPS as group (group.label)}
+			{#each CURRENCY_GROUPS as group (group.key)}
 				{@const enabledCount = group.currencies.filter(c => $enabledCurrencies.includes(c)).length}
-				{@const isOpen = openGroups[group.label]}
+				{@const isOpen = openGroups[group.key]}
 
 				<!-- Group header -->
 				<button
-					onclick={() => { openGroups[group.label] = !openGroups[group.label]; }}
+					onclick={() => { openGroups[group.key] = !openGroups[group.key]; }}
 					class="flex items-center gap-2 w-full px-3 py-2.5 rounded-lg text-sm font-medium cursor-pointer text-left"
 					style="background-color: {isOpen ? 'oklch(var(--surface-hover))' : 'transparent'};"
 					onmouseenter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'oklch(var(--surface-hover))'; }}
@@ -197,7 +246,7 @@
 						class="size-3.5 flex-shrink-0 transition-transform duration-200"
 						style="color: oklch(var(--muted-foreground)); transform: rotate({isOpen ? '0deg' : '-90deg'});"
 					/>
-					<span style="color: oklch(var(--foreground));">{group.label}</span>
+					<span style="color: oklch(var(--foreground));">{t(`settings.currencyGroups.${group.key}`)}</span>
 					<span class="text-xs ml-auto flex-shrink-0" style="color: oklch(var(--muted-foreground));">
 						{enabledCount}/{group.currencies.length}
 					</span>
@@ -264,9 +313,9 @@
 		<div class="mb-5">
 			<div class="flex flex-row gap-2 items-center mb-1">
 				<TriangleAlert class="size-5" style="color: oklch(var(--danger));" aria-hidden="true" />
-				<p class="page-title">Account</p>
+				<p class="page-title">{t('settings.account')}</p>
 			</div>
-			<p class="text-sm" style="color: oklch(var(--muted-foreground));">Logout or delete your account</p>
+			<p class="text-sm" style="color: oklch(var(--muted-foreground));">{t('settings.logoutOrDelete')}</p>
 		</div>
 
 		<div class="flex flex-row gap-3">
@@ -274,7 +323,7 @@
 				href="/auth/signout"
 				class="btn-danger flex-1 text-center"
 			>
-				Logout
+				{t('settings.logout')}
 			</a>
 
 			<button
@@ -282,7 +331,7 @@
 				class="btn-secondary flex-1"
 				style="color: oklch(var(--danger)); border-color: oklch(var(--danger) / 0.4);"
 			>
-				Delete Account
+				{t('settings.deleteAccount')}
 			</button>
 		</div>
 	</div>

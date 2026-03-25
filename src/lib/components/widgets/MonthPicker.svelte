@@ -1,7 +1,7 @@
 <script lang="ts">
-    import { ChevronLeft, ChevronRight, ChevronDown } from 'lucide-svelte';
     import { monthNames } from '$lib/data.svelte';
     import type { DateGroupedTransactions } from '$lib/types';
+    import { tick } from 'svelte';
 
     let {
         years,
@@ -17,305 +17,250 @@
         onSelect: (yearIndex: number, monthIndex: number) => void;
     } = $props();
 
-    let isOpen = $state(false);
-    let pickerYear = $state('');
-
-    function toggle() {
-        if (!isOpen) {
-            pickerYear = years[selectedYearIndex] ?? '';
-        }
-        isOpen = !isOpen;
-    }
-
-    function prevYear() {
-        const idx = years.indexOf(pickerYear);
-        if (idx > 0) pickerYear = years[idx - 1];
-    }
-
-    function nextYear() {
-        const idx = years.indexOf(pickerYear);
-        if (idx < years.length - 1) pickerYear = years[idx + 1];
-    }
-
-    // Month numbers (0-11) that have data for the currently viewed picker year
-    let availableMonthNums = $derived(
-        pickerYear ? Object.keys(filteredTransactions[pickerYear] || {}).map(Number) : []
+    // Flat chronological list of all available month-year pairs
+    let allMonths = $derived(
+        years.flatMap((year, yi) =>
+            Object.keys(filteredTransactions[year] || {})
+                .sort((a, b) => Number(a) - Number(b))
+                .map((monthKey, mi) => ({
+                    year,
+                    yi,
+                    mi,
+                    monthNum: Number(monthKey),
+                }))
+        )
     );
 
-    // The actual month number (0-11) currently selected in the list
-    let selectedMonthNum = $derived.by(() => {
+    let selectedFlatIndex = $derived.by(() => {
         const yearStr = years[selectedYearIndex];
         if (!yearStr) return -1;
         const monthKeys = Object.keys(filteredTransactions[yearStr] || {})
             .sort((a, b) => Number(a) - Number(b));
-        return Number(monthKeys[selectedMonthIndex] ?? -1);
-    });
-
-    let selectedYear = $derived(years[selectedYearIndex] ?? '');
-
-    let triggerLabel = $derived.by(() => {
-        const yearStr = years[selectedYearIndex];
-        if (!yearStr) return '';
-        const monthKeys = Object.keys(filteredTransactions[yearStr] || {})
-            .sort((a, b) => Number(a) - Number(b));
         const monthNum = Number(monthKeys[selectedMonthIndex] ?? -1);
-        if (monthNum < 0 || !monthNames[monthNum]) return '';
-        return `${monthNames[monthNum].full} ${yearStr}`;
+        return allMonths.findIndex(m => m.year === yearStr && m.monthNum === monthNum);
     });
 
-    let canGoPrev = $derived(years.indexOf(pickerYear) > 0);
-    let canGoNext = $derived(years.indexOf(pickerYear) < years.length - 1);
+    let scrollEl = $state<HTMLElement | null>(null);
 
-    function selectMonth(monthNum: number) {
-        if (!availableMonthNums.includes(monthNum)) return;
-        const yearIdx = years.indexOf(pickerYear);
-        const monthKeys = Object.keys(filteredTransactions[pickerYear] || {})
-            .sort((a, b) => Number(a) - Number(b));
-        const monthIdx = monthKeys.indexOf(String(monthNum));
-        if (monthIdx === -1) return;
-        onSelect(yearIdx, monthIdx);
-        isOpen = false;
+    // Suppressed while user is actively scrolling/dragging so we don't
+    // fight the user's input with a competing smooth-scroll animation.
+    let isScrolling = false;
+
+    async function centerSelected() {
+        await tick();
+        if (isScrolling || !scrollEl || selectedFlatIndex < 0) return;
+        const items = scrollEl.querySelectorAll<HTMLElement>('.month-item');
+        const item = items[selectedFlatIndex];
+        if (!item) return;
+        const containerRect = scrollEl.getBoundingClientRect();
+        const itemRect = item.getBoundingClientRect();
+        const itemCenter = itemRect.left + itemRect.width / 2;
+        const containerCenter = containerRect.left + containerRect.width / 2;
+        scrollEl.scrollTo({ left: scrollEl.scrollLeft + (itemCenter - containerCenter), behavior: 'smooth' });
     }
 
-    function handleKeydown(e: KeyboardEvent) {
-        if (e.key === 'Escape') isOpen = false;
+    $effect(() => {
+        selectedFlatIndex;
+        centerSelected();
+    });
+
+    function scrollActions(node: HTMLElement) {
+        let isDragging = false;
+        let hasDragged = false;
+        let startX = 0;
+        let startScrollLeft = 0;
+        let wheelEndTimer: ReturnType<typeof setTimeout> | null = null;
+
+        // Find the item whose center is closest to the strip center and select it.
+        function findAndSelectClosest() {
+            const items = node.querySelectorAll<HTMLElement>('.month-item');
+            const containerRect = node.getBoundingClientRect();
+            const containerCenter = containerRect.left + containerRect.width / 2;
+            let closestIdx = -1, closestDist = Infinity;
+            items.forEach((item, i) => {
+                const rect = item.getBoundingClientRect();
+                const dist = Math.abs((rect.left + rect.width / 2) - containerCenter);
+                if (dist < closestDist) { closestDist = dist; closestIdx = i; }
+            });
+            if (closestIdx < 0) return;
+            const month = allMonths[closestIdx];
+            if (month && closestIdx !== selectedFlatIndex) {
+                onSelect(month.yi, month.mi);
+            }
+        }
+
+        function onWheel(e: WheelEvent) {
+            if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+            e.preventDefault();
+            isScrolling = true;
+            node.scrollLeft += e.deltaY;
+            findAndSelectClosest();
+            if (wheelEndTimer) clearTimeout(wheelEndTimer);
+            wheelEndTimer = setTimeout(() => {
+                isScrolling = false;
+                centerSelected();
+            }, 180);
+        }
+
+        function onMouseDown(e: MouseEvent) {
+            isDragging = true;
+            isScrolling = true;
+            hasDragged = false;
+            startX = e.pageX;
+            startScrollLeft = node.scrollLeft;
+            node.style.cursor = 'grabbing';
+            node.style.userSelect = 'none';
+        }
+
+        function onMouseMove(e: MouseEvent) {
+            if (!isDragging) return;
+            const dx = e.pageX - startX;
+            if (Math.abs(dx) > 4) hasDragged = true;
+            node.scrollLeft = startScrollLeft - dx;
+            findAndSelectClosest();
+        }
+
+        function onMouseUp() {
+            if (!isDragging) return;
+            isDragging = false;
+            isScrolling = false;
+            node.style.cursor = '';
+            node.style.userSelect = '';
+            centerSelected();
+            setTimeout(() => { hasDragged = false; }, 0);
+        }
+
+        function onClickCapture(e: MouseEvent) {
+            if (hasDragged) { e.stopPropagation(); e.preventDefault(); }
+        }
+
+        node.addEventListener('wheel', onWheel, { passive: false });
+        node.addEventListener('mousedown', onMouseDown);
+        node.addEventListener('click', onClickCapture, true);
+        window.addEventListener('mousemove', onMouseMove);
+        window.addEventListener('mouseup', onMouseUp);
+
+        return {
+            destroy() {
+                node.removeEventListener('wheel', onWheel);
+                node.removeEventListener('mousedown', onMouseDown);
+                node.removeEventListener('click', onClickCapture, true);
+                window.removeEventListener('mousemove', onMouseMove);
+                window.removeEventListener('mouseup', onMouseUp);
+                if (wheelEndTimer) clearTimeout(wheelEndTimer);
+            }
+        };
+    }
+
+    function opacity(dist: number) {
+        if (dist === 0) return 1;
+        if (dist === 1) return 0.45;
+        if (dist === 2) return 0.22;
+        return 0.1;
     }
 </script>
 
-<svelte:window onkeydown={handleKeydown} />
-
-<div class="picker-root">
-    {#if isOpen}
-        <div
-            class="picker-backdrop"
-            onclick={() => isOpen = false}
-            role="presentation"
-        ></div>
-    {/if}
-
-    <!-- Trigger -->
-    <button
-        onclick={toggle}
-        class="picker-trigger"
-        aria-haspopup="true"
-        aria-expanded={isOpen}
-        aria-label="Select month: {triggerLabel}"
-    >
-        <span class="picker-trigger-label">{triggerLabel}</span>
-        <ChevronDown class="picker-chevron {isOpen ? 'picker-chevron--open' : ''}" aria-hidden="true" />
-    </button>
-
-    <!-- Dropdown -->
-    {#if isOpen}
-        <div class="picker-dropdown" role="dialog" aria-label="Month picker">
-            <!-- Year navigation -->
-            <div class="picker-year-row">
-                <button
-                    onclick={prevYear}
-                    disabled={!canGoPrev}
-                    class="picker-year-btn"
-                    aria-label="Previous year"
-                >
-                    <ChevronLeft class="size-3.5" aria-hidden="true" />
-                </button>
-                <span class="picker-year-label">{pickerYear}</span>
-                <button
-                    onclick={nextYear}
-                    disabled={!canGoNext}
-                    class="picker-year-btn"
-                    aria-label="Next year"
-                >
-                    <ChevronRight class="size-3.5" aria-hidden="true" />
-                </button>
-            </div>
-
-            <!-- Month grid — 3 columns × 4 rows -->
-            <div class="picker-grid">
-                {#each monthNames as month, i}
-                    {@const isAvailable = availableMonthNums.includes(i)}
-                    {@const isSelected = pickerYear === selectedYear && i === selectedMonthNum}
-                    <button
-                        onclick={() => selectMonth(i)}
-                        disabled={!isAvailable}
-                        class="picker-month"
-                        class:picker-month--selected={isSelected}
-                        class:picker-month--disabled={!isAvailable}
-                        aria-pressed={isSelected}
-                        aria-label="{month.full}{!isAvailable ? ' (no data)' : ''}"
-                    >
-                        {month.abbr}
-                    </button>
-                {/each}
-            </div>
-        </div>
-    {/if}
+<div class="strip-wrap">
+    <div class="strip" bind:this={scrollEl} use:scrollActions>
+        {#each allMonths as month, i}
+            {@const dist = Math.abs(i - selectedFlatIndex)}
+            {@const isSelected = dist === 0}
+            {@const isYearStart = i === 0 || month.year !== allMonths[i - 1].year}
+            {@const showYear = isYearStart || isSelected}
+            <button
+                class="month-item"
+                class:selected={isSelected}
+                style="--op: {opacity(dist)}"
+                onclick={() => onSelect(month.yi, month.mi)}
+                aria-pressed={isSelected}
+                aria-label="{monthNames[month.monthNum]?.full ?? ''} {month.year}"
+            >
+                <span class="yr" class:yr-visible={showYear}>{month.year}</span>
+                <span class="mo">
+                    {isSelected
+                        ? (monthNames[month.monthNum]?.full ?? '')
+                        : (monthNames[month.monthNum]?.abbr ?? '')}
+                </span>
+            </button>
+        {/each}
+    </div>
 </div>
 
 <style>
-    .picker-root {
-        position: relative;
+    .strip-wrap {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        mask-image: linear-gradient(to right, transparent 0%, black 14%, black 86%, transparent 100%);
+        -webkit-mask-image: linear-gradient(to right, transparent 0%, black 14%, black 86%, transparent 100%);
     }
 
-    /* ── Backdrop ── */
-    .picker-backdrop {
-        position: fixed;
-        inset: 0;
-        z-index: 99;
-    }
-
-    /* ── Trigger button ── */
-    .picker-trigger {
-        display: inline-flex;
+    .strip {
+        display: flex;
         align-items: center;
-        gap: 0.25rem;
-        padding: 0.25rem 0.5rem;
-        border-radius: var(--radius-sm);
+        overflow-x: auto;
+        scrollbar-width: none;
+        cursor: grab;
+        padding-inline: 50%;
+    }
+
+    .strip:active {
+        cursor: grabbing;
+    }
+
+    .strip::-webkit-scrollbar {
+        display: none;
+    }
+
+    .month-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1px;
+        padding: 0.2rem 0.625rem;
         border: none;
         background: transparent;
-        color: oklch(var(--foreground));
         cursor: pointer;
-        transition:
-            background var(--duration-fast) var(--ease-standard),
-            color var(--duration-fast);
-    }
-    .picker-trigger:hover {
-        background: oklch(var(--surface-hover));
-    }
-    .picker-trigger:focus-visible {
-        outline: 2px solid oklch(var(--brand) / 0.35);
-        outline-offset: 2px;
-    }
-    .picker-trigger:active {
-        background: oklch(var(--surface-hover));
-        transform: scale(0.98);
+        border-radius: var(--radius-sm);
+        flex-shrink: 0;
+        opacity: var(--op, 1);
+        transition: opacity 220ms ease;
     }
 
-    .picker-trigger-label {
-        font-size: 0.875rem;
-        font-weight: 600;
-        letter-spacing: -0.01em;
-    }
-
-    /* ── Chevron ── */
-    :global(.picker-chevron) {
-        width: 0.875rem;
-        height: 0.875rem;
-        opacity: 0.45;
-        transition:
-            transform var(--duration-base) var(--ease-spring),
-            opacity var(--duration-fast);
-    }
-    :global(.picker-chevron--open) {
-        transform: rotate(180deg);
+    .month-item:hover:not(.selected) {
         opacity: 0.7;
     }
 
-    /* ── Dropdown panel ── */
-    .picker-dropdown {
-        position: absolute;
-        left: 50%;
-        top: calc(100% + 6px);
-        transform: translateX(-50%);
-        z-index: 100;
-        min-width: 196px;
-        background: oklch(var(--card));
-        border: 1px solid oklch(var(--border));
-        border-radius: var(--radius);
-        box-shadow: var(--shadow-lg);
-        animation: picker-appear 150ms var(--ease-spring) both;
-        overflow: hidden;
+    .month-item.selected {
+        cursor: default;
     }
 
-    @keyframes picker-appear {
-        from {
-            opacity: 0;
-            transform: translateX(-50%) scale(0.96) translateY(-6px);
-        }
-        to {
-            opacity: 1;
-            transform: translateX(-50%) scale(1) translateY(0);
-        }
-    }
-
-    /* ── Year row ── */
-    .picker-year-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 0.5rem 0.5rem 0.5rem 0.5rem;
-        border-bottom: 1px solid oklch(var(--border));
-    }
-
-    .picker-year-label {
-        font-size: 0.8125rem;
-        font-weight: 700;
-        letter-spacing: -0.02em;
-        color: oklch(var(--foreground));
-        min-width: 3rem;
-        text-align: center;
-    }
-
-    .picker-year-btn {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 1.625rem;
-        height: 1.625rem;
-        border-radius: var(--radius-sm);
-        border: none;
-        background: transparent;
+    .yr {
+        font-size: 0.6rem;
+        font-weight: 500;
         color: oklch(var(--muted-foreground));
-        cursor: pointer;
-        transition: background var(--duration-fast), color var(--duration-fast);
-    }
-    .picker-year-btn:hover:not(:disabled) {
-        background: oklch(var(--surface-hover));
-        color: oklch(var(--foreground));
-    }
-    .picker-year-btn:disabled {
-        opacity: 0.25;
-        cursor: not-allowed;
+        letter-spacing: 0.03em;
+        line-height: 1;
+        min-height: 0.75rem;
+        visibility: hidden;
+        white-space: nowrap;
     }
 
-    /* ── Month grid ── */
-    .picker-grid {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 3px;
-        padding: 0.5rem;
+    .yr.yr-visible {
+        visibility: visible;
     }
 
-    .picker-month {
-        padding: 0.45rem 0.25rem;
-        border-radius: var(--radius-sm);
-        border: none;
-        background: transparent;
-        font-size: 0.8125rem;
+    .mo {
+        font-size: 0.8rem;
         font-weight: 500;
         color: oklch(var(--foreground));
-        cursor: pointer;
-        text-align: center;
-        transition:
-            background var(--duration-fast) var(--ease-standard),
-            color var(--duration-fast);
+        line-height: 1.2;
+        white-space: nowrap;
+        letter-spacing: -0.01em;
     }
-    .picker-month:not(.picker-month--disabled):not(.picker-month--selected):hover {
-        background: oklch(var(--surface-hover));
-    }
-    .picker-month:focus-visible {
-        outline: 2px solid oklch(var(--brand) / 0.35);
-        outline-offset: 1px;
-    }
-    .picker-month--selected {
-        background: oklch(var(--brand));
-        color: oklch(var(--brand-foreground));
-        font-weight: 600;
-    }
-    .picker-month--selected:hover {
-        background: oklch(var(--brand-hover));
-    }
-    .picker-month--disabled {
-        opacity: 0.22;
-        cursor: not-allowed;
+
+    .month-item.selected .mo {
+        font-size: 0.875rem;
+        font-weight: 700;
     }
 </style>

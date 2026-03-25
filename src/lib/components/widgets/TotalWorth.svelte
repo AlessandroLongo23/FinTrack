@@ -7,6 +7,7 @@
     import { accounts, activeAccount } from '$lib/stores/accounts';
     import { Coins } from 'lucide-svelte';
     import { onMount } from 'svelte';
+    import { t } from '$lib/i18n';
 
     let totalWorth = $state(0);
     const isAllAccountsSelected = $derived(!$activeAccount);
@@ -46,7 +47,7 @@
     <div class="card-header">
         <div class="flex items-center gap-2">
             <Coins class="size-5" style="color: oklch(var(--foreground));" aria-hidden="true" />
-            <p class={widgetTitleStyle}>Total Worth</p>
+            <p class={widgetTitleStyle}>{t('dashboard.totalWorth')}</p>
         </div>
     </div>
 
@@ -70,12 +71,12 @@
                 </p>
 
                 {#if isAllAccountsSelected}
-                    <span class="badge-neutral">All Accounts</span>
+                    <span class="badge-neutral">{t('totalWorth.allAccounts')}</span>
                 {/if}
             </div>
 
             <p class="text-xs" style="color: oklch(var(--muted-foreground));">
-                {isAllAccountsSelected ? 'Click to select an account' : 'Click to view all accounts'}
+                {isAllAccountsSelected ? t('totalWorth.clickSelectAccount') : t('totalWorth.clickViewAllAccounts')}
             </p>
         </div>
     </div>

@@ -2,13 +2,14 @@
     import { page } from '$app/stores';
     import { LayoutDashboard, List, ChartPie, PiggyBank, Settings, Plus } from 'lucide-svelte';
     import { activityModal } from '$lib/stores/activityModal.svelte';
+    import { t } from '$lib/i18n';
 
     const tabs = [
-        { text: 'Dashboard',    href: '/private/dashboard',   icon: LayoutDashboard },
-        { text: 'Transactions', href: '/private/transactions', icon: List },
-        { text: 'Categories',   href: '/private/categories',  icon: ChartPie },
-        { text: 'Budgets',      href: '/private/budgets',     icon: PiggyBank },
-        { text: 'Settings',     href: '/private/settings',    icon: Settings },
+        { key: 'nav.dashboard',    href: '/private/dashboard',   icon: LayoutDashboard },
+        { key: 'nav.transactions', href: '/private/transactions', icon: List },
+        { key: 'nav.categories',   href: '/private/categories',  icon: ChartPie },
+        { key: 'nav.budgets',      href: '/private/budgets',     icon: PiggyBank },
+        { key: 'nav.settings',     href: '/private/settings',    icon: Settings },
     ];
 </script>
 
@@ -24,7 +25,7 @@
         z-index: calc(var(--z-dropdown) + 1);
         outline-color: oklch(var(--brand) / 0.6);
     "
-    aria-label="Add transaction"
+    aria-label={t('bottomNav.addTransaction')}
     aria-haspopup="dialog"
 >
     <Plus class="size-6" aria-hidden="true" />
@@ -50,7 +51,7 @@
                 >
                     <svelte:component this={tab.icon} class="size-5 flex-shrink-0" aria-hidden="true" />
                 </div>
-                <span>{tab.text}</span>
+                <span>{t(tab.key)}</span>
             </a>
         {/each}
     </div>

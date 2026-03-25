@@ -4,6 +4,7 @@
     import { Home, Settings, LogOut, ChevronDown } from 'lucide-svelte';
     import AvatarIdenticon from './AvatarIdenticon.svelte';
     import type { User } from '$lib/types';
+    import { t } from '$lib/i18n';
 
     let { user }: { user: User | null } = $props();
 
@@ -37,7 +38,7 @@
     <button
         onclick={toggle}
         class="avatar-btn flex items-center gap-1.5 rounded-full cursor-pointer"
-        aria-label="Open user menu"
+        aria-label={t('userMenu.openMenu')}
         aria-expanded={isOpen}
         aria-haspopup="menu"
     >
@@ -82,7 +83,7 @@
                     class="menu-item flex items-center gap-3 px-3 py-2 rounded-md text-sm w-full"
                 >
                     <Home size={14} class="menu-icon" />
-                    Homepage
+                    {t('userMenu.homepage')}
                 </a>
                 <a
                     href="/private/settings"
@@ -91,7 +92,7 @@
                     class="menu-item flex items-center gap-3 px-3 py-2 rounded-md text-sm w-full"
                 >
                     <Settings size={14} class="menu-icon" />
-                    Settings
+                    {t('nav.settings')}
                 </a>
             </div>
 
@@ -104,7 +105,7 @@
                         class="menu-item danger flex items-center gap-3 px-3 py-2 rounded-md text-sm w-full text-left"
                     >
                         <LogOut size={14} />
-                        Sign out
+                        {t('userMenu.signOut')}
                     </button>
                 </form>
             </div>

@@ -1,5 +1,6 @@
 <script lang="ts">
     import { ChevronsLeft, ChevronLeft, ChevronRight, ChevronsRight } from 'lucide-svelte';
+    import { t } from '$lib/i18n';
 
     interface Props {
         currentPage: number;
@@ -35,9 +36,9 @@
     <!-- Item count -->
     <p class="text-xs" style="color: oklch(var(--muted-foreground));">
         {#if totalItems === 0}
-            No results
+            {t('common.noResults')}
         {:else}
-            {startItem}–{endItem} of {totalItems}
+            {startItem}–{endItem} {t('common.of')} {totalItems}
         {/if}
     </p>
 
@@ -48,7 +49,7 @@
             class="btn-icon h-8 w-8"
             onclick={() => onPageChange(1)}
             disabled={currentPage === 1}
-            aria-label="Go to first page"
+            aria-label={t('common.goToFirstPage')}
         >
             <ChevronsLeft size={15} aria-hidden="true" />
         </button>
@@ -58,7 +59,7 @@
             class="btn-icon h-8 w-8"
             onclick={() => onPageChange(currentPage - 1)}
             disabled={currentPage === 1}
-            aria-label="Go to previous page"
+            aria-label={t('common.goToPreviousPage')}
         >
             <ChevronLeft size={15} aria-hidden="true" />
         </button>
@@ -72,7 +73,7 @@
                     class="page-btn h-8 min-w-8 px-2 rounded-lg text-sm font-medium"
                     class:page-btn-active={page === currentPage}
                     onclick={() => onPageChange(page)}
-                    aria-label="Go to page {page}"
+                    aria-label="{t('common.goToPage')} {page}"
                     aria-current={page === currentPage ? 'page' : undefined}
                 >
                     {page}
@@ -85,7 +86,7 @@
             class="btn-icon h-8 w-8"
             onclick={() => onPageChange(currentPage + 1)}
             disabled={currentPage === totalPages || totalPages === 0}
-            aria-label="Go to next page"
+            aria-label={t('common.goToNextPage')}
         >
             <ChevronRight size={15} aria-hidden="true" />
         </button>
@@ -95,7 +96,7 @@
             class="btn-icon h-8 w-8"
             onclick={() => onPageChange(totalPages)}
             disabled={currentPage === totalPages || totalPages === 0}
-            aria-label="Go to last page"
+            aria-label={t('common.goToLastPage')}
         >
             <ChevronsRight size={15} aria-hidden="true" />
         </button>

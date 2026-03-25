@@ -9,6 +9,7 @@
         closeOnOutsideClick = true,
         title = '',
         triggerElement = undefined as HTMLElement | undefined,
+        dialogClass = 'w-full max-w-lg mx-4',
         children
     }: {
         isOpen?: boolean;
@@ -17,6 +18,7 @@
         closeOnOutsideClick?: boolean;
         title?: string;
         triggerElement?: HTMLElement;
+        dialogClass?: string;
         children: Snippet;
     } = $props();
 
@@ -94,7 +96,7 @@
     >
         <!-- Dialog — children provide their own card wrapper -->
         <div
-            class="w-full max-w-lg mx-4"
+            class={dialogClass}
             style="color: oklch(var(--foreground));"
             role="dialog"
             aria-modal="true"
