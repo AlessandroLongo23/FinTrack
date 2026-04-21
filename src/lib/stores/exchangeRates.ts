@@ -7,7 +7,7 @@ export const exchangeRates = writable<ExchangeRates>({});
 export const fetchExchangeRates = async (): Promise<void> => {
     try {
         const response = await fetch(
-            'https://api.frankfurter.app/latest'
+            'https://api.frankfurter.dev/v1/latest'
         );
         const data = await response.json();
 
