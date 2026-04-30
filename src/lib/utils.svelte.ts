@@ -6,6 +6,10 @@ export const capitalize = (str: string): string => {
     return str.charAt(0).toUpperCase() + str.slice(1);
 };
 
+export const forStats = <T extends { excluded?: boolean }>(txns: T[]): T[] => {
+    return txns.filter(t => !t.excluded);
+};
+
 export const groupTransactionsByCategory = (transactions: TransactionWithCategory[]): CategoryGroup[] => {
     let categoriesArray: Category[] = [];
 
@@ -14,7 +18,7 @@ export const groupTransactionsByCategory = (transactions: TransactionWithCategor
     });
     unsubscribe();
 
-    const groupedByCategory = transactions.reduce<Record<string, {
+    const groupedByCategory = forStats(transactions).reduce<Record<string, {
         total: number;
         hex_color: string;
         icon?: string;

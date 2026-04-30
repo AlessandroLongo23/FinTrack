@@ -14,6 +14,8 @@ class GraphState {
 	activeGraph: GraphType = $state('spending');
 	showProjection: boolean = $state(false);
 	canProject: boolean = $state(false);
+	avgIncome: number = $state(0);
+	avgExpense: number = $state(0);
 
 	setInterval(interval: GraphInterval): void {
 		this.selectedInterval = interval;

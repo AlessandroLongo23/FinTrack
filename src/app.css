@@ -567,3 +567,44 @@
     transform: translateY(0);
   }
 }
+
+/* ─────────────────────────────────────────────
+   THEME SWITCH — View Transitions API curtain wipe
+   New view slides in over the old view via clip-path:
+     → entering dark  : wipe left-to-right
+     → entering light : wipe right-to-left
+   Driven by data-theme attribute set on <html>.
+   ───────────────────────────────────────────── */
+@keyframes wipeRight {
+  from { clip-path: inset(0 100% 0 0); }
+  to   { clip-path: inset(0 0% 0 0); }
+}
+
+@keyframes wipeLeft {
+  from { clip-path: inset(0 0 0 100%); }
+  to   { clip-path: inset(0 0 0 0); }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) { z-index: 1; }
+::view-transition-new(root) { z-index: 9999; }
+
+[data-theme='dark']::view-transition-new(root) {
+  animation: wipeRight var(--duration-slow) var(--ease-standard);
+}
+
+[data-theme='light']::view-transition-new(root) {
+  animation: wipeLeft var(--duration-slow) var(--ease-standard);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
+}

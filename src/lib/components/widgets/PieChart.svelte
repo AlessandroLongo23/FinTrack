@@ -223,15 +223,15 @@
     </div>
 
     <div class="relative flex flex-row items-center overflow-visible p-3 md:p-6 w-full flex-1 min-h-0 transition duration-200 {pieSide === 'left' ? 'justify-start' : 'justify-end'}">
-        <div class="flex flex-row justify-evenly items-center w-full h-full transition-all duration-500 ease-in-out">
+        <div class="flex flex-row items-stretch gap-4 md:gap-8 w-full h-full transition-all duration-500 ease-in-out">
             {#if pieSide === 'left'}
-                <div class="w-48 h-48 cursor-pointer">
+                <div class="aspect-square h-full max-h-full self-center cursor-pointer flex-shrink-0">
                     <canvas bind:this={canvas} aria-label={chartAriaLabel}></canvas>
                 </div>
             {/if}
-            
-            <div class="hidden md:flex flex-col justify-start h-full gap-4">
-                <div class="flex flex-col gap-2 justify-start overflow-y-auto scroll-hidden max-h-48 {pieSide == 'right' ? 'items-start' : 'items-end'} min-w-48">
+
+            <div class="hidden md:flex flex-col justify-start h-full gap-4 flex-1 min-w-0 min-h-0">
+                <div class="flex flex-col gap-2 justify-start overflow-y-auto scroll-hidden flex-1 min-h-0 {pieSide == 'right' ? 'items-start' : 'items-end'} min-w-48">
                     {#if currentData.length > 0}
                         {#each currentData.sort((a, b) => Math.abs(b.total) - Math.abs(a.total)) as cd, i}
                             <button
@@ -281,7 +281,7 @@
             </div>
 
             {#if pieSide === 'right'}
-                <div class="relative w-48 h-48 cursor-pointer">
+                <div class="relative aspect-square h-full max-h-full self-center cursor-pointer flex-shrink-0">
                     <canvas bind:this={canvas} class="pie-chart" aria-label={chartAriaLabel}></canvas>
 
                     {#if tooltipVisible}

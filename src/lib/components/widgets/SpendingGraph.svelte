@@ -1,5 +1,6 @@
 <script lang="ts">
     import { transactions } from '$lib/stores/transactions';
+    import { forStats } from '$lib/utils.svelte';
     import { accounts, activeAccount } from '$lib/stores/accounts';
     import { graphState } from '$lib/stores/graphState.svelte';
     import { currencySymbolsMap, baseCurrency } from '$lib/stores/currency';
@@ -100,6 +101,7 @@
     interface SpendingBucket { income: number; expense: number; date: Date }
 
     let spendingData = $derived.by(() => {
+        const statsTxns = forStats($transactions);
         const data: Record<string, SpendingBucket> = {};
         const today = new Date();
         
@@ -135,7 +137,7 @@
         let transfersMap: Record<string, typeof $transactions> = {};
         if (isAllAccountsView) {
             // First pass: identify potential transfers by amount and date
-            $transactions.forEach(transaction => {
+            statsTxns.forEach(transaction => {
                 // We're looking for transfers, which are transactions with the same amount
                 // (but opposite sign) occurring on the same day between different accounts
                 const dateKey = transaction.date;
@@ -178,7 +180,7 @@
             });
         }
 
-        $transactions
+        statsTxns
             .filter(t => {
                 const transactionDate = new Date(t.date);
                 return transactionDate >= startDate && transactionDate <= today;
@@ -267,6 +269,15 @@
             chart.destroy();
         }
 
+        const avgIncome = spendingData.length
+            ? spendingData.reduce((sum, d) => sum + d.income, 0) / spendingData.length
+            : 0;
+        const avgExpense = spendingData.length
+            ? spendingData.reduce((sum, d) => sum + d.expense, 0) / spendingData.length
+            : 0;
+        graphState.avgIncome = avgIncome;
+        graphState.avgExpense = avgExpense;
+
         chart = new Chart(ctx, {
             type: 'line',
             data: {
@@ -337,6 +348,30 @@
                         pointBorderWidth: (context) => {
                             return selectedPointIndex === context.dataIndex ? 2 : 0;
                         }
+                    },
+                    {
+                        label: 'Avg Income',
+                        data: spendingData.map(() => avgIncome),
+                        borderColor: '#22c55e4d',
+                        borderDash: [4, 4],
+                        borderWidth: 1,
+                        backgroundColor: 'transparent',
+                        fill: false,
+                        tension: 0,
+                        pointRadius: 0,
+                        pointHoverRadius: 0
+                    },
+                    {
+                        label: 'Avg Expenses',
+                        data: spendingData.map(() => avgExpense),
+                        borderColor: '#ef44444d',
+                        borderDash: [4, 4],
+                        borderWidth: 1,
+                        backgroundColor: 'transparent',
+                        fill: false,
+                        tension: 0,
+                        pointRadius: 0,
+                        pointHoverRadius: 0
                     }
                 ]
             },

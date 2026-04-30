@@ -22,6 +22,7 @@ export interface Transaction {
 	amount: number;
 	income: boolean;
 	date: string;
+	excluded: boolean;
 	created_at?: string;
 }
 

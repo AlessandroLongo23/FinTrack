@@ -263,6 +263,7 @@ export interface TranslationSchema {
         processing: string;
         transferMoney: string;
         transferWarning: string;
+        dontCountInStats: string;
     };
     graph: {
         wallet: string;
@@ -280,6 +281,9 @@ export interface TranslationSchema {
         decrease: string;
         balanceChart: string;
         balanceChartNoData: string;
+        averages: string;
+        avgIncome: string;
+        avgExpense: string;
     };
     userMenu: {
         openMenu: string;

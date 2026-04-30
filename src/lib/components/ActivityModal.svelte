@@ -31,6 +31,7 @@
     let title: string = $state('');
     let date: string = $state(new Date().toISOString().split('T')[0]);
     let isIncome: boolean = $state(false);
+    let excluded: boolean = $state(false);
     let selectedCategory: Category | null = $state(null);
     let selectedSubcategory: Category | null = $state(null);
 
@@ -59,6 +60,7 @@
         title,
         date,
         income: isIncome,
+        excluded,
         category_id,
         hex_color: isIncome ? '#22c55e' : '#ef4444',
     });
@@ -102,7 +104,7 @@
     const resetForms = () => {
         showSuggestions = false;
         amount = 0; amountRaw = ''; title = ''; date = new Date().toISOString().split('T')[0];
-        isIncome = false; selectedCategory = null; selectedSubcategory = null;
+        isIncome = false; excluded = false; selectedCategory = null; selectedSubcategory = null;
         selectedTransactionAccount = $activeAccount?.id || '';
         fromAccount = $activeAccount?.id || '';
         toAccount = ''; transferAmount = 0; transferRaw = ''; receivingAmount = 0; receivingRaw = '';
@@ -352,6 +354,11 @@
 
                 <!-- Category + Subcategory -->
                 <CategorySelect bind:selectedCategory bind:selectedSubcategory />
+
+                <label class="flex items-center gap-2 cursor-pointer text-sm select-none" style="color: oklch(var(--muted-foreground));">
+                    <input type="checkbox" bind:checked={excluded} class="size-4 cursor-pointer accent-current" />
+                    <span>{t('activityModal.dontCountInStats')}</span>
+                </label>
 
                 <div class="divider pt-2">
                     <button type="submit" class="btn-brand w-full justify-center py-2.5 mt-4" disabled={isLoading || !selectedTransactionAccount}

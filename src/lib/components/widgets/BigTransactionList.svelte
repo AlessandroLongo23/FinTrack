@@ -7,7 +7,7 @@
     import { formatAmount } from '$lib/utils/format.svelte';
     import { searchStore } from '$lib/stores/search.svelte';
     import { categories } from '$lib/stores/categories';
-    import { List, Triangle, Trash2, Copy, SquarePen, X, ArrowRightLeft, SlidersHorizontal } from 'lucide-svelte';
+    import { List, Triangle, Trash2, Copy, SquarePen, X, ArrowRightLeft, SlidersHorizontal, EyeOff } from 'lucide-svelte';
     import SolarIcon from '$lib/components/SolarIcon.svelte';
     import { normalizeColor } from '$lib/utils/color';
     import { currencySymbolsMap, baseCurrency } from '$lib/stores/currency';
@@ -551,9 +551,14 @@
                                     {new Date(transaction.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}{#if displayMobileCat?.name} · {displayMobileCat.name}{/if}
                                 </span>
                             </div>
+                            {#if transaction.excluded}
+                                <span class="inline-flex items-center flex-shrink-0" title={t('activityModal.dontCountInStats')} aria-label={t('activityModal.dontCountInStats')} style="color: oklch(var(--muted-foreground)); opacity: 0.7;">
+                                    <EyeOff class="size-3.5" aria-hidden="true" />
+                                </span>
+                            {/if}
                             <span
                                 class="text-sm font-semibold tabular-nums flex-shrink-0"
-                                style="color: {transaction.income ? 'oklch(var(--success))' : 'oklch(var(--danger))'};"
+                                style="color: {transaction.income ? 'oklch(var(--success))' : 'oklch(var(--danger))'}; {transaction.excluded ? 'opacity: 0.6;' : ''}"
                             >
                                 <span class="sr-only">{transaction.income ? t('common.income') : t('common.expense')}:</span>
                                 {transaction.income ? '+' : '-'}{@html formatAmount(transaction.amount, currencySymbolsMap[accountCurrency as Currency])}
@@ -1089,7 +1094,14 @@
                             >
                                 <td class="px-4 py-3 text-sm" style="color: oklch(var(--muted-foreground));">{new Date(transaction.date).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}</td>
                                 <td class="px-4 py-3">
-                                    <span class="text-sm font-medium" style="color: oklch(var(--foreground));">{transaction.title}</span>
+                                    <span class="inline-flex items-center gap-1.5">
+                                        <span class="text-sm font-medium" style="color: oklch(var(--foreground));">{transaction.title}</span>
+                                        {#if transaction.excluded}
+                                            <span class="inline-flex items-center" title={t('activityModal.dontCountInStats')} aria-label={t('activityModal.dontCountInStats')} style="color: oklch(var(--muted-foreground)); opacity: 0.7;">
+                                                <EyeOff class="size-3.5" aria-hidden="true" />
+                                            </span>
+                                        {/if}
+                                    </span>
                                 </td>
                                 <td class="px-4 py-3 text-sm">
                                     {#if displayCat}
@@ -1122,7 +1134,7 @@
                                 {#if !$activeAccount}
                                     <td class="px-4 py-3 text-sm font-medium" style="color: {getAccountColor(transaction.account_id) ?? 'oklch(var(--muted-foreground))'};">{getAccountName(transaction.account_id)}</td>
                                 {/if}
-                                <td class="px-4 py-3 text-sm text-right {transaction.income ? 'text-green-500' : 'text-red-500'}">
+                                <td class="px-4 py-3 text-sm text-right {transaction.income ? 'text-green-500' : 'text-red-500'}" style="{transaction.excluded ? 'opacity: 0.6;' : ''}">
                                     {transaction.income ? '+' : '-'}{@html formatAmount(transaction.amount, currencySymbolsMap[accountCurrency as Currency])}
                                 </td>
                                 <td class="px-4 py-3 text-center">
@@ -1398,6 +1410,11 @@
             </div>
 
             <CategorySelect bind:selectedCategory bind:selectedSubcategory />
+
+            <label class="flex items-center gap-2 cursor-pointer text-sm select-none" style="color: oklch(var(--muted-foreground));">
+                <input type="checkbox" bind:checked={editedTransaction.excluded} class="size-4 cursor-pointer accent-current" />
+                <span>{t('activityModal.dontCountInStats')}</span>
+            </label>
 
             <div class="flex justify-end gap-2 pt-1">
                 <button type="button" onclick={() => isEditModalOpen = false} class="btn-ghost">{t('common.cancel')}</button>

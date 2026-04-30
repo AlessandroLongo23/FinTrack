@@ -3,6 +3,7 @@
     import { updateBudget, deleteBudget } from '$lib/utils/budgets.svelte';
     import { EllipsisVertical, X, SquarePen } from 'lucide-svelte';
     import { transactions } from '$lib/stores/transactions';
+    import { forStats } from '$lib/utils.svelte';
     import { activeAccount } from '$lib/stores/accounts';
     import { currencySymbolsMap } from '$lib/stores/currency';
     import { budgets } from '$lib/stores/budgets';
@@ -39,7 +40,7 @@
     }, 0));
 
     $effect(() => {
-        transactionsInRange = $transactions.filter(t =>
+        transactionsInRange = forStats($transactions).filter(t =>
             new Date(t.date) >= new Date(updatedBudget.startDate) &&
             new Date(t.date) <= new Date(updatedBudget.endDate)
         );

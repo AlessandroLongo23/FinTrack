@@ -1,10 +1,12 @@
 <script lang="ts">
     import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance';
     import { graphState } from '$lib/stores/graphState.svelte';
-    import { GraphInterval, type SelectedTimeFrame } from '$lib/types';
-    import { Wallet, TrendingUp } from 'lucide-svelte';
+    import { Currency, GraphInterval, type SelectedTimeFrame } from '$lib/types';
+    import { Wallet, TrendingUp, Triangle } from 'lucide-svelte';
     import { createEventDispatcher } from 'svelte';
     import { activeAccount } from '$lib/stores/accounts';
+    import { baseCurrency, currencySymbolsMap } from '$lib/stores/currency';
+    import { formatAmount } from '$lib/utils/format.svelte';
 
     import SpendingGraph from './SpendingGraph.svelte';
     import BalanceGraph from './BalanceGraph.svelte';
@@ -94,6 +96,24 @@
                     </button>
                 {/each}
             </div>
+
+            {#if graphState.activeGraph === 'spending'}
+                {@const symbol = currencySymbolsMap[($activeAccount ? $activeAccount.currency : $baseCurrency) as Currency]}
+                <div class="flex items-center gap-3 text-xs font-medium" aria-label={t('graph.averages')}>
+                    <div class="flex items-center gap-1.5" title={t('graph.avgIncome')}>
+                        <Triangle class="size-2.5 text-transparent fill-green-500/60" aria-hidden="true" />
+                        <span class="text-muted-foreground tabular-nums">
+                            {@html formatAmount(graphState.avgIncome, symbol)}
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-1.5" title={t('graph.avgExpense')}>
+                        <Triangle class="size-2.5 text-transparent fill-red-500/60 rotate-180" aria-hidden="true" />
+                        <span class="text-muted-foreground tabular-nums">
+                            {@html formatAmount(graphState.avgExpense, symbol)}
+                        </span>
+                    </div>
+                </div>
+            {/if}
 
             {#if graphState.activeGraph === 'balance'}
                 {@const hex = $activeAccount ? $activeAccount.hex_color : '#71717a'}

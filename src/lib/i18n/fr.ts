@@ -246,6 +246,7 @@ export const fr: TranslationSchema = {
         processing:     'Traitement…',
         transferMoney:  'Virer de l\'Argent',
         transferWarning:'Vous effectuez un virement entre des comptes de devises différentes. Les montants seront enregistrés dans la devise native de chaque compte.',
+        dontCountInStats:'Ne pas compter dans les stats',
     },
     graph: {
         wallet:                  'Portefeuille',
@@ -263,6 +264,9 @@ export const fr: TranslationSchema = {
         decrease:                'Diminution',
         balanceChart:            'Graphique du solde dans le temps. Solde actuel',
         balanceChartNoData:      'Graphique du solde dans le temps — aucune donnée disponible',
+        averages:                'Moyennes de la période',
+        avgIncome:               'Revenus moyens par période',
+        avgExpense:              'Dépenses moyennes par période',
     },
     userMenu: {
         openMenu: "Ouvrir le menu utilisateur",

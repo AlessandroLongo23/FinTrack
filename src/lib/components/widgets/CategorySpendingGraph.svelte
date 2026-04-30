@@ -1,5 +1,6 @@
 <script lang="ts">
     import { transactions } from '$lib/stores/transactions';
+    import { forStats } from '$lib/utils.svelte';
     import { activeAccount, accounts } from '$lib/stores/accounts';
     import { graphState } from '$lib/stores/graphState.svelte';
     import { baseCurrency, currencySymbolsMap } from '$lib/stores/currency';
@@ -145,10 +146,10 @@
             };
         }
 
-        $transactions
+        forStats($transactions)
             .filter(t => {
                 const transactionDate = new Date(t.date);
-                return transactionDate >= startDate && 
+                return transactionDate >= startDate &&
                        transactionDate <= today &&
                        t.category_id !== null &&
                        $categories

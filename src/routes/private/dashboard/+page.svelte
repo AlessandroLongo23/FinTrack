@@ -14,6 +14,7 @@
     import { currencySymbolsMap, baseCurrency } from '$lib/stores/currency';
     import { exchangeRates } from '$lib/stores/exchangeRates';
     import { formatAmount } from '$lib/utils/format.svelte';
+    import { forStats } from '$lib/utils.svelte';
     import { selectedTimeFrame } from '$lib/stores/filters.svelte';
     import { Currency, type Category, type SelectedTimeFrame } from '$lib/types';
     import { t } from '$lib/i18n';
@@ -47,8 +48,8 @@
         return amount / $exchangeRates[currency] * $exchangeRates[$baseCurrency];
     }
 
-    /** All transactions in the current calendar month */
-    const monthlyTransactions = $derived($transactions.filter(t => {
+    /** Stats-eligible transactions in the current calendar month (excludes flagged) */
+    const monthlyTransactions = $derived(forStats($transactions).filter(t => {
         const d = t.date;
         return d >= startOfMonth && d <= endOfMonth;
     }));
@@ -82,7 +83,7 @@
     /** Total budget remaining — budgets are per-account; empty when All Accounts */
     const totalBudgetRemaining = $derived(
         $budgets.reduce((sum, b) => {
-            const spent = $transactions
+            const spent = forStats($transactions)
                 .filter(t => !t.income && t.date >= b.startDate && t.date <= b.endDate)
                 .reduce((s, t) => s + Math.abs(t.amount), 0);
             return sum + Math.max(0, b.amount - spent);

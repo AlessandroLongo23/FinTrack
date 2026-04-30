@@ -6,7 +6,7 @@
     import { currencySymbolsMap } from '$lib/stores/currency';
     import { Currency } from '$lib/types';
     import { selectedTimeFrame } from '$lib/stores/filters.svelte';
-    import { Receipt, Clock, X } from 'lucide-svelte';
+    import { Receipt, Clock, X, EyeOff } from 'lucide-svelte';
     import SolarIcon from '$lib/components/SolarIcon.svelte';
     import { normalizeColor } from '$lib/utils/color';
     import { categories } from '$lib/stores/categories';
@@ -186,9 +186,16 @@
                         </div>
 
                         <!-- Right: amount -->
-                        <p class="flex-shrink-0 {transaction.amount < 0 ? 'amount-expense' : 'amount-income'}">
-                            {@html formatAmount(transaction.amount, currencySymbol)}
-                        </p>
+                        <div class="flex items-center gap-2 flex-shrink-0">
+                            {#if transaction.excluded}
+                                <span class="inline-flex items-center" title={t('activityModal.dontCountInStats')} aria-label={t('activityModal.dontCountInStats')} style="color: oklch(var(--muted-foreground)); opacity: 0.7;">
+                                    <EyeOff class="size-3.5" aria-hidden="true" />
+                                </span>
+                            {/if}
+                            <p class="{transaction.amount < 0 ? 'amount-expense' : 'amount-income'}" style="{transaction.excluded ? 'opacity: 0.6;' : ''}">
+                                {@html formatAmount(transaction.amount, currencySymbol)}
+                            </p>
+                        </div>
                     </div>
                 {/each}
             </div>

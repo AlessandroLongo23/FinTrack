@@ -246,6 +246,7 @@ export const da: TranslationSchema = {
         processing:     'Behandler…',
         transferMoney:  'Overfør Penge',
         transferWarning:'Du overfører mellem konti med forskellige valutaer. Beløbene registreres i hver kontos oprindelige valuta.',
+        dontCountInStats:'Tæl ikke med i statistik',
     },
     graph: {
         wallet:                  'Portefølje',
@@ -263,6 +264,9 @@ export const da: TranslationSchema = {
         decrease:                'Fald',
         balanceChart:            'Saldodiagram over tid. Aktuel saldo',
         balanceChartNoData:      'Saldodiagram over tid — ingen data tilgængelige',
+        averages:                'Periodegennemsnit',
+        avgIncome:               'Gennemsnitlig indkomst pr. periode',
+        avgExpense:              'Gennemsnitlige udgifter pr. periode',
     },
     userMenu: {
         openMenu: 'Åbn brugermenu',

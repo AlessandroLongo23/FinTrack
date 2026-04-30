@@ -1,7 +1,7 @@
 <script lang="ts">
     import { untrack } from 'svelte';
     import { deleteTransaction, updateTransaction } from '$lib/utils/transactions.svelte';
-    import { Trash2, Triangle, X, SquarePen, ArrowRightLeft, Copy } from 'lucide-svelte';
+    import { Trash2, Triangle, X, SquarePen, ArrowRightLeft, Copy, EyeOff } from 'lucide-svelte';
     import { copyTarget } from '$lib/stores/copyTransaction.svelte';
     import { activeAccount, accounts } from '$lib/stores/accounts';
     import { formatAmount } from '$lib/utils/format.svelte';
@@ -128,7 +128,12 @@
     </div>
 
     <div class="flex items-center gap-3">
-        <p class="{transaction.income ? 'amount-income' : 'amount-expense'}">
+        {#if transaction.excluded}
+            <span class="inline-flex items-center" title={t('activityModal.dontCountInStats')} aria-label={t('activityModal.dontCountInStats')} style="color: oklch(var(--muted-foreground)); opacity: 0.7;">
+                <EyeOff class="size-3.5" aria-hidden="true" />
+            </span>
+        {/if}
+        <p class="{transaction.income ? 'amount-income' : 'amount-expense'}" style="{transaction.excluded ? 'opacity: 0.6;' : ''}">
             {transaction.income ? '+' : '-'}{@html formatAmount(transaction.amount, currencySymbolsMap[$accounts.find(a => a.id === transaction.account_id)!.currency as Currency])}
         </p>
 
@@ -263,6 +268,11 @@
 
             <!-- Category + Subcategory -->
             <CategorySelect bind:selectedCategory bind:selectedSubcategory />
+
+            <label class="flex items-center gap-2 cursor-pointer text-sm select-none" style="color: oklch(var(--muted-foreground));">
+                <input type="checkbox" bind:checked={editedTransaction.excluded} class="size-4 cursor-pointer accent-current" />
+                <span>{t('activityModal.dontCountInStats')}</span>
+            </label>
 
             <div class="flex justify-end gap-2 pt-1">
                 <button type="button" onclick={toggleEditModal} class="btn-ghost">{t('common.cancel')}</button>

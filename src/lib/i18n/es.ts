@@ -246,6 +246,7 @@ export const es: TranslationSchema = {
         processing:     'Procesando…',
         transferMoney:  'Transferir Dinero',
         transferWarning:'Estás transfiriendo entre cuentas con diferentes divisas. Los importes se registrarán en la divisa nativa de cada cuenta.',
+        dontCountInStats:'No contar en las estadísticas',
     },
     graph: {
         wallet:                  'Cartera',
@@ -263,6 +264,9 @@ export const es: TranslationSchema = {
         decrease:                'Disminución',
         balanceChart:            'Gráfico de saldo en el tiempo. Saldo actual',
         balanceChartNoData:      'Gráfico de saldo en el tiempo — sin datos disponibles',
+        averages:                'Promedios del período',
+        avgIncome:               'Ingresos promedio por período',
+        avgExpense:              'Gastos promedio por período',
     },
     userMenu: {
         openMenu: 'Abrir menú de usuario',

@@ -4,18 +4,33 @@ import type { ThemeStore } from '$lib/types';
 function createThemeStore(): ThemeStore {
     const { subscribe, set } = writable<string>('dark');
 
+    const apply = (theme: string) => {
+        document.documentElement.classList.toggle('dark', theme === 'dark');
+        document.documentElement.setAttribute('data-theme', theme);
+        localStorage.setItem('theme', theme);
+        set(theme);
+    };
+
     return {
         subscribe,
         setTheme: (theme: string) => {
-            document.documentElement.classList.add('disable-transitions');
+            const supportsViewTransition =
+                typeof document !== 'undefined' &&
+                typeof (document as Document & { startViewTransition?: unknown }).startViewTransition === 'function' &&
+                document.visibilityState === 'visible';
 
-            document.documentElement.classList.toggle('dark', theme === 'dark');
-            localStorage.setItem('theme', theme);
-            set(theme);
+            if (!supportsViewTransition) {
+                document.documentElement.classList.add('disable-transitions');
+                apply(theme);
+                setTimeout(() => {
+                    document.documentElement.classList.remove('disable-transitions');
+                }, 100);
+                return;
+            }
 
-            setTimeout(() => {
-                document.documentElement.classList.remove('disable-transitions');
-            }, 100);
+            (document as Document & {
+                startViewTransition: (cb: () => void) => void;
+            }).startViewTransition(() => apply(theme));
         }
     };
 }

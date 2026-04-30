@@ -87,6 +87,7 @@ interface TransactionInput {
     amount: number;
     title: string;
     date: string;
+    excluded?: boolean;
     category_id?: string | null;
     category_name?: string;
     subcategory_name?: string;
@@ -126,6 +127,7 @@ export const addTransaction = async (t: TransactionInput): Promise<void> => {
                 amount: t.amount,
                 title: t.title,
                 date: t.date,
+                excluded: t.excluded ?? false,
                 category_id: categoryId,
             })
             .select();
