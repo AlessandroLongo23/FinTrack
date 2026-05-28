@@ -225,6 +225,8 @@ export interface TranslationSchema {
         newSubcategory: string;
         editing: string;
         subcategoryName: string;
+        parent: string;
+        duplicateSubcategory: string;
         spendingTrendChart: string;
     };
     budgets: {

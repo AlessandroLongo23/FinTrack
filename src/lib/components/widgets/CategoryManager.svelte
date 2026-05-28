@@ -52,6 +52,24 @@
     );
     const panelOpen = $derived(panelMode !== null);
 
+    // ── Move / uniqueness ────────────────────────────────────────────
+    const topLevelParents = $derived($categories.filter(c => !c.parent_id));
+
+    const siblingConflict = $derived.by(() => {
+        if (panelMode !== 'addChild' && panelMode !== 'editChild') return null;
+        const name = draft.name?.trim().toLowerCase();
+        const parentId = draft.parent_id;
+        if (!name || !parentId) return null;
+        const collision = $categories.find(c =>
+            c.parent_id === parentId &&
+            c.id !== draft.id &&
+            c.name.trim().toLowerCase() === name
+        );
+        if (!collision) return null;
+        const parent = $categories.find(c => c.id === parentId);
+        return { name: draft.name!.trim(), parentName: parent?.name ?? '' };
+    });
+
     const hasDuplicates = $derived.by(() => {
         const names = tree.map(c => c.name.trim().toLowerCase());
         return new Set(names).size < names.length;
@@ -148,6 +166,7 @@
 
     async function saveForm() {
         if (!draft.name?.trim()) return;
+        if (siblingConflict) return;
         if (panelMode === 'addParent' || panelMode === 'addChild') {
             const user = $activeAccount?.user_id;
             if (!user) return;
@@ -505,7 +524,8 @@
                         <button
                             type="button"
                             onclick={saveForm}
-                            class="flex items-center justify-center size-8 rounded-lg flex-shrink-0"
+                            disabled={!!siblingConflict}
+                            class="flex items-center justify-center size-8 rounded-lg flex-shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
                             style="background: oklch(var(--brand)); color: oklch(var(--brand-foreground));"
                             aria-label={t('common.save')}
                         ><Check class="size-4" /></button>
@@ -517,6 +537,32 @@
                             aria-label={t('common.cancel')}
                         ><X class="size-4" /></button>
                     </div>
+
+                    {#if panelMode === 'editChild'}
+                        <div class="mb-3">
+                            <label for="category-parent-select" class="block text-[10px] font-bold uppercase tracking-widest mb-1.5" style="color: oklch(var(--muted-foreground));">
+                                {t('categories.parent')}
+                            </label>
+                            <select
+                                id="category-parent-select"
+                                bind:value={draft.parent_id}
+                                class="w-full px-3 py-2 rounded-lg text-sm border outline-none cursor-pointer"
+                                style="background: oklch(var(--card)); border-color: oklch(var(--border)); color: oklch(var(--foreground));"
+                            >
+                                {#each topLevelParents as p (p.id)}
+                                    <option value={p.id}>{p.name}</option>
+                                {/each}
+                            </select>
+                        </div>
+                    {/if}
+
+                    {#if siblingConflict}
+                        <p class="text-xs mb-3" style="color: oklch(0.6 0.18 25);">
+                            {t('categories.duplicateSubcategory')
+                                .replace('{name}', siblingConflict.name)
+                                .replace('{parent}', siblingConflict.parentName)}
+                        </p>
+                    {/if}
 
                     <div bind:this={huePickerEl}>
                         <HuePicker

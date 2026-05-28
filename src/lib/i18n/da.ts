@@ -208,6 +208,8 @@ export const da: TranslationSchema = {
         newSubcategory:      'Ny underkategori',
         editing:             'Redigerer',
         subcategoryName:     'Underkategorinavn',
+        parent:              'Overordnet kategori',
+        duplicateSubcategory: 'Der findes allerede en underkategori ved navn "{name}" under {parent}.',
         spendingTrendChart:  'Kategoriforbrugsdiagram — vælg en kategori for at se data',
     },
     budgets: {

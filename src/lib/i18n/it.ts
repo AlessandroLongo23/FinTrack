@@ -208,6 +208,8 @@ export const it: TranslationSchema = {
         newSubcategory:      'Nuova sottocategoria',
         editing:             'Modifica di',
         subcategoryName:     'Nome sottocategoria',
+        parent:              'Categoria padre',
+        duplicateSubcategory: 'Esiste già una sottocategoria chiamata "{name}" sotto {parent}.',
         spendingTrendChart:  'Grafico spese per categoria — seleziona una categoria per visualizzare i dati',
     },
     budgets: {
