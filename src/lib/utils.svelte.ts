@@ -30,9 +30,14 @@ export const groupTransactionsByCategory = (transactions: TransactionWithCategor
             category = transaction.category as Category;
         }
 
-        const category_name = category?.name || 'Uncategorized';
-        const hex_color = normalizeColor(category?.hex_color);
-        const icon = category?.icon;
+        // Roll subcategories up under their parent so dashboard slices aggregate by top-level category.
+        const rollupTarget = category?.parent_id
+            ? (categoriesArray.find(c => c.id === category!.parent_id) ?? category)
+            : category;
+
+        const category_name = rollupTarget?.name || 'Uncategorized';
+        const hex_color = normalizeColor(rollupTarget?.hex_color);
+        const icon = rollupTarget?.icon;
         const amount = parseFloat(String(transaction.amount));
         const income = transaction.income;
 

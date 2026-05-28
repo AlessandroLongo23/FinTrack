@@ -36,6 +36,7 @@
     });
     let accountName = $derived(accountData?.name ?? null);
     let category = $derived($categories.find(c => c.id === transaction.category_id));
+    let parentCategory = $derived(category?.parent_id ? $categories.find(c => c.id === category.parent_id) : null);
 
     function restoreCategory(catId: string | null | undefined) {
         const cat = catId ? $categories.find(c => c.id === catId) : null;
@@ -116,7 +117,7 @@
         <div class="flex flex-col">
             <p class="text-sm font-medium" style="color: oklch(var(--foreground));">{transaction.title}</p>
             <p class="text-xs" style="color: oklch(var(--muted-foreground));">
-                {category?.name ?? ''}
+                {parentCategory ? `${parentCategory.name} · ${category!.name}` : (category?.name ?? '')}
             </p>
             {#if isAllAccountsView && accountName}
                 <p class="text-xs font-medium" style="color: {accountData?.color ?? 'oklch(var(--brand))'};">{accountName}</p>
