@@ -16,7 +16,6 @@
 
     import TransactionItem from '$lib/components/widgets/TransactionItem.svelte';
     import { t } from '$lib/i18n';
-    import TransferItem from '$lib/components/widgets/TransferItem.svelte';
     import Searchbar from '$lib/components/widgets/Searchbar.svelte';
     import MonthPicker from '$lib/components/widgets/MonthPicker.svelte';
 
@@ -42,8 +41,7 @@
                         const cat = $categories.find(c => c.id === t.category_id);
                         return (
                             t.title?.toLowerCase().includes(query) ||
-                            cat?.name?.toLowerCase().includes(query) ||
-                            cat?.subcategory_name?.toLowerCase().includes(query)
+                            cat?.name?.toLowerCase().includes(query)
                         );
                     });
                     if (matching.length > 0) filtered[year][month][day] = matching;
@@ -213,11 +211,7 @@
 
                             <div class="flex flex-col items-start w-full gap-0.5">
                                 {#each filteredTransactions[yearName][monthName][day] as transaction}
-                                    {#if transaction.category_name === 'Transfers' && (transaction.subcategory_name === 'Incoming' || transaction.subcategory_name === 'Outgoing')}
-                                        <TransferItem {transaction} />
-                                    {:else}
-                                        <TransactionItem {transaction} />
-                                    {/if}
+                                    <TransactionItem {transaction} />
                                 {/each}
                             </div>
                         </div>

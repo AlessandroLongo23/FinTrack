@@ -29,7 +29,6 @@ export interface Transaction {
 export interface TransactionWithCategory extends Transaction {
 	category?: Category | null;
 	category_name?: string;
-	subcategory_name?: string;
 	hex_color?: string;
 }
 
@@ -49,7 +48,6 @@ export interface Category {
 	id: string;
 	user_id: string;
 	name: string;
-	subcategory_name: string;
 	hex_color: string;          // accepts oklch() strings or legacy hex / 0xff prefix
 	icon?: string;              // Iconify Solar id, e.g. "solar:bowl-spoon-bold"
 	parent_id?: string | null;  // null = top-level category; uuid = subcategory
@@ -300,21 +298,12 @@ export interface WeekDay {
 
 // ─── Grouped Data Types ─────────────────────────────────────────────
 
-export interface SubcategoryGroup {
-	name: string;
-	amount: number;
-	hex_color: string;
-	icon?: string;
-	income: boolean;
-}
-
 export interface CategoryGroup {
 	name: string;
 	total: number;
 	hex_color: string;
 	icon?: string;
 	income: boolean;
-	subcategories: SubcategoryGroup[];
 }
 
 export interface DateGroupedTransactions {

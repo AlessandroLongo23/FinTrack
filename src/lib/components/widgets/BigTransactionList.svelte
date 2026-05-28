@@ -96,7 +96,6 @@
         const matchingTransactions: Transaction[] = processedTransactions.filter((transaction) =>
             transaction.title?.toLowerCase().includes(query) ||
             $categories.find(c => c.id === transaction.category_id)?.name?.toLowerCase().includes(query) ||
-            $categories.find(c => c.id === transaction.category_id)?.subcategory_name?.toLowerCase().includes(query) ||
             transaction.amount.toString().includes(query)
         );
                 
@@ -447,9 +446,6 @@
         const cat = catId ? $categories.find(c => c.id === catId) : null;
         if (cat?.parent_id) {
             selectedCategory = $categories.find(c => c.id === cat.parent_id) || null;
-            selectedSubcategory = cat;
-        } else if (cat?.subcategory_name) {
-            selectedCategory = $categories.find(c => c.name === cat.name && !c.subcategory_name && !c.parent_id) || null;
             selectedSubcategory = cat;
         } else {
             selectedCategory = cat || null;

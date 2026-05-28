@@ -58,9 +58,6 @@
                     <div class="size-4 rounded-full" style="background-color: {category.hex_color.replaceAll('0xff', '#')};"></div>
                     <div class="flex flex-col items-start">
                         <p class="text-sm font-medium">{category.name}</p>
-                        {#if category.subcategory_name}
-                            <p class="text-xs text-zinc-500">{category.subcategory_name}</p>
-                        {/if}
                     </div>
                 </div>
             </button>

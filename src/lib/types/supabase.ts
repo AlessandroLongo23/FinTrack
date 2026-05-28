@@ -90,7 +90,6 @@ export type Database = {
 					id: string
 					user_id: string
 					name: string
-					subcategory_name: string
 					hex_color: string
 					currency: string | null
 					order: number | null
@@ -100,7 +99,6 @@ export type Database = {
 					id?: string
 					user_id: string
 					name: string
-					subcategory_name?: string
 					hex_color: string
 					currency?: string | null
 					order?: number | null
@@ -110,7 +108,6 @@ export type Database = {
 					id?: string
 					user_id?: string
 					name?: string
-					subcategory_name?: string
 					hex_color?: string
 					currency?: string | null
 					order?: number | null

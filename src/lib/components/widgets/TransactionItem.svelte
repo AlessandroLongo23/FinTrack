@@ -42,9 +42,6 @@
         if (cat?.parent_id) {
             selectedCategory = $categories.find(c => c.id === cat.parent_id) || null;
             selectedSubcategory = cat;
-        } else if (cat?.subcategory_name) {
-            selectedCategory = $categories.find(c => c.name === cat.name && !c.subcategory_name && !c.parent_id) || null;
-            selectedSubcategory = cat;
         } else {
             selectedCategory = cat || null;
             selectedSubcategory = null;
@@ -119,7 +116,7 @@
         <div class="flex flex-col">
             <p class="text-sm font-medium" style="color: oklch(var(--foreground));">{transaction.title}</p>
             <p class="text-xs" style="color: oklch(var(--muted-foreground));">
-                {category?.name ?? ''}{category?.subcategory_name ? ` · ${category.subcategory_name}` : ''}
+                {category?.name ?? ''}
             </p>
             {#if isAllAccountsView && accountName}
                 <p class="text-xs font-medium" style="color: {accountData?.color ?? 'oklch(var(--brand))'};">{accountName}</p>

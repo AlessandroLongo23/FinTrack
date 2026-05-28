@@ -49,13 +49,10 @@
     let newSubIcon    = $state('');
 
     // Category lists
-    let topLevelCategories = $derived($categories.filter(c => !c.parent_id && !c.subcategory_name));
+    let topLevelCategories = $derived($categories.filter(c => !c.parent_id));
     let subcategoriesForSelected = $derived(
         selectedCategory
-            ? $categories.filter(c =>
-                c.parent_id === selectedCategory!.id ||
-                (!c.parent_id && !!c.subcategory_name && c.name === selectedCategory!.name)
-              )
+            ? $categories.filter(c => c.parent_id === selectedCategory!.id)
             : []
     );
 
@@ -67,9 +64,7 @@
     );
     let filteredSubs = $derived(
         subQuery.trim()
-            ? subcategoriesForSelected.filter(c =>
-                (c.subcategory_name || c.name).toLowerCase().includes(subQuery.toLowerCase())
-              )
+            ? subcategoriesForSelected.filter(c => c.name.toLowerCase().includes(subQuery.toLowerCase()))
             : subcategoriesForSelected
     );
 
@@ -311,7 +306,7 @@
                             <span class="size-2 rounded-full" style="background: {c};"></span>
                         {/if}
                     </span>
-                    <span class="flex-1 truncate text-sm" style="color: oklch(var(--foreground));">{selectedSubcategory.subcategory_name || selectedSubcategory.name}</span>
+                    <span class="flex-1 truncate text-sm" style="color: oklch(var(--foreground));">{selectedSubcategory.name}</span>
                 {:else}
                     <span class="flex-1 text-sm" style="color: oklch(var(--muted-foreground));">{t('common.subcategory')}</span>
                 {/if}
@@ -406,7 +401,7 @@
                                             <span class="size-2 rounded-full" style="background: {c};"></span>
                                         {/if}
                                     </span>
-                                    <span class="text-sm" style="color: oklch(var(--foreground));">{cat.subcategory_name || cat.name}</span>
+                                    <span class="text-sm" style="color: oklch(var(--foreground));">{cat.name}</span>
                                 </button>
                             {/each}
                             {#if filteredSubs.length === 0 && subQuery.trim()}

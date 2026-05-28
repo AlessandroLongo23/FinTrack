@@ -29,7 +29,6 @@ export const addCategory = async (category: Partial<Category> & { currency?: str
             .insert({
                 user_id: user.id,
                 name: category.name,
-                subcategory_name: category.subcategory_name ?? null,
                 hex_color: category.hex_color,
                 icon: category.icon ?? null,
                 parent_id: category.parent_id ?? null,
@@ -67,7 +66,6 @@ export const editCategory = async (category: Category): Promise<void> => {
             .from('categories')
             .update({
                 name: category.name,
-                subcategory_name: category.subcategory_name,
                 hex_color: category.hex_color,
                 icon: category.icon ?? null,
                 parent_id: category.parent_id ?? null

@@ -22,7 +22,6 @@ export const groupTransactionsByCategory = (transactions: TransactionWithCategor
         total: number;
         hex_color: string;
         icon?: string;
-        subcategories: Record<string, { amount: number; hex_color: string; icon?: string; income: boolean }>;
         income: boolean;
     }>>((acc, transaction) => {
         let category = categoriesArray.find(category => category.id === transaction.category_id);
@@ -32,7 +31,6 @@ export const groupTransactionsByCategory = (transactions: TransactionWithCategor
         }
 
         const category_name = category?.name || 'Uncategorized';
-        const subcategory_name = category?.subcategory_name;
         const hex_color = normalizeColor(category?.hex_color);
         const icon = category?.icon;
         const amount = parseFloat(String(transaction.amount));
@@ -43,24 +41,11 @@ export const groupTransactionsByCategory = (transactions: TransactionWithCategor
                 total: 0,
                 hex_color,
                 icon,
-                subcategories: {},
                 income
             };
         }
 
         acc[category_name].total += amount;
-
-        if (subcategory_name) {
-            if (!acc[category_name].subcategories[subcategory_name]) {
-                acc[category_name].subcategories[subcategory_name] = {
-                    amount: 0,
-                    hex_color,
-                    icon,
-                    income
-                };
-            }
-            acc[category_name].subcategories[subcategory_name].amount += amount;
-        }
 
         return acc;
     }, {});
@@ -70,14 +55,7 @@ export const groupTransactionsByCategory = (transactions: TransactionWithCategor
         total: data.total,
         hex_color: data.hex_color,
         icon: data.icon,
-        income: data.income,
-        subcategories: Object.entries(data.subcategories).map(([subName, subData]) => ({
-            name: subName,
-            amount: subData.amount,
-            hex_color: subData.hex_color,
-            icon: subData.icon,
-            income: subData.income
-        }))
+        income: data.income
     }));
 };
 

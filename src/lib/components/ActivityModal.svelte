@@ -70,9 +70,6 @@
         if (cat?.parent_id) {
             selectedCategory = $categories.find(c => c.id === cat.parent_id) || null;
             selectedSubcategory = cat;
-        } else if (cat?.subcategory_name) {
-            selectedCategory = $categories.find(c => c.name === cat.name && !c.subcategory_name && !c.parent_id) || null;
-            selectedSubcategory = cat;
         } else {
             selectedCategory = cat || null;
             selectedSubcategory = null;

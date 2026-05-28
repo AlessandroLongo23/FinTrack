@@ -74,7 +74,6 @@ export const loadTransactions = async (accountId?: string): Promise<TransactionW
     const transformedData = (data as TransactionWithCategory[]).map(transaction => ({
         ...transaction,
         category_name: transaction.category?.name,
-        subcategory_name: transaction.category?.subcategory_name,
         hex_color: transaction.category?.hex_color
     }));
 
@@ -90,7 +89,6 @@ interface TransactionInput {
     excluded?: boolean;
     category_id?: string | null;
     category_name?: string;
-    subcategory_name?: string;
 }
 
 export const addTransaction = async (t: TransactionInput): Promise<void> => {
@@ -105,7 +103,6 @@ export const addTransaction = async (t: TransactionInput): Promise<void> => {
                 .from('categories')
                 .insert({
                     name: t.category_name || 'Uncategorized',
-                    subcategory_name: t.subcategory_name || '',
                     hex_color: randomHexColor
                 })
                 .select();
