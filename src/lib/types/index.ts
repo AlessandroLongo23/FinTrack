@@ -306,6 +306,8 @@ export interface CategoryGroup {
 	hex_color: string;
 	icon?: string;
 	income: boolean;
+	/** True for non-category slices (e.g. the pie's "Unspent" remainder) — not selectable. */
+	synthetic?: boolean;
 }
 
 export interface DateGroupedTransactions {

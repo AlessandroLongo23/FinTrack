@@ -91,10 +91,13 @@
                     hex_color: unspentColor,
                     icon: undefined,
                     income: false,
+                    synthetic: true,
                 });
             }
         }
-        return data;
+        // Sort once here so the doughnut wedges and the legend share the same order,
+        // keeping chart dataIndex aligned with legend index.
+        return data.sort((a, b) => Math.abs(b.total) - Math.abs(a.total));
     });
 
     let chartAriaLabel = $derived.by(() => {
@@ -181,6 +184,7 @@
                 onClick: (event, elements) => {
                     if (elements.length > 0 && currentData.length) {
                         const index = elements[0].index;
+                        if (currentData[index]?.synthetic) return; // "Unspent" is not a real category
                         // Toggle selection
                         if (selectedCategoryIndex === index) {
                             selectedCategoryIndex = null;
@@ -303,13 +307,15 @@
             <div class="hidden md:flex flex-col justify-start h-full gap-4 flex-1 min-w-0 min-h-0">
                 <div class="flex flex-col gap-2 justify-start overflow-y-auto scroll-hidden flex-1 min-h-0 {pieSide == 'right' ? 'items-start' : 'items-end'} min-w-48">
                     {#if currentData.length > 0}
-                        {#each currentData.sort((a, b) => Math.abs(b.total) - Math.abs(a.total)) as cd, i}
+                        {#each currentData as cd, i}
                             <button
                                 type="button"
-                                class="group flex flex-row gap-2 items-center dark:text-zinc-50 text-zinc-950 cursor-pointer hover:bg-zinc-100 dark:hover:bg-zinc-800 px-2 py-1 rounded-md text-left {selectedCategoryIndex === i ? 'bg-zinc-100 dark:bg-zinc-800' : ''}"
+                                disabled={cd.synthetic}
+                                class="group flex flex-row gap-2 items-center dark:text-zinc-50 text-zinc-950 hover:bg-zinc-100 dark:hover:bg-zinc-800 px-2 py-1 rounded-md text-left {cd.synthetic ? 'cursor-default' : 'cursor-pointer'} {selectedCategoryIndex === i ? 'bg-zinc-100 dark:bg-zinc-800' : ''}"
                                 aria-pressed={selectedCategoryIndex === i}
                                 aria-label="{cd.name} — {Math.round((Math.abs(cd.total) / currentData.reduce((acc, curr) => acc + Math.abs(curr.total), 0)) * 100)}%"
                                 onclick={() => {
+                                    if (cd.synthetic) return; // "Unspent" is not a real category
                                     if (selectedCategoryIndex === i) {
                                         selectedCategoryIndex = null;
                                         dispatch('categorySelected', null);
