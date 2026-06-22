@@ -85,13 +85,14 @@
         processedTransactions = {};
         if ($transactions) {
             processedTransactions = divideByDate($transactions);
-            untrack(goToLatest);
+            // Don't snap to the latest month while a monthly chart click is driving navigation.
+            untrack(() => { if (!isMonthNav) goToLatest(); });
         }
     });
 
     $effect(() => {
         searchStore.query; // track query changes
-        untrack(goToLatest);
+        untrack(() => { if (!isMonthNav) goToLatest(); });
     });
 
     $effect(() => {
@@ -109,11 +110,15 @@
     $effect(() => {
         const tf = $selectedTimeFrame;
         if (tf?.granularity === GraphInterval.Monthly && tf.start != null) {
-            untrack(() => navigateToDate(new Date(tf.start!)));
+            const start = new Date(tf.start);
+            untrack(() => navigateToDate(start));
         }
     });
 
     function navigateToDate(d: Date): void {
+        // monthIndex is a position into the (search-filtered) month keys, so navigating
+        // while a query is active would drift once the search is cleared — skip it.
+        if (searchStore.query) return;
         const y = String(d.getFullYear());
         const m = String(d.getMonth()); // divideByDate keys months 0–11
         const yi = years.indexOf(y);
