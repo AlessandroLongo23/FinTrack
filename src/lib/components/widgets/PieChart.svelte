@@ -2,6 +2,7 @@
     import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance';
     import { groupTransactionsByCategory } from '$lib/utils.svelte';
     import { transactions } from '$lib/stores/transactions';
+    import { selectedTimeFrame } from '$lib/stores/filters.svelte';
     import { accounts, activeAccount } from '$lib/stores/accounts';
     import { currencySymbolsMap, baseCurrency } from '$lib/stores/currency';
     import { exchangeRates } from '$lib/stores/exchangeRates';
@@ -33,17 +34,30 @@
     let views: string[] = ['income', 'expense'];
     let viewIndex: number = $state(1);
 
-    // When in All Accounts mode, convert each transaction's amount to baseCurrency before grouping
-    let transactionGroups = $derived.by(() => {
-        const txs = !$activeAccount
+    // When in All Accounts mode, convert each transaction's amount to baseCurrency, then
+    // narrow to the clicked period (any granularity) before grouping.
+    let scopedTxns = $derived.by(() => {
+        const base = !$activeAccount
             ? $transactions.map(t => {
                 const acct = $accounts.find(a => a.id === t.account_id);
                 if (!acct || acct.currency === $baseCurrency) return t;
                 return { ...t, amount: toBase(Number(t.amount), acct.currency) };
             })
             : $transactions;
-        return groupTransactionsByCategory(txs);
+
+        const tf = $selectedTimeFrame;
+        if (tf?.start != null && tf?.end != null) {
+            const start = new Date(tf.start);
+            const end   = new Date(tf.end);
+            return base.filter(t => {
+                const d = new Date(t.date);
+                return d >= start && d <= end;
+            });
+        }
+        return base;
     });
+
+    let transactionGroups = $derived(groupTransactionsByCategory(scopedTxns));
     let selectedCategoryIndex: number | null = $state(null);
 
     let pieData = $derived.by(() => {
