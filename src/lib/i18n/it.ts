@@ -182,6 +182,7 @@ export const it: TranslationSchema = {
         title:            'Categorie',
         noCategories:     'Nessuna categoria trovata',
         spending:         'Spese',
+        unspent:          'Non speso',
         manageCategory:      'Gestisci categoria',
         editCategoryColor:   'Modifica Colore Categoria',
         transactions:        'Transazioni',

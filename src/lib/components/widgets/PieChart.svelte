@@ -1,6 +1,6 @@
 <script lang="ts">
     import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance';
-    import { groupTransactionsByCategory } from '$lib/utils.svelte';
+    import { groupTransactionsByCategory, forStats } from '$lib/utils.svelte';
     import { transactions } from '$lib/stores/transactions';
     import { selectedTimeFrame } from '$lib/stores/filters.svelte';
     import { accounts, activeAccount } from '$lib/stores/accounts';
@@ -33,6 +33,7 @@
 
     let views: string[] = ['income', 'expense'];
     let viewIndex: number = $state(1);
+    let showUnspent: boolean = $state(false);
 
     // When in All Accounts mode, convert each transaction's amount to baseCurrency, then
     // narrow to the clicked period (any granularity) before grouping.
@@ -70,7 +71,26 @@
         });
     });
 
-    let currentData = $derived(pieData[viewIndex]);
+    let currentData = $derived.by(() => {
+        const data = [...pieData[viewIndex]];
+        if (views[viewIndex] === 'expense' && showUnspent) {
+            const income = forStats(scopedTxns)
+                .filter(tx => tx.income)
+                .reduce((sum, tx) => sum + Math.abs(Number(tx.amount)), 0);
+            const spent = data.reduce((sum, d) => sum + Math.abs(d.total), 0);
+            const unspent = income - spent;
+            if (unspent > 0) {
+                data.push({
+                    name: t('categories.unspent'),
+                    total: unspent,
+                    hex_color: $themeStore === 'dark' ? '#52525b' : '#d4d4d4',
+                    icon: undefined,
+                    income: false,
+                });
+            }
+        }
+        return data;
+    });
 
     let chartAriaLabel = $derived.by(() => {
         const viewName = views[viewIndex] === 'income' ? t('common.income') : t('common.expense');
@@ -208,7 +228,24 @@
             <p class={widgetTitleStyle}>{t('categories.title')}</p>
         </div>
 
-        <div role="group" aria-label="Category view" class="flex items-center bg-surface-hover rounded-md p-0.5 gap-0.5">
+        <div class="flex items-center gap-2">
+            {#if viewIndex === 1}
+                <button
+                    type="button"
+                    aria-pressed={showUnspent}
+                    onclick={() => showUnspent = !showUnspent}
+                    class="flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-md cursor-pointer transition-colors duration-150
+                        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1
+                        {showUnspent
+                            ? 'bg-surface-hover text-foreground'
+                            : 'text-muted-foreground hover:text-foreground'}"
+                >
+                    <span class="size-2.5 rounded-full" style="background-color: {$themeStore === 'dark' ? '#52525b' : '#d4d4d4'};" aria-hidden="true"></span>
+                    {t('categories.unspent')}
+                </button>
+            {/if}
+
+            <div role="group" aria-label="Category view" class="flex items-center bg-surface-hover rounded-md p-0.5 gap-0.5">
             <button
                 aria-pressed={viewIndex === 0}
                 class="flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-sm cursor-pointer transition-colors duration-150
@@ -233,6 +270,7 @@
                 {t('dashboard.expenses')}
                 <Triangle class="size-2.5 text-transparent fill-red-500 rotate-180" />
             </button>
+            </div>
         </div>
     </div>
 

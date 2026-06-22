@@ -199,6 +199,7 @@ export interface TranslationSchema {
         title: string;
         noCategories: string;
         spending: string;
+        unspent: string;
         manageCategory: string;
         editCategoryColor: string;
         transactions: string;
