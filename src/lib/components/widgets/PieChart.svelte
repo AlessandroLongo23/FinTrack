@@ -35,6 +35,9 @@
     let viewIndex: number = $state(1);
     let showUnspent: boolean = $state(false);
 
+    // Theme-aware gray for the synthetic "Unspent" slice and its header-pill dot.
+    let unspentColor = $derived($themeStore === 'dark' ? '#52525b' : '#d4d4d4');
+
     // When in All Accounts mode, convert each transaction's amount to baseCurrency, then
     // narrow to the clicked period (any granularity) before grouping.
     let scopedTxns = $derived.by(() => {
@@ -83,7 +86,7 @@
                 data.push({
                     name: t('categories.unspent'),
                     total: unspent,
-                    hex_color: $themeStore === 'dark' ? '#52525b' : '#d4d4d4',
+                    hex_color: unspentColor,
                     icon: undefined,
                     income: false,
                 });
@@ -240,7 +243,7 @@
                             ? 'bg-surface-hover text-foreground'
                             : 'text-muted-foreground hover:text-foreground'}"
                 >
-                    <span class="size-2.5 rounded-full" style="background-color: {$themeStore === 'dark' ? '#52525b' : '#d4d4d4'};" aria-hidden="true"></span>
+                    <span class="size-2.5 rounded-full" style="background-color: {unspentColor};" aria-hidden="true"></span>
                     {t('categories.unspent')}
                 </button>
             {/if}
