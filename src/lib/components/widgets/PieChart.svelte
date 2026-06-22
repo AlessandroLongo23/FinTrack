@@ -8,7 +8,7 @@
     import { exchangeRates } from '$lib/stores/exchangeRates';
     import { Currency } from '$lib/types';
     import { themeStore } from '$lib/stores/theme';
-    import { ChartPie, Triangle } from 'lucide-svelte';
+    import { ChartPie, Triangle, Clock, X } from 'lucide-svelte';
     import { Chart } from 'chart.js/auto';
     import { createEventDispatcher, untrack } from 'svelte';
 
@@ -37,6 +37,8 @@
 
     // Theme-aware gray for the synthetic "Unspent" slice and its header-pill dot.
     let unspentColor = $derived($themeStore === 'dark' ? '#52525b' : '#d4d4d4');
+
+    const clearTimeFrameFilter = () => selectedTimeFrame.set(null);
 
     // When in All Accounts mode, convert each transaction's amount to baseCurrency, then
     // narrow to the clicked period (any granularity) before grouping.
@@ -232,6 +234,19 @@
         </div>
 
         <div class="flex items-center gap-2">
+            {#if $selectedTimeFrame}
+                <div class="badge-neutral flex items-center gap-2">
+                    <Clock class="size-3.5" aria-hidden="true" />
+                    <span>{$selectedTimeFrame.label}</span>
+                    <button
+                        onclick={clearTimeFrameFilter}
+                        class="ml-0.5 hover:opacity-75 transition-opacity"
+                        aria-label={t('common.clearFilter')}
+                    >
+                        <X class="size-3" aria-hidden="true" />
+                    </button>
+                </div>
+            {/if}
             {#if viewIndex === 1}
                 <button
                     type="button"
