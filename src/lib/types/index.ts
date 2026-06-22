@@ -284,6 +284,8 @@ export interface SelectedTimeFrame {
 	label?: string;
 	index?: number | null;
 	date?: Date;
+	/** Bucket size of the chart click that produced this frame. */
+	granularity?: GraphInterval;
 }
 
 export interface MonthName {

@@ -127,6 +127,7 @@
                 start: startDate,
                 end: endDate,
                 label: formatDateLabel(selectedDate, graphState.selectedInterval, true),
+                granularity: graphState.selectedInterval,
             };
 
             selectedTimeFrame.set(timeFrame);
