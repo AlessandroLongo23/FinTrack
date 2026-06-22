@@ -1,13 +1,14 @@
 <script lang="ts">
     import { widgetStyle, widgetTitleStyle } from '$lib/stores/appearance';
-    import { groupTransactionsByCategory } from '$lib/utils.svelte';
+    import { groupTransactionsByCategory, forStats } from '$lib/utils.svelte';
     import { transactions } from '$lib/stores/transactions';
+    import { selectedTimeFrame } from '$lib/stores/filters.svelte';
     import { accounts, activeAccount } from '$lib/stores/accounts';
     import { currencySymbolsMap, baseCurrency } from '$lib/stores/currency';
     import { exchangeRates } from '$lib/stores/exchangeRates';
     import { Currency } from '$lib/types';
     import { themeStore } from '$lib/stores/theme';
-    import { ChartPie, Triangle } from 'lucide-svelte';
+    import { ChartPie, Triangle, Clock, X } from 'lucide-svelte';
     import { Chart } from 'chart.js/auto';
     import { createEventDispatcher, untrack } from 'svelte';
 
@@ -32,18 +33,37 @@
 
     let views: string[] = ['income', 'expense'];
     let viewIndex: number = $state(1);
+    let showUnspent: boolean = $state(false);
 
-    // When in All Accounts mode, convert each transaction's amount to baseCurrency before grouping
-    let transactionGroups = $derived.by(() => {
-        const txs = !$activeAccount
+    // Theme-aware gray for the synthetic "Unspent" slice and its header-pill dot.
+    let unspentColor = $derived($themeStore === 'dark' ? '#52525b' : '#d4d4d4');
+
+    const clearTimeFrameFilter = () => selectedTimeFrame.set(null);
+
+    // When in All Accounts mode, convert each transaction's amount to baseCurrency, then
+    // narrow to the clicked period (any granularity) before grouping.
+    let scopedTxns = $derived.by(() => {
+        const base = !$activeAccount
             ? $transactions.map(t => {
                 const acct = $accounts.find(a => a.id === t.account_id);
                 if (!acct || acct.currency === $baseCurrency) return t;
                 return { ...t, amount: toBase(Number(t.amount), acct.currency) };
             })
             : $transactions;
-        return groupTransactionsByCategory(txs);
+
+        const tf = $selectedTimeFrame;
+        if (tf?.start != null && tf?.end != null) {
+            const start = new Date(tf.start);
+            const end   = new Date(tf.end);
+            return base.filter(t => {
+                const d = new Date(t.date);
+                return d >= start && d <= end;
+            });
+        }
+        return base;
     });
+
+    let transactionGroups = $derived(groupTransactionsByCategory(scopedTxns));
     let selectedCategoryIndex: number | null = $state(null);
 
     let pieData = $derived.by(() => {
@@ -56,7 +76,29 @@
         });
     });
 
-    let currentData = $derived(pieData[viewIndex]);
+    let currentData = $derived.by(() => {
+        const data = [...pieData[viewIndex]];
+        if (views[viewIndex] === 'expense' && showUnspent) {
+            const income = forStats(scopedTxns)
+                .filter(tx => tx.income)
+                .reduce((sum, tx) => sum + Math.abs(Number(tx.amount)), 0);
+            const spent = data.reduce((sum, d) => sum + Math.abs(d.total), 0);
+            const unspent = income - spent;
+            if (unspent > 0) {
+                data.push({
+                    name: t('categories.unspent'),
+                    total: unspent,
+                    hex_color: unspentColor,
+                    icon: undefined,
+                    income: false,
+                    synthetic: true,
+                });
+            }
+        }
+        // Sort once here so the doughnut wedges and the legend share the same order,
+        // keeping chart dataIndex aligned with legend index.
+        return data.sort((a, b) => Math.abs(b.total) - Math.abs(a.total));
+    });
 
     let chartAriaLabel = $derived.by(() => {
         const viewName = views[viewIndex] === 'income' ? t('common.income') : t('common.expense');
@@ -142,6 +184,7 @@
                 onClick: (event, elements) => {
                     if (elements.length > 0 && currentData.length) {
                         const index = elements[0].index;
+                        if (currentData[index]?.synthetic) return; // "Unspent" is not a real category
                         // Toggle selection
                         if (selectedCategoryIndex === index) {
                             selectedCategoryIndex = null;
@@ -194,7 +237,37 @@
             <p class={widgetTitleStyle}>{t('categories.title')}</p>
         </div>
 
-        <div role="group" aria-label="Category view" class="flex items-center bg-surface-hover rounded-md p-0.5 gap-0.5">
+        <div class="flex items-center gap-2">
+            {#if $selectedTimeFrame}
+                <div class="badge-neutral flex items-center gap-2">
+                    <Clock class="size-3.5" aria-hidden="true" />
+                    <span>{$selectedTimeFrame.label}</span>
+                    <button
+                        onclick={clearTimeFrameFilter}
+                        class="ml-0.5 hover:opacity-75 transition-opacity"
+                        aria-label={t('common.clearFilter')}
+                    >
+                        <X class="size-3" aria-hidden="true" />
+                    </button>
+                </div>
+            {/if}
+            {#if viewIndex === 1}
+                <button
+                    type="button"
+                    aria-pressed={showUnspent}
+                    onclick={() => showUnspent = !showUnspent}
+                    class="flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-md cursor-pointer transition-colors duration-150
+                        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1
+                        {showUnspent
+                            ? 'bg-surface-hover text-foreground'
+                            : 'text-muted-foreground hover:text-foreground'}"
+                >
+                    <span class="size-2.5 rounded-full" style="background-color: {unspentColor};" aria-hidden="true"></span>
+                    {t('categories.unspent')}
+                </button>
+            {/if}
+
+            <div role="group" aria-label="Category view" class="flex items-center bg-surface-hover rounded-md p-0.5 gap-0.5">
             <button
                 aria-pressed={viewIndex === 0}
                 class="flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-sm cursor-pointer transition-colors duration-150
@@ -219,6 +292,7 @@
                 {t('dashboard.expenses')}
                 <Triangle class="size-2.5 text-transparent fill-red-500 rotate-180" />
             </button>
+            </div>
         </div>
     </div>
 
@@ -233,13 +307,15 @@
             <div class="hidden md:flex flex-col justify-start h-full gap-4 flex-1 min-w-0 min-h-0">
                 <div class="flex flex-col gap-2 justify-start overflow-y-auto scroll-hidden flex-1 min-h-0 {pieSide == 'right' ? 'items-start' : 'items-end'} min-w-48">
                     {#if currentData.length > 0}
-                        {#each currentData.sort((a, b) => Math.abs(b.total) - Math.abs(a.total)) as cd, i}
+                        {#each currentData as cd, i}
                             <button
                                 type="button"
-                                class="group flex flex-row gap-2 items-center dark:text-zinc-50 text-zinc-950 cursor-pointer hover:bg-zinc-100 dark:hover:bg-zinc-800 px-2 py-1 rounded-md text-left {selectedCategoryIndex === i ? 'bg-zinc-100 dark:bg-zinc-800' : ''}"
+                                disabled={cd.synthetic}
+                                class="group flex flex-row gap-2 items-center dark:text-zinc-50 text-zinc-950 hover:bg-zinc-100 dark:hover:bg-zinc-800 px-2 py-1 rounded-md text-left {cd.synthetic ? 'cursor-default' : 'cursor-pointer'} {selectedCategoryIndex === i ? 'bg-zinc-100 dark:bg-zinc-800' : ''}"
                                 aria-pressed={selectedCategoryIndex === i}
                                 aria-label="{cd.name} — {Math.round((Math.abs(cd.total) / currentData.reduce((acc, curr) => acc + Math.abs(curr.total), 0)) * 100)}%"
                                 onclick={() => {
+                                    if (cd.synthetic) return; // "Unspent" is not a real category
                                     if (selectedCategoryIndex === i) {
                                         selectedCategoryIndex = null;
                                         dispatch('categorySelected', null);

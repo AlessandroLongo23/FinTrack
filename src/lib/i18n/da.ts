@@ -182,6 +182,7 @@ export const da: TranslationSchema = {
         title:            'Kategorier',
         noCategories:     'Ingen kategorier fundet',
         spending:         'Forbrug',
+        unspent:          'Ubrugt',
         manageCategory:      'Administrer kategori',
         editCategoryColor:   'Rediger Kategorifarge',
         transactions:        'Transaktioner',

@@ -12,7 +12,7 @@
     import { selectedTimeFrame } from '$lib/stores/filters.svelte';
     import { categories } from '$lib/stores/categories';
     import { onMount, untrack } from 'svelte';
-    import { Currency, type DateGroupedTransactions } from '$lib/types';
+    import { Currency, GraphInterval, type DateGroupedTransactions } from '$lib/types';
 
     import TransactionItem from '$lib/components/widgets/TransactionItem.svelte';
     import { t } from '$lib/i18n';
@@ -24,9 +24,10 @@
     let isLoaded: boolean = $state(false);
     let yearIndex: number = $state(0);
     let monthIndex: number = $state(0);
+    let isMonthNav = $derived($selectedTimeFrame?.granularity === GraphInterval.Monthly);
 
     let filteredTransactions = $derived.by((): DateGroupedTransactions => {
-        const hasTimeFrame = $selectedTimeFrame?.start != null && $selectedTimeFrame?.end != null;
+        const hasTimeFrame = $selectedTimeFrame?.start != null && $selectedTimeFrame?.end != null && !isMonthNav;
         const base = hasTimeFrame ? timeFilteredTransactions : processedTransactions;
         if (!searchStore.query) return base;
 
@@ -84,18 +85,19 @@
         processedTransactions = {};
         if ($transactions) {
             processedTransactions = divideByDate($transactions);
-            untrack(goToLatest);
+            // Don't snap to the latest month while a monthly chart click is driving navigation.
+            untrack(() => { if (!isMonthNav) goToLatest(); });
         }
     });
 
     $effect(() => {
         searchStore.query; // track query changes
-        untrack(goToLatest);
+        untrack(() => { if (!isMonthNav) goToLatest(); });
     });
 
     $effect(() => {
         const tf = $selectedTimeFrame;
-        if (tf?.start != null && tf?.end != null && $transactions) {
+        if (tf?.start != null && tf?.end != null && !isMonthNav && $transactions) {
             const start = new Date(tf.start);
             const end   = new Date(tf.end);
             timeFilteredTransactions = divideByDate($transactions.filter(tx => {
@@ -104,6 +106,28 @@
             }));
         }
     });
+
+    $effect(() => {
+        const tf = $selectedTimeFrame;
+        if (tf?.granularity === GraphInterval.Monthly && tf.start != null) {
+            const start = new Date(tf.start);
+            untrack(() => navigateToDate(start));
+        }
+    });
+
+    function navigateToDate(d: Date): void {
+        // monthIndex is a position into the (search-filtered) month keys, so navigating
+        // while a query is active would drift once the search is cleared — skip it.
+        if (searchStore.query) return;
+        const y = String(d.getFullYear());
+        const m = String(d.getMonth()); // divideByDate keys months 0–11
+        const yi = years.indexOf(y);
+        if (yi === -1) return;
+        const mi = Object.keys(filteredTransactions[y] || {}).indexOf(m);
+        if (mi === -1) return; // month has no transactions — no-op
+        yearIndex = yi;
+        monthIndex = mi;
+    }
 
     const clearTimeFrameFilter = () => selectedTimeFrame.set(null);
 
@@ -138,9 +162,9 @@
     </div>
 
     <!-- Pinned navigation bar — stays above the scroll area -->
-    {#if isLoaded && (hasTransactions || $selectedTimeFrame)}
+    {#if isLoaded && (hasTransactions || ($selectedTimeFrame && !isMonthNav))}
         <div class="nav-bar">
-            {#if $selectedTimeFrame}
+            {#if $selectedTimeFrame && !isMonthNav}
                 <div class="flex items-center">
                     <div class="badge-neutral flex items-center gap-2">
                         <Clock class="size-3.5" aria-hidden="true" />

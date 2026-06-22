@@ -284,6 +284,8 @@ export interface SelectedTimeFrame {
 	label?: string;
 	index?: number | null;
 	date?: Date;
+	/** Bucket size of the chart click that produced this frame. */
+	granularity?: GraphInterval;
 }
 
 export interface MonthName {
@@ -304,6 +306,8 @@ export interface CategoryGroup {
 	hex_color: string;
 	icon?: string;
 	income: boolean;
+	/** True for non-category slices (e.g. the pie's "Unspent" remainder) — not selectable. */
+	synthetic?: boolean;
 }
 
 export interface DateGroupedTransactions {
