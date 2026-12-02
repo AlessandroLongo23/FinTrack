@@ -20,7 +20,7 @@ interface Transaction {
 }
 
 // Read the CSV file
-const csvContent = readFileSync('static/cashew-2025-01-28-10-50-45-049.csv', 'utf-8');
+const csvContent = readFileSync('data/cashew-2025-01-28-10-50-45-049.csv', 'utf-8');
 
 // Parse CSV to array of objects
 const transactions = parse(csvContent, {
@@ -43,7 +43,7 @@ const transactions = parse(csvContent, {
 
 // Write to JSON file
 writeFileSync(
-  'static/transactions.json',
+  'data/transactions.json',
   JSON.stringify(transactions, null, 2),
   'utf-8'
 );

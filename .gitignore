@@ -22,3 +22,6 @@ vite.config.ts.timestamp-*
 
 # Todo
 todo.md
+
+# Private data (bank exports); never served or committed
+/data
